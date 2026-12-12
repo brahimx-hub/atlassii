@@ -1483,7 +1483,7 @@ app.get('/api/admin/users', requireAdmin, async (_req, res, next) => {
         onBeforeGenerateToken: async (_pathname, clientPayload) => {
           const user = await authUser({ headers: { authorization: `Bearer ${clientPayload || ''}` } });
           if (user?.role !== 'ADMIN') throw new Error('Admin access required.');
-          return { allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], maximumSizeInBytes: 300 * 1024 * 1024, addRandomSuffix: true };
+          return { allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], maximumSizeInBytes: 300 * 1024 * 1024, addRandomSuffix: true, tokenPayload: '' };
         },
         onUploadCompleted: async () => {}
       });

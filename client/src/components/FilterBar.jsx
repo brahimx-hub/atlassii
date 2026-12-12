@@ -26,7 +26,7 @@ export function FilterBar({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const rawCities = ['Laayoune'];
-  const rawPropertyTypes = ['Apartment', 'Villa', 'House', 'Riad', 'Studio', 'Land'];
+  const rawPropertyTypes = ['Apartment', 'Villa', 'House', 'Riad', 'Studio', 'Land', 'Commercial'];
 
   const hasActiveFilters = Boolean(city || propertyType || minPrice || maxPrice || minBedrooms || titleStatus || purpose !== 'ALL');
 

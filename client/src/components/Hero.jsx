@@ -5,7 +5,7 @@ const BUDGETS = {
   SALE: [500000, 1000000, 1500000, 2000000, 3000000],
   RENT: [3000, 5000, 8000, 12000],
 };
-const TYPES = ['APARTMENT', 'VILLA', 'HOUSE', 'RIAD', 'STUDIO', 'LAND'];
+const TYPES = ['APARTMENT', 'VILLA', 'HOUSE', 'RIAD', 'STUDIO', 'LAND', 'COMMERCIAL'];
 
 function SelectField({ label, value, onChange, children }) {
   return (
