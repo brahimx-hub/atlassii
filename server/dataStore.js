@@ -271,7 +271,7 @@ class DataStore {
     const nextId = this.data.listings.reduce((max, l) => Math.max(max, l.id), 0) + 1;
     const formattedImages = (data.images && data.images.length > 0)
       ? data.images.map((img, idx) => typeof img === 'string' ? { id: Date.now() + idx, url: img, isPrimary: idx === 0, sortOrder: idx } : img)
-      : [{ id: Date.now(), url: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=85&w=1400', isPrimary: true, sortOrder: 0 }];
+      : [];
 
     const seller = this.findUserById(sellerId);
     const rawPurpose = data.purpose || data.status;
@@ -299,12 +299,12 @@ class DataStore {
       floors: data.floors ? Number(data.floors) : null,
       propertyFloor: data.propertyFloor ? Number(data.propertyFloor) : null,
       surface: data.surface ? Number(data.surface) : null,
-      condition: data.condition || 'Good',
+      condition: data.condition || null,
       furnished: Boolean(data.furnished),
       amenities: Array.isArray(data.amenities) ? data.amenities : (Array.isArray(data.features) ? data.features : []),
       instagramVideoUrl: data.instagramVideoUrl || data.video || null,
       video: data.video || data.instagramVideoUrl || null,
-      titleStatus: (data.titleStatus === 'untitled') ? 'untitled' : 'titled',
+      titleStatus: data.titleStatus === undefined ? 'titled' : data.titleStatus,
       isFeatured: Boolean(data.isFeatured),
       status: isApproved ? 'PUBLISHED' : (data.status || 'PENDING'),
       sellerId,

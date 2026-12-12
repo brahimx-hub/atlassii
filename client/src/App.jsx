@@ -5,7 +5,7 @@ import './App.css';
 
 import { auth, listingsApi } from './lib/api';
 import { useLanguage } from './lib/i18n';
-import { listingPhoto } from './lib/listingPhoto';
+import { listingCover } from './lib/listingPhoto';
 import { readPreviousVisit, recordVisit, changesSince } from './lib/visitHistory';
 import { Navbar } from './components/Navbar';
 import { MobileTabs } from './components/MobileTabs';
@@ -194,8 +194,10 @@ export function App() {
       const name = l.neighborhood?.trim();
       if (!name) return;
       const area = areas.get(name);
-      if (area) area.count += 1;
-      else areas.set(name, { name, count: 1, photo: listingPhoto(l) });
+      if (area) {
+        area.count += 1;
+        area.cover ||= listingCover(l);
+      } else areas.set(name, { name, count: 1, cover: listingCover(l) });
     });
     return [...areas.values()].sort((x, y) => y.count - x.count);
   }, [allListings]);

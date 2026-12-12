@@ -47,7 +47,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
     }
   };
 
-  const diffPercent = amount ? Math.round(((Number(amount) - property.price) / property.price) * 100) : null;
+  const diffPercent = amount && property.price > 0 ? Math.round(((Number(amount) - property.price) / property.price) * 100) : null;
 
   return (
     <div 

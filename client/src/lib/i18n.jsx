@@ -105,6 +105,7 @@ export function LanguageProvider({ children }) {
   // Formatter for price with Moroccan currency
   const formatPrice = useCallback((price, purpose) => {
     if (price === null || price === undefined || isNaN(price)) return '';
+    if (Number(price) === 0) return lang === 'ar' ? 'الثمن عند الطلب' : 'Prix sur demande';
     const locale = lang === 'ar' ? 'ar-MA' : 'fr-FR';
     const formattedNum = new Intl.NumberFormat(locale).format(price);
     

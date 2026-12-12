@@ -1,7 +1,8 @@
-import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck } from 'lucide-react';
+import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
-import { listingPhoto } from '../lib/listingPhoto';
+import { listingCover, listingHasVideo } from '../lib/listingPhoto';
+import { ListingCover } from './ListingCover';
 
 export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
   const { t, localizeListing } = useLanguage();
@@ -24,12 +25,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
       className="group relative"
     >
       <div className="relative aspect-[3/2] rounded-3xl overflow-hidden bg-mist">
-        <img
-          src={listingPhoto(property)}
-          alt=""
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-        />
+        <ListingCover cover={listingCover(property)} className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
         <div className="absolute top-3 start-3 flex flex-wrap gap-1.5 pe-16">
           <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-white text-ink">
             {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
@@ -44,6 +40,12 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
             <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-saffron text-ink">{t('card.featured')}</span>
           )}
         </div>
+        {listingHasVideo(property) && (
+          <span className="absolute bottom-3 start-3 px-3 py-1.5 rounded-full bg-white text-ink text-xs font-medium inline-flex items-center gap-1.5">
+            <Play className="w-3.5 h-3.5 fill-dome text-dome" aria-hidden="true" />
+            {t('card.video')}
+          </span>
+        )}
         {imageCount > 1 && (
           <span className="absolute bottom-3 end-3 px-2.5 py-1 rounded-full bg-ink/75 text-white text-xs inline-flex items-center gap-1.5">
             <Camera className="w-3.5 h-3.5" aria-hidden="true" />

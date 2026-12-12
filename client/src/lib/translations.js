@@ -182,6 +182,7 @@ export const translations = {
 
     // PropertyCard
     card: {
+      video: 'فيديو',
       forSale: 'للبيع',
       forRent: 'للكراء',
       featured: 'مميز',
@@ -196,6 +197,7 @@ export const translations = {
 
     // PropertyDetailModal
     modal: {
+      watchOn: (name) => `شاهد على ${name}`,
       close: 'إغلاق',
       prevPhoto: 'الصورة السابقة',
       nextPhoto: 'الصورة التالية',
@@ -618,6 +620,7 @@ export const translations = {
 
     // PropertyCard
     card: {
+      video: 'Vidéo',
       forSale: 'À Vendre',
       forRent: 'À Louer',
       featured: 'Sélection',
@@ -632,6 +635,7 @@ export const translations = {
 
     // PropertyDetailModal
     modal: {
+      watchOn: (name) => `Voir sur ${name}`,
       close: 'Fermer',
       prevPhoto: 'Photo précédente',
       nextPhoto: 'Photo suivante',

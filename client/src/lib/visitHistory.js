@@ -26,7 +26,7 @@ export function recordVisit(listings, previous) {
 export function changesSince(previous, listings) {
   if (!previous) return [];
   const drops = listings
-    .filter((l) => previous[l.id] > l.price)
+    .filter((l) => l.price > 0 && previous[l.id] > l.price)
     .map((listing) => ({ listing, drop: previous[listing.id] - listing.price }));
   const added = listings.filter((l) => !(l.id in previous)).map((listing) => ({ listing, drop: 0 }));
   return [...drops, ...added];

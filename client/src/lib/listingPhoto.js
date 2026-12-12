@@ -1,10 +1,16 @@
-import { resolveMediaUrl, isImageMedia } from './mediaUrl';
+import { resolveMediaUrl, isImageMedia, isSocialMedia, isVideoFile } from './mediaUrl';
 
-const FALLBACK = 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=85&w=1200';
+/** What represents a listing: its main photo, else its own video, else null (a link has no picture of its own). */
+export function listingCover(listing) {
+  const media = listing.images || [];
+  const photos = media.filter((item) => isImageMedia(item.url));
+  const photo = photos.find((item) => item.isPrimary) || photos[0];
+  if (photo) return { kind: 'photo', src: resolveMediaUrl(photo.url) };
+  const video = media.find((item) => isVideoFile(item.url));
+  // #t shows a frame of the video instead of a black box
+  return video ? { kind: 'video', src: `${resolveMediaUrl(video.url)}#t=0.5` } : null;
+}
 
-/** The photo that represents a listing: the primary image, else the first one that is not a video. */
-export function listingPhoto(listing) {
-  const photos = (listing.images || []).filter((img) => isImageMedia(img.url));
-  const photo = photos.find((img) => img.isPrimary) || photos[0];
-  return photo ? resolveMediaUrl(photo.url) : FALLBACK;
+export function listingHasVideo(listing) {
+  return Boolean(listing.instagramVideoUrl) || (listing.images || []).some((item) => isVideoFile(item.url) || isSocialMedia(item.url));
 }

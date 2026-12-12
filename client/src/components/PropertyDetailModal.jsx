@@ -7,7 +7,9 @@ import {
 } from 'lucide-react';
 import { inquiriesApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
-import { resolveMediaUrl, isExternalVideoUrl, isInlineVideoUrl, isEmbedHtml, getEmbedProvider, videoProviderTheme } from '../lib/mediaUrl';
+import { resolveMediaUrl, isSocialMedia, isVideoFile } from '../lib/mediaUrl';
+import { listingCover } from '../lib/listingPhoto';
+import { ListingCover } from './ListingCover';
 import { VideoEmbed } from './VideoEmbed';
 
 const WhatsAppIcon = ({ className = "w-5 h-5" }) => (
@@ -20,13 +22,15 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
   const { t, localizeListing, isRtl } = useLanguage();
   const localized = localizeListing(property);
 
-  const images = property.images && property.images.length > 0
-    ? property.images
-    : [{ id: 1, url: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=85&w=1400', isPrimary: true }];
+  // Older listings keep their video link apart from the photos: it joins the gallery
+  const media = property.images || [];
+  const images = property.instagramVideoUrl && !media.some((item) => item.url === property.instagramVideoUrl)
+    ? [...media, { id: 'video', url: property.instagramVideoUrl }]
+    : media;
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const activeRawUrl = images[Math.min(activeImageIndex, images.length - 1)]?.url || '';
-  const isActiveEmbed = isEmbedHtml(activeRawUrl);
+  const isActiveEmbed = isSocialMedia(activeRawUrl);
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
@@ -98,17 +102,16 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
         <div className="overflow-y-auto flex-1">
           
           {/* Gallery Carousel */}
-          <div className={`relative w-full overflow-hidden ${isActiveEmbed ? 'h-[460px] sm:h-[560px] bg-stone-100' : 'aspect-[16/10] sm:aspect-[16/9] bg-stone-900'}`}>
+          <div className={`relative w-full overflow-hidden ${isActiveEmbed ? 'h-[70vh] max-h-[640px] bg-brand' : 'aspect-[16/10] sm:aspect-[16/9] bg-stone-900'}`}>
             <AnimatePresence mode="wait">
               {(() => {
                 const active = images[activeImageIndex] || {};
                 const rawUrl = active.url || '';
                 const url = resolveMediaUrl(rawUrl);
-                const isEmbed = isEmbedHtml(rawUrl);
 
-                // Platform embed code (Instagram / TikTok blockquote)
-                if (isEmbed) {
-                  const provider = getEmbedProvider(rawUrl) || 'instagram';
+                if (!rawUrl) return <ListingCover key="none" cover={listingCover(property)} className="w-full h-full" />;
+
+                if (isSocialMedia(rawUrl)) {
                   return (
                     <motion.div
                       key={activeImageIndex}
@@ -118,49 +121,13 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       exit={{ opacity: 0.4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <VideoEmbed html={rawUrl} provider={provider} />
+                      <VideoEmbed value={rawUrl} />
                     </motion.div>
                   );
                 }
 
-                // Video hosted on an external platform (Instagram / TikTok / YouTube):
-                // render a video-looking tile; clicking opens the platform.
-                if (isExternalVideoUrl(rawUrl)) {
-                  const theme = videoProviderTheme(rawUrl);
-                  return (
-                    <motion.a
-                      key={activeImageIndex}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      initial={{ opacity: 0.4 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0.4 }}
-                      transition={{ duration: 0.2 }}
-                      className="absolute inset-0 group/video flex items-center justify-center cursor-pointer"
-                      aria-label={`${t('modal.videoTourTitle')} — ${theme.label}`}
-                    >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${theme.gradient}`} />
-                      <div className="relative z-10 flex flex-col items-center gap-3">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/95 flex items-center justify-center shadow-lg group-hover/video:scale-110 transition-transform duration-200">
-                          <Play className="w-8 h-8 sm:w-9 sm:h-9 text-[#0d3d45] translate-x-0.5 fill-[#0d3d45]" />
-                        </div>
-                        <span className="text-white text-xs sm:text-sm font-bold tracking-wide drop-shadow-md">
-                          {isRtl ? 'شاهد على' : 'Regarder sur'} {theme.label}
-                        </span>
-                      </div>
-                      <div
-                        className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-white/90 text-[10px] font-bold tracking-wider"
-                        style={{ color: theme.accent }}
-                      >
-                        {theme.badge}
-                      </div>
-                    </motion.a>
-                  );
-                }
-
                 // Self-hosted video file (data URL or /uploads path)
-                if (isInlineVideoUrl(rawUrl)) {
+                if (isVideoFile(rawUrl)) {
                   return (
                     <motion.video
                       key={activeImageIndex}
@@ -215,12 +182,12 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
             )}
 
             {/* Photo Counter */}
-            <div className={`absolute bottom-4 ${isRtl ? 'left-4' : 'right-4'} px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md text-white text-xs font-mono`}>
+            {images.length > 1 && <div className={`absolute ${isActiveEmbed ? 'top-4' : 'bottom-4'} ${isRtl ? (isActiveEmbed ? 'right-4' : 'left-4') : (isActiveEmbed ? 'left-4' : 'right-4')} px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md text-white text-xs font-mono`}>
               {activeImageIndex + 1} / {images.length}
-            </div>
+            </div>}
 
             {/* Purpose Tag */}
-            <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} flex gap-2`}>
+            <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} ${isActiveEmbed ? 'hidden' : 'flex'} gap-2`}>
               <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0d3d45] text-xs font-bold tracking-wider">
                 {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
               </span>
@@ -241,22 +208,11 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                     activeImageIndex === idx ? 'border-[#c2412a] scale-105 shadow-xs' : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  {isEmbedHtml(img.url) ? (
-                    <>
-                      <div className={`absolute inset-0 bg-gradient-to-br ${videoProviderTheme(img.url).gradient}`} />
-                      <div className="absolute inset-0 flex items-center justify-center flex-col gap-0.5">
-                        <Play className="w-4 h-4 text-white fill-white drop-shadow" />
-                        <span className="text-[8px] font-bold text-white drop-shadow uppercase tracking-wide">{videoProviderTheme(img.url).badge}</span>
-                      </div>
-                    </>
-                  ) : isExternalVideoUrl(img.url) ? (
-                    <>
-                      <div className={`absolute inset-0 bg-gradient-to-br ${videoProviderTheme(img.url).gradient}`} />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Play className="w-4 h-4 text-white fill-white drop-shadow" />
-                      </div>
-                    </>
-                  ) : isInlineVideoUrl(img.url) ? (
+                  {isSocialMedia(img.url) ? (
+                    <span className="absolute inset-0 bg-brand flex items-center justify-center">
+                      <Play className="w-4 h-4 text-white fill-white" aria-hidden="true" />
+                    </span>
+                  ) : isVideoFile(img.url) ? (
                     <>
                       <video src={resolveMediaUrl(img.url)} muted className="w-full h-full object-cover" />
                       <div className="absolute inset-0 flex items-center justify-center bg-black/30">
@@ -290,8 +246,8 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                 </div>
 
                 {/* Primary Stats Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-[#d9e3e2] text-xs font-medium">
-                  {property.bedrooms !== null && (
+                <div className="empty:hidden grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-[#d9e3e2] text-xs font-medium">
+                  {property.bedrooms != null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.bedrooms')}</span>
                       <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
@@ -299,7 +255,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       </strong>
                     </div>
                   )}
-                  {property.bathrooms !== null && (
+                  {property.bathrooms != null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.bathrooms')}</span>
                       <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
@@ -307,7 +263,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       </strong>
                     </div>
                   )}
-                  {property.surface !== null && (
+                  {property.surface != null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.livingSpace')}</span>
                       <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
@@ -326,7 +282,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                 </div>
 
                 {/* Narrative Description */}
-                <div>
+                <div className={localized.description ? '' : 'hidden'}>
                   <h3 className="text-xs font-bold text-stone-400 tracking-wider mb-2.5">
                     {t('modal.aboutResidence')}
                   </h3>
@@ -352,43 +308,6 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                {/* Instagram Reel Video Tour */}
-                {property.instagramVideoUrl && (
-                  <div>
-                    <h3 className="text-xs font-bold text-stone-400 tracking-wider mb-3">
-                      {t('modal.videoTourTitle')}
-                    </h3>
-                    <a
-                      href={property.instagramVideoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group relative flex items-center justify-center w-full aspect-[16/9] rounded-2xl overflow-hidden bg-[#1b1b1b] border border-[#d9e3e2] shadow-xs hover:shadow-md transition-shadow"
-                      aria-label={t('modal.watchOnInstagram')}
-                    >
-                      {/* Gradient overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#833ab4]/60 via-[#fd1d1d]/50 to-[#fcb045]/60 group-hover:opacity-90 transition-opacity" />
-
-                      {/* Play circle */}
-                      <div className="relative z-10 flex flex-col items-center gap-3">
-                        <div className="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
-                          {/* Instagram logo */}
-                          <svg viewBox="0 0 24 24" className="w-8 h-8 fill-[#E1306C]" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                          </svg>
-                        </div>
-                        <span className="text-white text-xs font-bold tracking-wide drop-shadow-md">
-                          {t('modal.watchOnInstagram')}
-                        </span>
-                      </div>
-
-                      {/* Corner badge */}
-                      <div className="absolute top-3 right-3 z-10 px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-[#E1306C] tracking-wider">
-                        REEL
-                      </div>
-                    </a>
                   </div>
                 )}
 

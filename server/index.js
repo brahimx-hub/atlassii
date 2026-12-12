@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
 import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, notifyTeam } from './email.js';
+import { previewLink } from './linkPreview.js';
+import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 
 dotenv.config();
 
@@ -576,7 +578,9 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
     const body = req.body || {};
     const title = body.title;
     const description = body.description || '';
-    const price = body.price;
+    const isUserAdmin = req.user?.role === 'ADMIN';
+    // 0 means "price on request"; only the team may leave the price out
+    const price = isUserAdmin && !body.price ? 0 : body.price;
     const rawPurpose = body.purpose || body.status;
     const purpose = (rawPurpose === 'for_rent' || rawPurpose === 'RENT') ? 'RENT' : 'SALE';
     const type = normalizePropertyType(body.type);
@@ -590,13 +594,13 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
     const floors = body.floors ? Number(body.floors) : null;
     const propertyFloor = body.propertyFloor ? Number(body.propertyFloor) : null;
     const surface = body.surface ? Number(body.surface) : null;
-    const condition = body.condition || 'Good';
+    const condition = body.condition || null;
     const furnished = Boolean(body.furnished);
     const amenities = Array.isArray(body.amenities) ? body.amenities : (Array.isArray(body.features) ? body.features : []);
-    const instagramVideoUrl = body.instagramVideoUrl || body.video || null;
-    const titleStatus = (body.titleStatus === 'untitled') ? 'untitled' : 'titled';
-    const images = Array.isArray(body.images) ? body.images : [];
-    const isUserAdmin = req.user?.role === 'ADMIN';
+    const instagramVideoUrl = parseSocialLink(body.instagramVideoUrl || body.video)?.url || null;
+    // The team may leave the title deed unstated: the site must not claim one
+    const titleStatus = body.titleStatus === 'untitled' ? 'untitled' : (isUserAdmin && !body.titleStatus ? null : 'titled');
+    const images = (Array.isArray(body.images) ? body.images : []).map((img) => cleanMediaUrl(img?.url ?? img)).filter(Boolean).slice(0, 40);
     const listingStatus = isUserAdmin ? 'PUBLISHED' : 'DRAFT'; // the team approves everyone else's
 
     if (!title || price == null || price === '') {
@@ -631,7 +635,7 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
           sellerId: req.user.id,
           images: {
             create: images.map((url, idx) => ({
-              url: typeof url === 'string' ? url : (url.url || ''),
+              url,
               sortOrder: idx,
               isPrimary: idx === 0
             }))
@@ -664,7 +668,9 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
       location,
       type,
       amenities,
+      images,
       instagramVideoUrl,
+      video: null,
       titleStatus,
       status: listingStatus
     }, req.user.id);
@@ -1451,6 +1457,41 @@ app.get('/api/admin/users', requireAdmin, async (_req, res, next) => {
     }
     return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
   };
+
+  // Paste a link: the real post behind it, plus its title and cover when the network shares them
+  app.post('/api/admin/link-preview', requireAdmin, async (req, res, next) => {
+    try {
+      const preview = await previewLink(req.body?.url);
+      if (!preview) return res.status(400).json({ error: 'Lien non reconnu. Collez le lien d’une publication Instagram, TikTok, YouTube ou Facebook.' });
+      const coverUrl = preview.cover ? await persistUploadedFile(preview.cover) : '';
+      return res.json({ data: { ...preview.link, title: preview.title, coverUrl } });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // Large videos go straight from the phone to Vercel Blob: requests through the site stop at about 4 MB
+  app.get('/api/upload/direct', requireAdmin, (_req, res) => res.json({ data: { enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN) } }));
+
+  app.post('/api/upload/direct', async (req, res) => {
+    try {
+      const { handleUpload } = await import('@vercel/blob/client');
+      const result = await handleUpload({
+        request: req,
+        body: req.body,
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+        onBeforeGenerateToken: async (_pathname, clientPayload) => {
+          const user = await authUser({ headers: { authorization: `Bearer ${clientPayload || ''}` } });
+          if (user?.role !== 'ADMIN') throw new Error('Admin access required.');
+          return { allowedContentTypes: ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], maximumSizeInBytes: 300 * 1024 * 1024, addRandomSuffix: true };
+        },
+        onUploadCompleted: async () => {}
+      });
+      return res.json(result);
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
+  });
 
   app.post('/api/upload', requireAuth, (req, res, next) => {
     upload.any()(req, res, async (err) => {

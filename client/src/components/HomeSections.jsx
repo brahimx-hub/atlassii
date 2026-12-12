@@ -1,6 +1,7 @@
 import { Heart, Phone, Plus, Share2, TrendingDown } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
-import { listingPhoto } from '../lib/listingPhoto';
+import { listingCover } from '../lib/listingPhoto';
+import { ListingCover } from './ListingCover';
 
 const WRAP = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8';
 const H2 = 'font-display font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-balance';
@@ -26,7 +27,7 @@ export function UpdatesSection({ changes, isReturning, latest, onOpen }) {
             const item = localizeListing(listing);
             return (
               <li key={listing.id} className="flex items-center gap-4 sm:gap-5 py-4 first:pt-0">
-                <img src={listingPhoto(listing)} alt="" className="w-20 h-16 sm:w-28 sm:h-20 rounded-2xl object-cover shrink-0 bg-mist" />
+                <ListingCover cover={listingCover(listing)} className="w-20 h-16 sm:w-28 sm:h-20 rounded-2xl shrink-0 bg-mist" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-ink flex items-center gap-2">
                     {drop > 0 && <TrendingDown className="w-4 h-4 text-dome shrink-0" aria-hidden="true" />}
@@ -90,7 +91,7 @@ export function FamilySection({ saved, onShare, onBrowse, onOpen }) {
                       onClick={() => onOpen(listing)}
                       className="w-full bg-white text-ink rounded-3xl p-3 flex items-center gap-4 text-start hover:bg-canvas transition-colors cursor-pointer"
                     >
-                      <img src={listingPhoto(listing)} alt="" className="w-24 h-20 rounded-2xl object-cover shrink-0 bg-mist" />
+                      <ListingCover cover={listingCover(listing)} className="w-24 h-20 rounded-2xl shrink-0 bg-mist" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium line-clamp-1">{item.title}</span>
                         <span className="block text-sm text-muted mt-1">{item.displayPrice}</span>
@@ -123,14 +124,14 @@ export function NeighborhoodsSection({ neighborhoods, onSelect }) {
       <div className={WRAP}>
         <h2 className={H2}>{t('home.areasTitle')}</h2>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          {shown.map(({ name, count, photo }, i) => (
+          {shown.map(({ name, count, cover }, i) => (
             <button
               key={name}
               type="button"
               onClick={() => onSelect(name)}
               className={`group relative h-64 lg:h-96 rounded-3xl overflow-hidden text-start bg-brand cursor-pointer ${isWide(i) ? 'sm:col-span-2' : ''}`}
             >
-              <img src={photo} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+              <ListingCover cover={cover} className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
               <span className="absolute inset-0 bg-gradient-to-t from-brand/95 via-brand/25 to-transparent" />
               <span className="absolute bottom-0 inset-x-0 p-6 text-white">
                 <span className="block font-display font-semibold text-xl">{name}</span>
