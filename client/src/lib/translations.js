@@ -199,6 +199,7 @@ export const translations = {
     modal: {
       watchOn: (name) => `شاهد على ${name}`,
       soundOn: 'تشغيل الصوت',
+      videoLoading: 'الفيديو كيتحمّل…',
       close: 'إغلاق',
       prevPhoto: 'الصورة السابقة',
       nextPhoto: 'الصورة التالية',
@@ -641,6 +642,7 @@ export const translations = {
     modal: {
       watchOn: (name) => `Voir sur ${name}`,
       soundOn: 'Activer le son',
+      videoLoading: 'La vidéo arrive…',
       close: 'Fermer',
       prevPhoto: 'Photo précédente',
       nextPhoto: 'Photo suivante',
