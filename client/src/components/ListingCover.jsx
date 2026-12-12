@@ -1,5 +1,13 @@
-/** The picture of a listing. Without one it shows the Atlassi doorway, never a photo of another home. */
-export function ListingCover({ cover, className = '' }) {
+/** The picture of a listing, with its tall version on phones when there is one. Without one it shows the Atlassi doorway, never a photo of another home. */
+export function ListingCover({ cover, tall = '', className = '' }) {
+  if (tall) {
+    return (
+      <picture>
+        <source media="(max-width: 639px)" srcSet={tall} />
+        <img src={cover.src} alt="" loading="lazy" className={`object-cover ${className}`} />
+      </picture>
+    );
+  }
   if (cover?.kind === 'photo') return <img src={cover.src} alt="" loading="lazy" className={`object-cover ${className}`} />;
   if (cover?.kind === 'video') {
     return <video src={cover.src} muted playsInline preload="metadata" tabIndex={-1} aria-hidden="true" className={`object-cover pointer-events-none ${className}`} />;

@@ -1173,6 +1173,30 @@ app.patch('/api/admin/listings/:id/status', requireAdmin, async (req, res, next)
   } catch (error) { return next(error); }
 });
 
+// Replaces the photos, videos and links of a listing, in the order given
+app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const urls = (Array.isArray(req.body.images) ? req.body.images : []).map((img) => cleanMediaUrl(img?.url ?? img)).filter(Boolean).slice(0, 40);
+    if (!urls.length) return res.status(400).json({ error: 'Ajoutez au moins une photo, une vidéo ou un lien.' });
+    const images = urls.map((url, index) => ({ url, sortOrder: index, isPrimary: index === 0 }));
+
+    const db = await getPrisma();
+    if (db) {
+      if (!await db.listing.findUnique({ where: { id }, select: { id: true } })) return res.status(404).json({ error: 'Listing not found.' });
+      const listing = await db.listing.update({
+        where: { id },
+        data: { images: { deleteMany: {}, create: images } },
+        include: { images: { orderBy: { sortOrder: 'asc' } } }
+      });
+      return res.json({ data: listing });
+    }
+    const listing = store.updateListingImages(id, images);
+    if (!listing) return res.status(404).json({ error: 'Listing not found.' });
+    return res.json({ data: listing });
+  } catch (error) { return next(error); }
+});
+
 app.patch('/api/admin/listings/:id/featured', requireAdmin, async (req, res, next) => {
   try {
     const db = await getPrisma();

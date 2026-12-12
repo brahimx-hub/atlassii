@@ -5,7 +5,7 @@ import './App.css';
 
 import { auth, listingsApi } from './lib/api';
 import { useLanguage } from './lib/i18n';
-import { listingCover } from './lib/listingPhoto';
+import { listingCover, tallCover } from './lib/listingPhoto';
 import { readPreviousVisit, recordVisit, changesSince } from './lib/visitHistory';
 import { Navbar } from './components/Navbar';
 import { MobileTabs } from './components/MobileTabs';
@@ -193,11 +193,13 @@ export function App() {
     allListings.forEach((l) => {
       const name = l.neighborhood?.trim();
       if (!name) return;
+      const photo = listingCover(l);
+      const cover = tallCover(photo?.src) ? null : photo; // designed covers already carry text
       const area = areas.get(name);
       if (area) {
         area.count += 1;
-        area.cover ||= listingCover(l);
-      } else areas.set(name, { name, count: 1, cover: listingCover(l) });
+        area.cover ||= cover;
+      } else areas.set(name, { name, count: 1, cover });
     });
     return [...areas.values()].sort((x, y) => y.count - x.count);
   }, [allListings]);

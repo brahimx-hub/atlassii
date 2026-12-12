@@ -1,7 +1,7 @@
 import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
-import { listingCover, listingHasVideo, listingVideoSrc } from '../lib/listingPhoto';
+import { listingCover, listingHasVideo, listingVideoSrc, tallCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { CardVideo } from './ListingVideo';
 
@@ -10,6 +10,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
   const localized = localizeListing(property);
   const cover = listingCover(property);
   const videoSrc = listingVideoSrc(property);
+  const tall = videoSrc ? '' : tallCover(cover?.src);
   const imageCount = property.images?.length || 1;
 
   const specs = [
@@ -27,10 +28,10 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
       transition={{ duration: 0.25 }}
       className="group relative"
     >
-      <div className="relative aspect-[3/2] rounded-3xl overflow-hidden bg-mist">
+      <div className={`relative rounded-3xl overflow-hidden bg-mist ${tall ? 'aspect-[4/5] sm:aspect-[3/2]' : 'aspect-[3/2]'}`}>
         {videoSrc
           ? <CardVideo src={videoSrc} poster={cover?.kind === 'photo' ? cover.src : undefined} className="w-full h-full" />
-          : <ListingCover cover={cover} className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />}
+          : <ListingCover cover={cover} tall={tall} className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />}
         <div className="absolute top-3 start-3 flex flex-wrap gap-1.5 pe-16">
           <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-white text-ink">
             {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}

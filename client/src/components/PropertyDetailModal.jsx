@@ -9,7 +9,7 @@ import { inquiriesApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 import { resolveMediaUrl, isSocialMedia, isVideoFile, isImageMedia } from '../lib/mediaUrl';
 import { parseSocialLink } from '../../../shared/socialLink';
-import { listingCover } from '../lib/listingPhoto';
+import { listingCover, tallCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { VideoEmbed } from './VideoEmbed';
 import { ListingVideo } from './ListingVideo';
@@ -161,7 +161,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0.4 }}
                     transition={{ duration: 0.2 }}
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full ${tallCover(url) ? 'object-contain bg-brand' : 'object-cover'}`}
                   />
                 );
               })()}

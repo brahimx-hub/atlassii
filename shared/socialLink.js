@@ -85,7 +85,7 @@ export function parseSocialLink(text) {
 /** What may be saved in a gallery: a known social link, or an uploaded photo or video. Anything else is dropped. */
 export function cleanMediaUrl(value) {
   const url = String(value || '').trim();
-  if (/^data:(image|video)\/[\w.+-]+;base64,/.test(url) || /^\/uploads\/[\w.-]+$/.test(url)) return url;
+  if (/^data:(image|video)\/[\w.+-]+;base64,/.test(url) || /^\/(uploads|media\/homes)\/[\w.-]+$/.test(url)) return url;
   const social = parseSocialLink(url);
   if (social) return social.url;
   return /^https:\/\/[^\s"'<>]+$/.test(url) ? url : '';

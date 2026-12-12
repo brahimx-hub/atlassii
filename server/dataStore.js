@@ -328,6 +328,15 @@ class DataStore {
       });
   }
 
+  updateListingImages(listingId, images) {
+    const listing = this.data.listings.find(l => l.id === Number(listingId));
+    if (!listing) return null;
+    listing.images = images.map((image, index) => ({ id: Date.now() + index, ...image }));
+    listing.updatedAt = new Date().toISOString();
+    this.save();
+    return listing;
+  }
+
   updateListingStatus(listingId, status, userId) {
     const listing = this.data.listings.find(l => l.id === Number(listingId) && l.sellerId === Number(userId));
     if (!listing) return null;

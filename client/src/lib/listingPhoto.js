@@ -1,5 +1,8 @@
 import { resolveMediaUrl, isImageMedia, isSocialMedia, isVideoFile } from './mediaUrl';
 
+/** Designed covers come as a pair: name-wide.jpg for computers and name-tall.jpg for phones. */
+export const tallCover = (src) => (/\/media\/homes\/[\w.-]+-wide\.jpg$/.test(src || '') ? src.replace(/-wide\.jpg$/, '-tall.jpg') : '');
+
 /** What represents a listing: its main photo, else its own video, else null (a link has no picture of its own). */
 export function listingCover(listing) {
   const media = listing.images || [];
