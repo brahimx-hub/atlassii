@@ -29,7 +29,7 @@ function readUrl(url) {
       return {
         provider: 'tiktok',
         url: `https://www.tiktok.com/${post[1]}/${post[2]}/${post[3]}`,
-        embedUrl: post[2] === 'photo' ? `https://www.tiktok.com/embed/v2/${post[3]}` : `https://www.tiktok.com/player/v1/${post[3]}`,
+        embedUrl: post[2] === 'photo' ? `https://www.tiktok.com/embed/v2/${post[3]}` : `https://www.tiktok.com/player/v1/${post[3]}?autoplay=1&muted=1&loop=1&rel=0`,
         vertical: true
       };
     }
@@ -44,7 +44,7 @@ function readUrl(url) {
     return {
       provider: 'youtube',
       url: vertical ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&playsinline=1&rel=0`,
       vertical
     };
   }
@@ -56,7 +56,7 @@ function readUrl(url) {
     if (id) {
       const vertical = path.includes('/reel/');
       const link = vertical ? `https://www.facebook.com/reel/${id}` : `https://www.facebook.com/watch/?v=${id}`;
-      return { provider: 'facebook', url: link, embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(link)}&show_text=false`, vertical };
+      return { provider: 'facebook', url: link, embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(link)}&show_text=false&autoplay=true&mute=1`, vertical };
     }
     // Other posts open on Facebook itself
     return /\/(posts|permalink|photo|groups)/.test(path) || path.startsWith('/story.php')

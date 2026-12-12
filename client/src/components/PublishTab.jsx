@@ -233,6 +233,39 @@ export function PublishTab({ token }) {
       )}
 
       <section>
+        <p className={LABEL}>Photos et vidéos de votre téléphone</p>
+        <div className="flex flex-wrap gap-3">
+          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
+            <ImagePlus className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
+            Ajouter des photos
+            <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
+          </label>
+          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
+            <Video className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
+            Ajouter des vidéos
+            <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v" multiple onChange={addVideos} className="sr-only" />
+          </label>
+        </div>
+        <p className="mt-2 text-sm text-[#55605b]">
+          Les vidéos ajoutées ici démarrent toutes seules sur le site. La première photo sert de couverture. {directUpload ? 'Vidéos jusqu’à 300 Mo.' : 'Vidéos jusqu’à 2,5 Mo pour le moment.'}
+        </p>
+        {(photos.length > 0 || videos.length > 0) && (
+          <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
+            {[...photos.map((item) => [item, setPhotos]), ...videos.map((item) => [item, setVideos, true])].map(([item, setList, isVideo], i) => (
+              <li key={item.id} className="relative aspect-square rounded-xl overflow-hidden bg-[#f0ede6]">
+                {isVideo
+                  ? <video src={`${item.preview}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                  : <img src={item.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />}
+                <button type="button" onClick={() => remove(setList, item.id)} aria-label={isVideo ? 'Retirer la vidéo' : `Retirer la photo ${i + 1}`} className="absolute top-1.5 end-1.5 p-2 rounded-full bg-black/70 hover:bg-rose-700 text-white cursor-pointer">
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
         <label htmlFor="social-link" className={LABEL}>Lien de la publication</label>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
@@ -252,6 +285,11 @@ export function PublishTab({ token }) {
           </button>
         </div>
         <p className="mt-2 text-sm text-[#55605b]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
+        {videos.length === 0 && links.some((l) => l.provider !== 'youtube') && (
+          <p className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+            Instagram, TikTok et Facebook peuvent afficher leur propre bouton au lieu de lancer la vidéo. Pour une lecture automatique, ajoutez aussi le fichier de la vidéo.
+          </p>
+        )}
 
         {links.length > 0 && (
           <ul className="mt-4 grid sm:grid-cols-2 gap-4">
@@ -264,39 +302,6 @@ export function PublishTab({ token }) {
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <p className={LABEL}>Photos et vidéos de votre téléphone</p>
-        <div className="flex flex-wrap gap-3">
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
-            <ImagePlus className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
-            Ajouter des photos
-            <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
-          </label>
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
-            <Video className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
-            Ajouter des vidéos
-            <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v" multiple onChange={addVideos} className="sr-only" />
-          </label>
-        </div>
-        <p className="mt-2 text-sm text-[#55605b]">
-          La première photo sert de couverture. {directUpload ? 'Vidéos jusqu’à 300 Mo.' : 'Vidéos jusqu’à 2,5 Mo pour le moment.'}
-        </p>
-        {(photos.length > 0 || videos.length > 0) && (
-          <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
-            {[...photos.map((item) => [item, setPhotos]), ...videos.map((item) => [item, setVideos, true])].map(([item, setList, isVideo], i) => (
-              <li key={item.id} className="relative aspect-square rounded-xl overflow-hidden bg-[#f0ede6]">
-                {isVideo
-                  ? <video src={`${item.preview}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-                  : <img src={item.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />}
-                <button type="button" onClick={() => remove(setList, item.id)} aria-label={isVideo ? 'Retirer la vidéo' : `Retirer la photo ${i + 1}`} className="absolute top-1.5 end-1.5 p-2 rounded-full bg-black/70 hover:bg-rose-700 text-white cursor-pointer">
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
               </li>
             ))}
           </ul>

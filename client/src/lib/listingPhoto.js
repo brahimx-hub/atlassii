@@ -14,3 +14,9 @@ export function listingCover(listing) {
 export function listingHasVideo(listing) {
   return Boolean(listing.instagramVideoUrl) || (listing.images || []).some((item) => isVideoFile(item.url) || isSocialMedia(item.url));
 }
+
+/** The first video file uploaded for a listing: it plays on the site itself, unlike a link. */
+export function listingVideoSrc(listing) {
+  const video = (listing.images || []).find((item) => isVideoFile(item.url));
+  return video ? resolveMediaUrl(video.url) : '';
+}

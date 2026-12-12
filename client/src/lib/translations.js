@@ -198,6 +198,7 @@ export const translations = {
     // PropertyDetailModal
     modal: {
       watchOn: (name) => `شاهد على ${name}`,
+      soundOn: 'تشغيل الصوت',
       close: 'إغلاق',
       prevPhoto: 'الصورة السابقة',
       nextPhoto: 'الصورة التالية',
@@ -636,6 +637,7 @@ export const translations = {
     // PropertyDetailModal
     modal: {
       watchOn: (name) => `Voir sur ${name}`,
+      soundOn: 'Activer le son',
       close: 'Fermer',
       prevPhoto: 'Photo précédente',
       nextPhoto: 'Photo suivante',

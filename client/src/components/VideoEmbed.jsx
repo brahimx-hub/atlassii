@@ -1,11 +1,23 @@
-import { ExternalLink, Play } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Play } from 'lucide-react';
 import { parseSocialLink } from '../../../shared/socialLink';
 import { PROVIDER_LABELS } from '../lib/mediaUrl';
 import { useLanguage } from '../lib/i18n';
 
-/** Plays a social media post inside the page, with a link to the original. */
-export function VideoEmbed({ value }) {
+/** Plays a social media post inside the page. onBlocked runs when TikTok refuses to play it here. */
+export function VideoEmbed({ value, onBlocked }) {
   const { t } = useLanguage();
+  const frame = useRef(null);
+
+  useEffect(() => {
+    if (!onBlocked) return undefined;
+    const listen = (e) => {
+      if (e.origin === 'https://www.tiktok.com' && e.source === frame.current?.contentWindow && e.data?.type === 'onError') onBlocked();
+    };
+    window.addEventListener('message', listen);
+    return () => window.removeEventListener('message', listen);
+  }, [onBlocked]);
+
   const link = parseSocialLink(value);
   if (!link) return null;
   const label = t('modal.watchOn', PROVIDER_LABELS[link.provider]);
@@ -24,6 +36,7 @@ export function VideoEmbed({ value }) {
   return (
     <div className="w-full h-full bg-brand flex flex-col items-center">
       <iframe
+        ref={frame}
         key={link.embedUrl}
         src={link.embedUrl}
         title={label}
@@ -34,10 +47,6 @@ export function VideoEmbed({ value }) {
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
         className={`flex-1 min-h-0 w-full border-0 ${link.vertical ? 'max-w-[400px]' : ''}`}
       />
-      <a href={link.url} target="_blank" rel="noopener noreferrer" className="shrink-0 py-3 inline-flex items-center gap-2 text-sm font-medium text-white hover:underline">
-        {label}
-        <ExternalLink className="w-4 h-4" aria-hidden="true" />
-      </a>
     </div>
   );
 }

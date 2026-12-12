@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Heart, BedDouble, Bath, Maximize2, MapPin, 
@@ -7,10 +7,12 @@ import {
 } from 'lucide-react';
 import { inquiriesApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
-import { resolveMediaUrl, isSocialMedia, isVideoFile } from '../lib/mediaUrl';
+import { resolveMediaUrl, isSocialMedia, isVideoFile, isImageMedia } from '../lib/mediaUrl';
+import { parseSocialLink } from '../../../shared/socialLink';
 import { listingCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { VideoEmbed } from './VideoEmbed';
+import { ListingVideo } from './ListingVideo';
 
 const WhatsAppIcon = ({ className = "w-5 h-5" }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -28,9 +30,16 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
     ? [...media, { id: 'video', url: property.instagramVideoUrl }]
     : media;
 
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  // Open on what can start by itself: an uploaded video first, then a YouTube or TikTok link
+  const [activeImageIndex, setActiveImageIndex] = useState(() => {
+    const own = images.findIndex((item) => isVideoFile(item.url));
+    const linked = images.findIndex((item) => ['youtube', 'tiktok'].includes(parseSocialLink(item.url)?.provider));
+    return Math.max(0, own >= 0 ? own : linked);
+  });
+  const firstPhoto = images.findIndex((item) => isImageMedia(item.url));
+  const showPhoto = useCallback(() => { if (firstPhoto >= 0) setActiveImageIndex(firstPhoto); }, [firstPhoto]);
   const activeRawUrl = images[Math.min(activeImageIndex, images.length - 1)]?.url || '';
-  const isActiveEmbed = isSocialMedia(activeRawUrl);
+  const isActiveVideo = isSocialMedia(activeRawUrl) || isVideoFile(activeRawUrl);
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
@@ -102,14 +111,15 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
         <div className="overflow-y-auto flex-1">
           
           {/* Gallery Carousel */}
-          <div className={`relative w-full overflow-hidden ${isActiveEmbed ? 'h-[70vh] max-h-[640px] bg-brand' : 'aspect-[16/10] sm:aspect-[16/9] bg-stone-900'}`}>
+          <div className={`relative w-full overflow-hidden ${isActiveVideo ? 'h-[70vh] max-h-[640px] bg-brand' : 'aspect-[16/10] sm:aspect-[16/9] bg-stone-900'}`}>
             <AnimatePresence mode="wait">
               {(() => {
                 const active = images[activeImageIndex] || {};
                 const rawUrl = active.url || '';
                 const url = resolveMediaUrl(rawUrl);
+                const cover = listingCover(property);
 
-                if (!rawUrl) return <ListingCover key="none" cover={listingCover(property)} className="w-full h-full" />;
+                if (!rawUrl) return <ListingCover key="none" cover={cover} className="w-full h-full" />;
 
                 if (isSocialMedia(rawUrl)) {
                   return (
@@ -121,7 +131,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       exit={{ opacity: 0.4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <VideoEmbed value={rawUrl} />
+                      <VideoEmbed value={rawUrl} onBlocked={showPhoto} />
                     </motion.div>
                   );
                 }
@@ -129,20 +139,16 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                 // Self-hosted video file (data URL or /uploads path)
                 if (isVideoFile(rawUrl)) {
                   return (
-                    <motion.video
+                    <motion.div
                       key={activeImageIndex}
-                      src={url}
-                      controls
-                      muted
-                      loop
-                      autoPlay
-                      playsInline
+                      className="w-full h-full"
                       initial={{ opacity: 0.4 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0.4 }}
                       transition={{ duration: 0.2 }}
-                      className="w-full h-full object-contain bg-black"
-                    />
+                    >
+                      <ListingVideo src={url} poster={cover?.kind === 'photo' ? cover.src : undefined} />
+                    </motion.div>
                   );
                 }
 
@@ -182,12 +188,12 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
             )}
 
             {/* Photo Counter */}
-            {images.length > 1 && <div className={`absolute ${isActiveEmbed ? 'top-4' : 'bottom-4'} ${isRtl ? (isActiveEmbed ? 'right-4' : 'left-4') : (isActiveEmbed ? 'left-4' : 'right-4')} px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md text-white text-xs font-mono`}>
+            {images.length > 1 && <div className={`absolute ${isActiveVideo ? 'top-4' : 'bottom-4'} ${isRtl ? (isActiveVideo ? 'right-4' : 'left-4') : (isActiveVideo ? 'left-4' : 'right-4')} px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md text-white text-xs font-mono`}>
               {activeImageIndex + 1} / {images.length}
             </div>}
 
             {/* Purpose Tag */}
-            <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} ${isActiveEmbed ? 'hidden' : 'flex'} gap-2`}>
+            <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} ${isActiveVideo ? 'hidden' : 'flex'} gap-2`}>
               <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0d3d45] text-xs font-bold tracking-wider">
                 {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
               </span>
