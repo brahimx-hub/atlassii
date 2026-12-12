@@ -221,7 +221,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.24 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-[#f9f8f5] rounded-3xl shadow-2xl border border-[#ded7cb] p-6 sm:p-8 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-2xl bg-[#f4f7f6] rounded-3xl shadow-2xl border border-[#d9e3e2] p-6 sm:p-8 overflow-hidden my-auto max-h-[92vh] flex flex-col"
         role="dialog"
       >
         <button
@@ -237,7 +237,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-5">
               <CheckCircle2 className="w-9 h-9" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1b2622] mb-3">
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#0d3d45] mb-3">
               {isRtl ? 'تم استلام عرض العقار بنجاح' : 'Annonce reçue avec succès !'}
             </h2>
             <p className="text-xs sm:text-sm text-stone-600 max-w-md mb-4 leading-relaxed">
@@ -245,14 +245,14 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 ? 'شكراً لك! تم إرسال عقارك لمراجعة فريق أطلسي. سيتم النشر باسم أطلسي بعد الموافقة عليه.'
                 : 'Merci ! Votre bien a été soumis à notre équipe. Après vérification par l\'équipe Atlassi, il sera publié sous le nom d\'Atlassi.'}
             </p>
-            <p className="text-xs text-[#bd6b46] font-semibold mb-8">
+            <p className="text-xs text-[#c2412a] font-semibold mb-8">
               {isRtl
                 ? 'سيتواصل معك فريق أطلسي قريباً لمتابعة الطلب.'
                 : 'L\'équipe Atlassi vous contactera très prochainement.'}
             </p>
             <button
               onClick={onClose}
-              className="px-8 py-3 rounded-full bg-[#1b2622] hover:bg-[#2a3832] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
+              className="px-8 py-3 rounded-full bg-[#0d3d45] hover:bg-[#2a3832] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
             >
               {isRtl ? 'إغلاق' : 'Fermer'}
             </button>
@@ -260,10 +260,10 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
         ) : (
           <div className="overflow-y-auto pr-1">
           <div className="mb-6">
-            <span className="text-[11px] font-bold tracking-wider text-[#bd6b46] block mb-1">
+            <span className="text-[11px] font-bold tracking-wider text-[#c2412a] block mb-1">
               {t('createListing.kicker')}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1b2622]">
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#0d3d45]">
               {t('createListing.title')}
             </h2>
             <p className="text-xs text-stone-500 mt-1">
@@ -291,7 +291,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder={t('createListing.titlePlaceholder')}
-                className="w-full bg-white border border-[#ded7cb] rounded-xl px-3.5 py-2.5 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
               />
             </div>
 
@@ -299,14 +299,14 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">{t('createListing.purposeLabel')}</label>
-                <div className="flex gap-1 bg-[#ede8df] p-1 rounded-xl">
+                <div className="flex gap-1 bg-[#ddebeb] p-1 rounded-xl">
                   {['SALE', 'RENT'].map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => setFormData({ ...formData, purpose: p })}
                       className={`flex-1 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                        formData.purpose === p ? 'bg-white text-[#1b2622] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
+                        formData.purpose === p ? 'bg-white text-[#0d3d45] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
                       {p === 'SALE' ? t('createListing.forSale') : t('createListing.forRent')}
@@ -320,7 +320,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
                 >
                   {moroccanTypes.map((typeName) => (
                     <option key={typeName} value={typeName.toUpperCase()}>{translateType(typeName)}</option>
@@ -336,7 +336,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 <select
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
                 >
                   {moroccanCities.map((cityName) => (
                     <option key={cityName} value={cityName}>{translateCity(cityName)}</option>
@@ -351,7 +351,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   value={formData.neighborhood}
                   onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
                   placeholder={t('createListing.neighborhoodPlaceholder')}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3.5 py-2.5 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
             </div>
@@ -369,7 +369,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   placeholder="e.g. 3500000"
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3.5 py-2.5 font-mono font-bold text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 font-mono font-bold text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
 
@@ -380,7 +380,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   value={formData.surface}
                   onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
                   placeholder="e.g. 240"
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3.5 py-2.5 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
             </div>
@@ -393,7 +393,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   type="number"
                   value={formData.bedrooms}
                   onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
               <div>
@@ -402,7 +402,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   type="number"
                   value={formData.bathrooms}
                   onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
               <div>
@@ -410,7 +410,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 <select
                   value={formData.condition}
                   onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-2 py-2 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-2 py-2 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
                 >
                   {availableConditions.map((cond) => (
                     <option key={cond} value={cond}>{translateCondition(cond)}</option>
@@ -429,7 +429,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   </span>
                 )}
               </label>
-              <div className="flex gap-2 bg-[#ede8df] p-1 rounded-xl">
+              <div className="flex gap-2 bg-[#ddebeb] p-1 rounded-xl">
                 {[
                   { val: 'titled', labelKey: 'createListing.titled' },
                   { val: 'untitled', labelKey: 'createListing.untitled' }
@@ -443,7 +443,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                       isRent
                         ? 'cursor-not-allowed text-stone-400'
                         : formData.titleStatus === val
-                          ? 'bg-white text-[#1b2622] shadow-2xs cursor-pointer'
+                          ? 'bg-white text-[#0d3d45] shadow-2xs cursor-pointer'
                           : 'text-stone-600 hover:text-stone-900 cursor-pointer'
                     }`}
                   >
@@ -462,7 +462,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder={t('createListing.descriptionPlaceholder')}
-                className="w-full bg-white border border-[#ded7cb] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] resize-none"
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a] resize-none"
               />
             </div>
 
@@ -479,11 +479,11 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                       onClick={() => toggleAmenity(amenity)}
                       className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-all flex items-center gap-1 cursor-pointer ${
                         active
-                          ? 'bg-[#1b2622] text-white border-[#1b2622]'
-                          : 'bg-white border-[#ded7cb] text-stone-700 hover:bg-stone-50'
+                          ? 'bg-[#0d3d45] text-white border-[#0d3d45]'
+                          : 'bg-white border-[#d9e3e2] text-stone-700 hover:bg-stone-50'
                       }`}
                     >
-                      {active && <Check className="w-3 h-3 text-[#bd6b46]" />}
+                      {active && <Check className="w-3 h-3 text-saffron" />}
                       <span>{translateAmenity(amenity)}</span>
                     </button>
                   );
@@ -498,7 +498,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               </label>
 
               <div className="flex items-center gap-3 flex-wrap">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 bg-[#1b2622] hover:bg-[#2c3a35] text-white text-xs font-semibold rounded-xl transition-all shadow-xs">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 bg-[#0d3d45] hover:bg-[#2c3a35] text-white text-xs font-semibold rounded-xl transition-all shadow-xs">
                   <Upload className="w-4 h-4" />
                   <span>{isRtl ? 'اختيار الصور' : 'Choisir des photos'}</span>
                   <input
@@ -517,14 +517,14 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               </div>
 
               {uploadProgress && (
-                <p className="mt-2 text-[11px] text-[#bd6b46] font-medium">{uploadProgress}</p>
+                <p className="mt-2 text-[11px] text-[#c2412a] font-medium">{uploadProgress}</p>
               )}
 
               {/* Selected Images Preview */}
               {images.length > 0 && (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">
                   {images.map((img, idx) => (
-                    <div key={idx} className="relative group rounded-xl overflow-hidden border border-[#ded7cb] aspect-square bg-stone-100">
+                    <div key={idx} className="relative group rounded-xl overflow-hidden border border-[#d9e3e2] aspect-square bg-stone-100">
                       <img
                         src={URL.createObjectURL(img)}
                         alt={`Aperçu ${idx + 1}`}
@@ -557,7 +557,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   value={formData.instagramVideoUrl}
                   onChange={(e) => setFormData({ ...formData, instagramVideoUrl: e.target.value })}
                   placeholder={t('createListing.instagramReelPlaceholder')}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3.5 py-2.5 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#E1306C]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#E1306C]"
                 />
                 <p className="mt-1 text-[10px] text-stone-400">
                   {isRtl
@@ -570,10 +570,10 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
             <button
               type="submit"
               disabled={loading || uploading}
-              className="mt-4 w-full py-3.5 rounded-xl bg-[#1b2622] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+              className="mt-4 w-full py-3.5 rounded-xl bg-[#0d3d45] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
             >
               <span>{loading || uploading ? t('createListing.publishingBtn') : t('createListing.submitBtn')}</span>
-              <ArrowUpRight className={`w-4 h-4 text-[#bd6b46] ${isRtl ? 'rotate-[-90deg]' : ''}`} />
+              <ArrowUpRight className={`w-4 h-4 text-saffron ${isRtl ? 'rotate-[-90deg]' : ''}`} />
             </button>
 
           </form>

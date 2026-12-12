@@ -72,7 +72,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg bg-[#f9f8f5] rounded-3xl shadow-2xl border border-[#ded7cb] p-6 sm:p-8 overflow-hidden my-auto"
+        className="relative w-full max-w-lg bg-[#f4f7f6] rounded-3xl shadow-2xl border border-[#d9e3e2] p-6 sm:p-8 overflow-hidden my-auto"
         role="dialog"
       >
         <button
@@ -88,7 +88,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-serif font-bold text-[#1b2622] mb-2">
+            <h2 className="text-2xl font-serif font-bold text-[#0d3d45] mb-2">
               {t('createRequest.successTitle')}
             </h2>
             <p className="text-xs sm:text-sm text-stone-600 max-w-sm mb-6 leading-relaxed">
@@ -96,7 +96,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
             </p>
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-full bg-[#1b2622] text-white text-xs font-semibold hover:bg-stone-800 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-full bg-[#0d3d45] text-white text-xs font-semibold hover:bg-stone-800 transition-all cursor-pointer"
             >
               {t('createRequest.doneBtn')}
             </button>
@@ -104,10 +104,10 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-[#bd6b46] block mb-1">
+              <span className="text-[11px] font-bold tracking-wider text-[#c2412a] block mb-1">
                 {t('createRequest.kicker')}
               </span>
-              <h2 className="text-2xl font-serif font-bold text-[#1b2622]">
+              <h2 className="text-2xl font-serif font-bold text-[#0d3d45]">
                 {t('createRequest.title')}
               </h2>
               <p className="text-xs text-stone-500 mt-1">
@@ -126,14 +126,14 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">{t('createRequest.lookingToLabel')}</label>
-                <div className="flex gap-1 bg-[#ede8df] p-1 rounded-xl">
+                <div className="flex gap-1 bg-[#ddebeb] p-1 rounded-xl">
                   {['BUY', 'RENT'].map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => setFormData({ ...formData, purpose: p })}
                       className={`flex-1 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                        formData.purpose === p ? 'bg-white text-[#1b2622] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
+                        formData.purpose === p ? 'bg-white text-[#0d3d45] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
                       {p === 'BUY' ? t('createRequest.buy') : t('createRequest.rent')}
@@ -147,7 +147,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                 <select
                   value={formData.type}
                   onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
                 >
                   {moroccanTypes.map((typeName) => (
                     <option key={typeName} value={typeName.toUpperCase()}>{translateType(typeName)}</option>
@@ -163,7 +163,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                 <select
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
                 >
                   {moroccanCities.map((cityName) => (
                     <option key={cityName} value={cityName}>{translateCity(cityName)}</option>
@@ -178,7 +178,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                   value={formData.neighborhood}
                   onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
                   placeholder={t('createRequest.neighborhoodPlaceholder')}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
             </div>
@@ -194,7 +194,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                   value={formData.maxBudget}
                   onChange={(e) => setFormData({ ...formData, maxBudget: e.target.value })}
                   placeholder={t('createRequest.maxBudgetPlaceholder')}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 font-mono text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 font-mono text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
 
@@ -206,7 +206,7 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                   type="number"
                   value={formData.minBedrooms}
                   onChange={(e) => setFormData({ ...formData, minBedrooms: e.target.value })}
-                  className="w-full bg-white border border-[#ded7cb] rounded-xl px-3 py-2 text-xs text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
             </div>
@@ -222,17 +222,17 @@ export function CreateRequestModal({ onClose, currentUser, onRequestCreated, onS
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder={t('createRequest.criteriaPlaceholder')}
-                className="w-full bg-white border border-[#ded7cb] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] resize-none"
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a] resize-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full py-3.5 rounded-xl bg-[#1b2622] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+              className="mt-2 w-full py-3.5 rounded-xl bg-[#0d3d45] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
             >
               <span>{loading ? t('createRequest.submittingBtn') : t('createRequest.submitBtn')}</span>
-              <ArrowUpRight className={`w-4 h-4 text-[#bd6b46] ${isRtl ? 'rotate-[-90deg]' : ''}`} />
+              <ArrowUpRight className={`w-4 h-4 text-saffron ${isRtl ? 'rotate-[-90deg]' : ''}`} />
             </button>
           </form>
         )}

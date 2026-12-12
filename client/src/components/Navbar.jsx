@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Heart, User, LogOut, FileText, ChevronDown, Menu, X, CheckCircle } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
+import { Logo } from './Logo';
 
 export function Navbar({
   currentUser,
@@ -18,7 +19,17 @@ export function Navbar({
   const { t, isRtl } = useLanguage();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const overPhoto = !scrolled && !mobileMenuOpen;
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -39,68 +50,53 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#f9f8f5]/92 backdrop-blur-md border-b border-[#e5e0d8] transition-colors">
+    <header className={`fixed top-0 inset-x-0 z-40 transition-colors duration-300 ${overPhoto ? 'text-white' : 'bg-white text-ink border-b border-line'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand */}
-        <a href="#top" className="flex items-center gap-1.5 group select-none text-decoration-none flex-shrink-0">
-          <span className="text-2xl font-bold tracking-tighter text-[#1b2622] font-serif transition-colors group-hover:text-[#bd6b46]">
-            atlassi
-          </span>
-          <span className="w-2 h-2 rounded-full bg-[#bd6b46] inline-block transition-transform duration-300 group-hover:scale-125" />
+        <a href="#top" aria-label="Atlassi" className="shrink-0">
+          <Logo light={overPhoto} />
         </a>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium tracking-wide text-[#59645f]">
-          <button
-            onClick={() => { onFilterByPurpose('ALL'); scrollTo('discover'); }}
-            className="hover:text-[#1b2622] transition-colors cursor-pointer"
-          >
-            {t('nav.allHomes')}
-          </button>
-          <button
-            onClick={() => { onFilterByPurpose('SALE'); scrollTo('discover'); }}
-            className="hover:text-[#1b2622] transition-colors cursor-pointer"
-          >
-            {t('nav.buy')}
-          </button>
-          <button
-            onClick={() => { onFilterByPurpose('RENT'); scrollTo('discover'); }}
-            className="hover:text-[#1b2622] transition-colors cursor-pointer"
-          >
-            {t('nav.rent')}
-          </button>
-          <button
-            onClick={onOpenCreateRequest}
-            className="hover:text-[#bd6b46] transition-colors cursor-pointer font-semibold"
-          >
-            {isRtl ? 'طلب مخصص' : 'Demande sur-mesure'}
-          </button>
-          <button
-            onClick={() => scrollTo('about')}
-            className="hover:text-[#1b2622] transition-colors cursor-pointer"
-          >
-            {t('nav.philosophy')}
-          </button>
+        <nav className="hidden xl:flex items-center gap-7 text-sm">
+          {[
+            [t('nav.buy'), () => { onFilterByPurpose('SALE'); scrollTo('discover'); }],
+            [t('nav.rent'), () => { onFilterByPurpose('RENT'); scrollTo('discover'); }],
+            [t('home.navAreas'), () => scrollTo('quartiers')],
+            [t('home.navRequest'), onOpenCreateRequest],
+            [t('home.navAbout'), () => scrollTo('about')],
+          ].map(([label, onClick]) => (
+            <button key={label} type="button" onClick={onClick} className="py-2 hover:underline underline-offset-8 decoration-2 cursor-pointer">
+              {label}
+            </button>
+          ))}
         </nav>
 
         {/* Right Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
           
           {/* Beautiful Language Toggle (Arabic / French) */}
-          <LanguageToggle className="hidden sm:inline-flex" />
+          <div className="hidden sm:block shrink-0"><LanguageToggle /></div>
 
-          {/* Saved Homes Button */}
+          {/* Post Property CTA */}
+          <button
+            onClick={onOpenCreateListing}
+            className="hidden md:inline-flex items-center gap-2 px-5 h-11 rounded-full text-sm font-medium whitespace-nowrap bg-white text-ink border border-line hover:border-brand transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#c2412a]" />
+            <span>{t('nav.postProperty')}</span>
+          </button>
+
+          {/* Saved Homes Button (phones use the bottom tabs) */}
           <button
             onClick={onShowFavoritesOnly}
-            className={`relative p-2.5 rounded-full border transition-all duration-200 flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
-              isFavoritesFilterActive
-                ? 'bg-[#1b2622] text-[#f9f8f5] border-[#1b2622]'
-                : 'bg-white/85 text-[#30403a] border-[#e5e0d8] hover:border-[#1b2622]'
+            className={`relative h-11 min-w-11 px-3 rounded-full border hidden md:flex items-center justify-center gap-1.5 text-sm font-medium transition-colors cursor-pointer ${
+              isFavoritesFilterActive ? 'bg-brand text-white border-brand' : 'bg-white text-ink border-line hover:border-brand'
             }`}
             aria-label={t('nav.savedHomes')}
             title={t('nav.savedHomes')}
           >
-            <Heart className={`w-4 h-4 ${savedCount > 0 ? 'fill-[#bd6b46] text-[#bd6b46]' : ''}`} />
+            <Heart className={`w-4 h-4 ${savedCount > 0 ? 'fill-[#c2412a] text-[#c2412a]' : ''}`} />
             {savedCount > 0 && (
               <span className="text-[11px] font-mono px-1">
                 {savedCount}
@@ -108,23 +104,14 @@ export function Navbar({
             )}
           </button>
 
-          {/* Post Property CTA */}
-          <button
-            onClick={onOpenCreateListing}
-            className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold tracking-wide bg-white text-[#1b2622] border border-[#d6cfc4] hover:border-[#1b2622] hover:bg-[#f2efe9] shadow-2xs transition-all duration-200 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#bd6b46]" />
-            <span>{t('nav.postProperty')}</span>
-          </button>
-
           {/* User Account / Login */}
           {currentUser ? (
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1b2622] text-[#f9f8f5] text-xs font-medium hover:bg-[#283631] transition-colors shadow-2xs cursor-pointer"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0d3d45] text-[#ffffff] text-xs font-medium hover:bg-[#1d5c66] transition-colors shadow-2xs cursor-pointer"
               >
-                <div className="w-6 h-6 rounded-full bg-[#bd6b46] text-white flex items-center justify-center font-bold text-[11px]">
+                <div className="w-6 h-6 rounded-full bg-[#c2412a] text-white flex items-center justify-center font-bold text-[11px]">
                   {currentUser.name.charAt(0).toUpperCase()}
                 </div>
                 <span className="max-w-[90px] truncate">{currentUser.name}</span>
@@ -138,7 +125,7 @@ export function Navbar({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.95 }}
                     transition={{ duration: 0.16 }}
-                    className={`absolute mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#e5e0d8] py-2 z-50 text-stone-800 ${
+                    className={`absolute mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#d9e3e2] py-2 z-50 text-stone-800 ${
                       isRtl ? 'left-0' : 'right-0'
                     }`}
                   >
@@ -158,16 +145,16 @@ export function Navbar({
                           setUserDropdownOpen(false);
                           onOpenCreateListing();
                         }}
-                        className="w-full text-start px-4 py-2 hover:bg-[#f6f4ee] flex items-center gap-2.5 text-stone-700 cursor-pointer"
+                        className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-[#bd6b46]" /> {t('nav.postNewProperty')}
+                        <Plus className="w-3.5 h-3.5 text-[#c2412a]" /> {t('nav.postNewProperty')}
                       </button>
                       <button
                         onClick={() => {
                           setUserDropdownOpen(false);
                           scrollTo('requests');
                         }}
-                        className="w-full text-start px-4 py-2 hover:bg-[#f6f4ee] flex items-center gap-2.5 text-stone-700 cursor-pointer"
+                        className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
                       >
                         <FileText className="w-3.5 h-3.5 text-stone-500" /> {t('nav.buyerRenterRequests')}
                       </button>
@@ -191,18 +178,20 @@ export function Navbar({
           ) : (
             <button
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold bg-[#1b2622] text-[#f9f8f5] hover:bg-[#283631] transition-all shadow-2xs cursor-pointer"
+              aria-label={t('nav.signIn')}
+              className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 sm:px-5 rounded-full text-sm font-medium whitespace-nowrap bg-brand text-white hover:bg-brand-soft transition-colors cursor-pointer"
             >
               <User className="w-3.5 h-3.5" />
-              <span>{t('nav.signIn')}</span>
+              <span className="hidden sm:inline">{t('nav.signIn')}</span>
             </button>
           )}
 
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg text-stone-700 hover:bg-[#eeebe3] transition-colors cursor-pointer"
-            aria-label="Toggle menu"
+            className="xl:hidden w-11 h-11 flex items-center justify-center rounded-full cursor-pointer"
+            aria-label={t('home.menu')}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -217,29 +206,29 @@ export function Navbar({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden border-t border-[#e5e0d8] bg-[#f9f8f5] px-6 py-5 flex flex-col gap-4 text-sm font-medium"
+            className="xl:hidden border-t border-[#d9e3e2] bg-[#ffffff] px-6 py-5 flex flex-col gap-4 text-sm font-medium"
           >
             {/* Mobile Language Selector */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#e5e0d8]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#d9e3e2]">
               <span className="text-xs font-semibold text-stone-500">{t('nav.language')}</span>
               <LanguageToggle />
             </div>
 
             <button
               onClick={() => { onFilterByPurpose('ALL'); scrollTo('discover'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#bd6b46] cursor-pointer"
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('nav.allMoroccanHomes')}
             </button>
             <button
               onClick={() => { onFilterByPurpose('SALE'); scrollTo('discover'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#bd6b46] cursor-pointer"
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('nav.propertiesForSale')}
             </button>
             <button
               onClick={() => { onFilterByPurpose('RENT'); scrollTo('discover'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#bd6b46] cursor-pointer"
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('nav.propertiesForRent')}
             </button>
@@ -248,13 +237,13 @@ export function Navbar({
                 setMobileMenuOpen(false);
                 onOpenCreateRequest();
               }}
-              className="text-start py-1 text-stone-700 hover:text-[#bd6b46] cursor-pointer font-semibold"
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer font-semibold"
             >
               {isRtl ? 'طلب مخصص' : 'Demande sur-mesure'}
             </button>
             <button
               onClick={() => scrollTo('about')}
-              className="text-start py-1 text-stone-700 hover:text-[#bd6b46] cursor-pointer"
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('nav.philosophy')}
             </button>
@@ -263,7 +252,7 @@ export function Navbar({
                 setMobileMenuOpen(false);
                 onOpenCreateListing();
               }}
-              className="text-start py-2 text-[#bd6b46] font-semibold flex items-center gap-2 border-t border-[#e5e0d8] pt-3 cursor-pointer"
+              className="text-start py-2 text-[#c2412a] font-semibold flex items-center gap-2 border-t border-[#d9e3e2] pt-3 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> {t('nav.postProperty')}
             </button>

@@ -27,7 +27,7 @@ const INITIAL_USERS = [
     name: 'Atlassi Admin',
     email: 'admin@atlassi.ma',
     phone: '+212 600 000 000',
-    password: hashPassword('atlassi2024'),
+    password: hashPassword(crypto.randomBytes(24).toString('hex')), // replaced by ADMIN_PASSWORD
     role: 'ADMIN',
     phoneVerifiedAt: new Date('2026-01-01T00:00:00Z').toISOString(),
     createdAt: new Date('2026-01-01T00:00:00Z').toISOString()
@@ -135,6 +135,23 @@ class DataStore {
     user.updatedAt = new Date().toISOString();
     this.save();
     return user;
+  }
+
+  updateUser(userId, changes) {
+    const user = this.findUserById(userId);
+    if (!user) return null;
+    Object.assign(user, changes, { updatedAt: new Date().toISOString() });
+    this.save();
+    return user;
+  }
+
+  findUserByEmailToken(token) {
+    return this.data.users.find(u => u.emailVerifyToken && u.emailVerifyToken === token) || null;
+  }
+
+  deleteUserSessions(userId) {
+    this.data.sessions = this.data.sessions.filter(s => s.userId !== Number(userId));
+    this.save();
   }
 
   createSession(userId) {

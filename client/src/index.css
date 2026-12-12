@@ -1,74 +1,69 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap');
 @import "tailwindcss";
 
-:root {
-  /* Editorial Moroccan Luxury Color Ramp */
-  --canvas: #f9f8f5;
-  --surface: #f0ede6;
-  --raised-surface: #ffffff;
-  --hairline: #e7e2d8;
-  --border: #ded7cb;
+@theme {
+  /* Atlassi palette */
+  --color-brand: #0d3d45;
+  --color-brand-soft: #1d5c66;
+  --color-dome: #c2412a;
+  --color-dome-dark: #a33421;
+  --color-saffron: #f2b544;
+  --color-sand: #e8d6b8;
+  --color-mist: #ddebeb;
+  --color-canvas: #f4f7f6;
+  --color-ink: #10211f;
+  --color-muted: #4a5f5c;
+  --color-line: #d9e3e2;
+  --color-oasis: #23704f;
 
-  /* Typography Ramp */
-  --ink: #19221f;
-  --ink-muted: #55605b;
-  --ink-subtle: #7d8882;
-
-  /* Chrome Accent */
-  --accent: #bd6b46;
-  --accent-hover: #a65d3c;
-  --accent-tint: #f5ece6;
-
-  /* Fonts */
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Newsreader', Georgia, serif;
-  --font-arabic-sans: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-arabic-serif: 'Amiri', 'Newsreader', Georgia, serif;
+  /* Both families cover Latin and Arabic */
+  --font-sans: 'Readex Pro', system-ui, sans-serif;
+  --font-display: 'Alexandria', system-ui, sans-serif;
+  --font-serif: 'Alexandria', system-ui, sans-serif;
+  --font-mono: 'Readex Pro', system-ui, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--canvas);
-  color: var(--ink);
+  scroll-padding-top: 88px;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-html[dir="rtl"] {
-  font-family: var(--font-arabic-sans);
-}
-
-html[dir="rtl"] .font-serif {
-  font-family: var(--font-arabic-serif);
-  letter-spacing: normal;
-}
-
 body {
   margin: 0;
   min-width: 320px;
-  background-color: var(--canvas);
-  color: var(--ink);
 }
 
-/* Custom selection */
+/* Arabic letters join: no tracking, and room for marks above and below */
+html[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+html[dir="rtl"] :is(h1, h2, h3) {
+  line-height: 1.5;
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-saffron);
+  outline-offset: 2px;
+}
+
 ::selection {
-  background: #e2c1b1;
-  color: #19221f;
+  background: var(--color-saffron);
+  color: var(--color-ink);
 }
 
 /* Tabular figures for pricing and specs */
-.font-mono, strong[class*="font-mono"], .price-tag {
+.font-mono, .price-tag {
   font-variant-numeric: tabular-nums;
 }
 
-/* Serif class */
-.font-serif {
-  font-family: var(--font-serif);
-}
-
-/* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

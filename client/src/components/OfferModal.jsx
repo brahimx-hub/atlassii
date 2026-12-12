@@ -60,7 +60,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg bg-[#f9f8f5] rounded-3xl shadow-2xl border border-[#ded7cb] p-6 sm:p-8 overflow-hidden my-auto"
+        className="relative w-full max-w-lg bg-[#f4f7f6] rounded-3xl shadow-2xl border border-[#d9e3e2] p-6 sm:p-8 overflow-hidden my-auto"
         role="dialog"
       >
         <button
@@ -76,7 +76,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
             <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-serif font-bold text-[#1b2622] mb-2">
+            <h2 className="text-2xl font-serif font-bold text-[#0d3d45] mb-2">
               {t('offer.successTitle')}
             </h2>
             <p className="text-xs sm:text-sm text-stone-600 max-w-sm mb-6 leading-relaxed">
@@ -84,7 +84,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
             </p>
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-full bg-[#1b2622] text-white text-xs font-semibold hover:bg-stone-800 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-full bg-[#0d3d45] text-white text-xs font-semibold hover:bg-stone-800 transition-all cursor-pointer"
             >
               {t('offer.doneBtn')}
             </button>
@@ -92,10 +92,10 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-[#bd6b46] block mb-1">
+              <span className="text-[11px] font-bold tracking-wider text-[#c2412a] block mb-1">
                 {t('offer.negotiationKicker')}
               </span>
-              <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1b2622]">
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0d3d45]">
                 {t('offer.title')}
               </h2>
               <p className="text-xs text-stone-500 mt-1">
@@ -123,7 +123,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={t('offer.offerPlaceholder')}
-                  className={`w-full bg-white border border-[#ded7cb] rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-[#1b2622] focus:outline-none focus:ring-1 focus:ring-[#bd6b46] ${
+                  className={`w-full bg-white border border-[#d9e3e2] rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a] ${
                     isRtl ? 'pl-28' : 'pr-28'
                   }`}
                 />
@@ -147,7 +147,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
                 value={conditions}
                 onChange={(e) => setConditions(e.target.value)}
                 placeholder={t('offer.conditionsPlaceholder')}
-                className="w-full bg-white border border-[#ded7cb] rounded-xl px-4 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl px-4 py-2 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
               />
             </div>
 
@@ -161,7 +161,7 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t('offer.notePlaceholder')}
                 rows={3}
-                className="w-full bg-white border border-[#ded7cb] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] resize-none"
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl p-3 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a] resize-none"
               />
             </div>
 
@@ -182,8 +182,8 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
                     onClick={() => setContactPreference(item.id)}
                     className={`flex-1 py-1.5 rounded-lg border font-medium transition-all cursor-pointer ${
                       contactPreference === item.id
-                        ? 'bg-[#1b2622] text-white border-[#1b2622]'
-                        : 'bg-white border-[#ded7cb] text-stone-700 hover:bg-stone-50'
+                        ? 'bg-[#0d3d45] text-white border-[#0d3d45]'
+                        : 'bg-white border-[#d9e3e2] text-stone-700 hover:bg-stone-50'
                     }`}
                   >
                     {item.label}
@@ -195,10 +195,10 @@ export function OfferModal({ property, onClose, currentUser, onShowToast, onOpen
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full py-3 rounded-xl bg-[#1b2622] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+              className="mt-2 w-full py-3 rounded-xl bg-[#0d3d45] hover:bg-[#2a3832] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 active:scale-[0.99] cursor-pointer"
             >
               <span>{loading ? t('offer.submittingBtn') : t('offer.submitBtn')}</span>
-              <ArrowUpRight className={`w-4 h-4 text-[#bd6b46] ${isRtl ? 'rotate-[-90deg]' : ''}`} />
+              <ArrowUpRight className={`w-4 h-4 text-saffron ${isRtl ? 'rotate-[-90deg]' : ''}`} />
             </button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-stone-500">

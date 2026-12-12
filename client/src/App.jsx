@@ -1,14 +1,18 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { 
-  Sparkles, ArrowUpRight, Plus, 
-  HelpCircle, MessageSquarePlus 
-} from 'lucide-react';
+import { HelpCircle, Plus } from 'lucide-react';
 import './App.css';
 
 import { auth, listingsApi } from './lib/api';
 import { useLanguage } from './lib/i18n';
+import { listingPhoto } from './lib/listingPhoto';
+import { readPreviousVisit, recordVisit, changesSince } from './lib/visitHistory';
 import { Navbar } from './components/Navbar';
+import { MobileTabs } from './components/MobileTabs';
+import { Logo } from './components/Logo';
+import {
+  UpdatesSection, FamilySection, NeighborhoodsSection, RequestSection, AboutSection, SellSection
+} from './components/HomeSections';
 import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
 import { PropertyCard } from './components/PropertyCard';
@@ -19,15 +23,25 @@ import { CreateRequestModal } from './components/CreateRequestModal';
 import { AuthModal } from './components/AuthModal';
 import { Toast } from './components/Toast';
 
+function emailLinkToken(kind) {
+  return new URLSearchParams(window.location.hash.slice(1)).get(kind);
+}
+
+const clearHash = () => window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
 export function App() {
-  const { t, translateCity, translateType, formatPrice, isRtl } = useLanguage();
+  const { t, translateCity } = useLanguage();
 
   // State: Authentication
   const [currentUser, setCurrentUser] = useState(null);
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  // A password link from an email opens the sign-in window on the right step
+  const [resetToken, setResetToken] = useState(() => emailLinkToken('reset'));
+  const [showAuthModal, setShowAuthModal] = useState(() => Boolean(resetToken));
 
   // State: Data
   const [listings, setListings] = useState([]);
+  const [allListings, setAllListings] = useState([]); // unfiltered, for updates, areas and saved homes
+  const [previousVisit] = useState(readPreviousVisit);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -40,6 +54,12 @@ export function App() {
     }
   });
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+
+  // State: a list someone shared by link (?liste=12,15)
+  const [sharedIds, setSharedIds] = useState(() => {
+    const raw = new URLSearchParams(window.location.search).get('liste');
+    return raw ? raw.split(',').map(Number).filter(Boolean) : null;
+  });
 
   // State: Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,6 +97,20 @@ export function App() {
 
   // Load Current User on Mount
   useEffect(() => {
+    const verifyToken = emailLinkToken('verify');
+    if (verifyToken) {
+      clearHash(); // a link works once
+      auth.verifyEmail(verifyToken)
+        .then((res) => {
+          localStorage.setItem('atlassi-token', res.data.token);
+          setCurrentUser(res.data.user);
+          showToast({ type: 'success', message: t('auth.verified') });
+        })
+        .catch((err) => showToast({ type: 'error', message: err.code ? t(`auth.errors.${err.code}`) : err.message }));
+      return;
+    }
+    if (emailLinkToken('reset')) clearHash();
+
     const token = localStorage.getItem('atlassi-token');
     if (token) {
       auth.me()
@@ -90,6 +124,8 @@ export function App() {
           setCurrentUser(null);
         });
     }
+    // Runs once: later language changes must not repeat it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch Listings from backend API
@@ -139,13 +175,89 @@ export function App() {
     });
   };
 
-  // Filtered Listings View (Accounts for favorites toggle)
+  useEffect(() => {
+    listingsApi.getAll({ sort: 'newest' })
+      .then((res) => {
+        const all = res.data || [];
+        setAllListings(all);
+        if (all.length > 0) recordVisit(all, previousVisit);
+      })
+      .catch((err) => console.error('Failed to load the overview:', err));
+  }, [previousVisit]);
+
+  const changes = useMemo(() => changesSince(previousVisit, allListings), [previousVisit, allListings]);
+  const savedListings = useMemo(() => allListings.filter((l) => savedIds.includes(l.id)), [allListings, savedIds]);
+
+  const neighborhoods = useMemo(() => {
+    const areas = new Map();
+    allListings.forEach((l) => {
+      const name = l.neighborhood?.trim();
+      if (!name) return;
+      const area = areas.get(name);
+      if (area) area.count += 1;
+      else areas.set(name, { name, count: 1, photo: listingPhoto(l) });
+    });
+    return [...areas.values()].sort((x, y) => y.count - x.count);
+  }, [allListings]);
+
+  // Shared and saved lists ignore the search filters, so nothing in them goes missing
   const displayedListings = useMemo(() => {
-    if (showFavoritesOnly) {
-      return listings.filter((l) => savedIds.includes(l.id));
-    }
+    if (sharedIds) return allListings.filter((l) => sharedIds.includes(l.id));
+    if (showFavoritesOnly) return savedListings;
     return listings;
-  }, [listings, showFavoritesOnly, savedIds]);
+  }, [listings, allListings, savedListings, showFavoritesOnly, sharedIds]);
+
+  const closeSharedList = useCallback(() => {
+    setSharedIds(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('liste')) {
+      url.searchParams.delete('liste');
+      window.history.replaceState(null, '', url);
+    }
+  }, []);
+
+  const showAllListings = () => {
+    closeSharedList();
+    setShowFavoritesOnly(false);
+  };
+
+  const scrollToListings = () => document.getElementById('discover')?.scrollIntoView();
+
+  // Sale and rent budgets are on different scales, so a switch clears them
+  const changePurpose = (next) => {
+    showAllListings();
+    if (next === purpose) return;
+    setPurpose(next);
+    setMinPrice('');
+    setMaxPrice('');
+  };
+
+  const showSavedHomes = () => {
+    closeSharedList();
+    setShowFavoritesOnly((on) => !on);
+    scrollToListings();
+  };
+
+  const shareSavedHomes = async () => {
+    const url = `${window.location.origin}/?liste=${savedListings.map((l) => l.id).join(',')}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('home.sharedTitle'), url });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast({ type: 'success', message: t('home.linkCopied') });
+    } catch {
+      showToast({ type: 'error', message: t('home.linkFailed') });
+    }
+  };
+
+  const openCreateListing = () => (currentUser ? setShowCreateListingModal(true) : setShowAuthModal(true));
+  const openCreateRequest = () => (currentUser ? setShowCreateRequestModal(true) : setShowAuthModal(true));
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -157,7 +269,7 @@ export function App() {
     setMaxPrice('');
     setMinBedrooms('');
     setTitleStatus('');
-    setShowFavoritesOnly(false);
+    showAllListings();
   };
 
   const handleLogout = async () => {
@@ -173,308 +285,205 @@ export function App() {
 
   const handleListingCreated = (newListing) => {
     setListings((prev) => [newListing, ...prev]);
+    setAllListings((prev) => [newListing, ...prev]);
     setSelectedProperty(newListing);
   };
 
 
   return (
-    <div className="min-h-screen bg-[#f9f8f5] text-[#19221f] flex flex-col font-sans selection:bg-[#e2c1b1]">
-      
-      {/* Toast Notification */}
+    <div className="min-h-screen bg-white text-ink flex flex-col font-sans pb-16 md:pb-0">
+
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {/* Navigation Header with Language Toggle */}
       <Navbar
         currentUser={currentUser}
         savedCount={savedIds.length}
         onOpenAuth={() => setShowAuthModal(true)}
-        onOpenCreateListing={() => {
-          if (!currentUser) setShowAuthModal(true);
-          else setShowCreateListingModal(true);
-        }}
-        onOpenCreateRequest={() => {
-          if (!currentUser) setShowAuthModal(true);
-          else setShowCreateRequestModal(true);
-        }}
+        onOpenCreateListing={openCreateListing}
+        onOpenCreateRequest={openCreateRequest}
         onLogout={handleLogout}
-        onFilterByPurpose={(p) => {
-          setPurpose(p);
-          setShowFavoritesOnly(false);
-        }}
-        onShowFavoritesOnly={() => setShowFavoritesOnly(!showFavoritesOnly)}
+        onFilterByPurpose={changePurpose}
+        onShowFavoritesOnly={showSavedHomes}
         isFavoritesFilterActive={showFavoritesOnly}
       />
 
       <main id="top" className="flex-1">
-        
-        {/* Editorial Hero Section */}
         <Hero
           searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          selectedCity={city}
-          listings={listings}
-          onSelectCity={(selected) => {
-            setCity(selected);
-            setShowFavoritesOnly(false);
-          }}
-          onFeaturedClick={() => {
-            const featured = listings.find((l) => l.isFeatured) || listings[0];
-            if (featured) setSelectedProperty(featured);
-          }}
-        />
-
-        {/* Interactive Filter Toolbar */}
-        <FilterBar
+          setSearchQuery={(q) => { setSearchQuery(q); showAllListings(); }}
           purpose={purpose}
-          setPurpose={(p) => {
-            setPurpose(p);
-            setShowFavoritesOnly(false);
-          }}
-          city={city}
-          setCity={(c) => {
-            setCity(c);
-            setShowFavoritesOnly(false);
-          }}
-          propertyType={propertyType}
-          setPropertyType={setPropertyType}
-          sort={sort}
-          setSort={setSort}
-          minPrice={minPrice}
-          setMinPrice={setMinPrice}
+          setPurpose={changePurpose}
           maxPrice={maxPrice}
-          setMaxPrice={setMaxPrice}
-          minBedrooms={minBedrooms}
-          setMinBedrooms={setMinBedrooms}
-          titleStatus={titleStatus}
-          setTitleStatus={setTitleStatus}
-          onReset={handleResetFilters}
+          setMaxPrice={(p) => { setMaxPrice(p); showAllListings(); }}
+          propertyType={propertyType}
+          setPropertyType={(type) => { setPropertyType(type); showAllListings(); }}
+          neighborhoods={neighborhoods}
+          onSearch={scrollToListings}
         />
 
-        {/* Discovery & Listings Collection */}
-        <section id="discover" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          
-          {/* Section Heading & Counter */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#bd6b46] mb-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>
-                  {showFavoritesOnly ? t('portfolio.savedBadge') : t('portfolio.badge')}
-                </span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#19221f]">
-                {showFavoritesOnly
-                  ? t('portfolio.savedHomesTitle')
-                  : city
-                  ? t('portfolio.homesInCity', translateCity(city))
-                  : t('portfolio.consideredArchitecture')}
-              </h2>
-            </div>
+        <UpdatesSection
+          changes={changes}
+          isReturning={previousVisit !== null}
+          latest={allListings}
+          onOpen={setSelectedProperty}
+        />
 
-            <div className="text-xs text-stone-500 font-medium">
+        <section id="discover" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-6">
+            <h2 className="font-display font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-balance">
+              {sharedIds
+                ? t('home.sharedTitle')
+                : showFavoritesOnly
+                ? t('portfolio.savedHomesTitle')
+                : t('home.listingsTitle')}
+            </h2>
+            <p className="text-sm text-muted" aria-live="polite">
               {t('portfolio.showingCount', displayedListings.length)}
-              {showFavoritesOnly && (
-                <button
-                  onClick={() => setShowFavoritesOnly(false)}
-                  className="ms-3 text-[#bd6b46] hover:underline font-semibold cursor-pointer"
-                >
+              {(showFavoritesOnly || sharedIds) && (
+                <button type="button" onClick={showAllListings} className="ms-3 text-dome hover:underline font-medium cursor-pointer">
                   {t('portfolio.viewAll')}
                 </button>
               )}
-            </div>
+            </p>
           </div>
 
-          {/* Loading Skeleton */}
-          {loading && (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="bg-white rounded-2xl border border-[#ded7cb] p-3 animate-pulse">
-                  <div className="aspect-[4/3] bg-stone-200 rounded-xl mb-4" />
-                  <div className="h-4 bg-stone-200 rounded w-1/3 mb-2" />
-                  <div className="h-5 bg-stone-200 rounded w-3/4 mb-3" />
-                  <div className="h-3 bg-stone-200 rounded w-full mb-4" />
-                  <div className="h-8 bg-stone-200 rounded-lg w-full" />
-                </div>
-              ))}
-            </div>
+          {!showFavoritesOnly && !sharedIds && (
+            <FilterBar
+              purpose={purpose}
+              setPurpose={changePurpose}
+              city={city}
+              setCity={setCity}
+              propertyType={propertyType}
+              setPropertyType={setPropertyType}
+              sort={sort}
+              setSort={setSort}
+              minPrice={minPrice}
+              setMinPrice={setMinPrice}
+              maxPrice={maxPrice}
+              setMaxPrice={setMaxPrice}
+              minBedrooms={minBedrooms}
+              setMinBedrooms={setMinBedrooms}
+              titleStatus={titleStatus}
+              setTitleStatus={setTitleStatus}
+              onReset={handleResetFilters}
+            />
           )}
 
-          {/* Error Message */}
-          {!loading && error && (
-            <div className="p-8 text-center bg-rose-50 border border-rose-200 rounded-2xl max-w-xl mx-auto">
-              <p className="text-sm text-rose-800 mb-4">{error}</p>
-              <button
-                onClick={fetchListings}
-                className="px-5 py-2.5 bg-[#1b2622] text-white text-xs font-semibold rounded-xl hover:bg-stone-800 transition-all cursor-pointer"
-              >
-                {t('portfolio.tryReloading')}
-              </button>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!loading && !error && displayedListings.length === 0 && (
-            <div className="text-center py-16 px-4 bg-white rounded-3xl border border-[#ded7cb] max-w-xl mx-auto shadow-morocco">
-              <div className="w-12 h-12 rounded-full bg-[#f5ece6] text-[#bd6b46] flex items-center justify-center mx-auto mb-4">
-                <HelpCircle className="w-6 h-6" />
-              </div>
-              <h3 className="text-2xl font-serif font-bold text-[#1b2622] mb-2">
-                {t('portfolio.noResidencesTitle')}
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto mb-6 leading-relaxed">
-                {t('portfolio.noResidencesDesc')}
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  onClick={handleResetFilters}
-                  className="px-5 py-2.5 rounded-xl border border-[#ded7cb] text-xs font-semibold text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-                >
-                  {t('portfolio.clearAllFilters')}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!currentUser) setShowAuthModal(true);
-                    else setShowCreateRequestModal(true);
-                  }}
-                  className="px-5 py-2.5 rounded-xl bg-[#1b2622] text-white text-xs font-semibold hover:bg-stone-800 flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-[#bd6b46]" />
-                  <span>{t('portfolio.broadcastRequest')}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Properties Grid */}
-          {!loading && !error && displayedListings.length > 0 && (
-            <motion.div 
-              layout
-className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8"
-            >
-              <AnimatePresence>
-                {displayedListings.map((property) => (
-                  <PropertyCard
-                    key={property.id}
-                    property={property}
-                    onOpen={(item) => setSelectedProperty(item)}
-                    isSaved={savedIds.includes(property.id)}
-                    onToggleSave={handleToggleSave}
-                  />
+          <div className="mt-8">
+            {loading && displayedListings.length === 0 && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12" aria-hidden="true">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="aspect-[3/2] bg-mist rounded-3xl" />
+                    <div className="h-6 bg-mist rounded-full w-1/2 mt-5" />
+                    <div className="h-4 bg-mist rounded-full w-3/4 mt-3" />
+                  </div>
                 ))}
-              </AnimatePresence>
-            </motion.div>
-          )}
-
-        </section>
-
-        {/* Confidential Custom Property Request Section */}
-        <section id="custom-request" className="bg-[#ede8df] border-t border-[#ded7cb] py-16 lg:py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#ded7cb] shadow-morocco grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-8">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5ece6] border border-[#e8d2c4] text-[#bd6b46] text-xs font-semibold uppercase tracking-wider mb-3">
-                  <MessageSquarePlus className="w-3.5 h-3.5" />
-                  <span>{isRtl ? 'طلب عقاري خاص 100%' : 'Recherche Sur-Mesure Confidentielle'}</span>
-                </div>
-                <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#19221f] leading-tight">
-                  {isRtl ? 'تبحث عن عقار مخصص في المغرب؟' : 'Vous cherchez un bien d’exception sur-mesure ?'}<br />
-                  <span className="italic font-normal text-[#bd6b46]">
-                    {isRtl ? 'اطرح طلبك مباشرة لفريق أطلسي' : 'Transmettez votre recherche directement à notre équipe'}
-                  </span>
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600 mt-3 max-w-xl leading-relaxed">
-                  {isRtl
-                    ? 'طلبك لا يُنشر علناً على الموقع. يتم إرسال مواصفاتك بسريّة تامّة إلى لوحة التحكم الخاصة بفريق أطلسي للبحث ومطابقة العقارات المناسبة لك.'
-                    : 'Votre demande reste 100% confidentielle et n’est pas publiée publiquement sur le site. Elle est transmise directement à notre console d’administration pour un accompagnement personnalisé par nos conseillers.'}
-                </p>
               </div>
+            )}
 
-              <div className="lg:col-span-4 flex justify-start lg:justify-end">
+            {!loading && error && (
+              <div className="p-10 text-center bg-canvas rounded-3xl max-w-xl mx-auto">
+                <p className="text-ink mb-5">{error}</p>
                 <button
-                  onClick={() => {
-                    if (!currentUser) setShowAuthModal(true);
-                    else setShowCreateRequestModal(true);
-                  }}
-                  className="px-6 py-4 rounded-2xl bg-[#1b2622] hover:bg-[#283631] text-white text-xs font-bold tracking-wider uppercase flex items-center gap-2.5 transition-all shadow-md active:scale-98 cursor-pointer"
+                  type="button"
+                  onClick={fetchListings}
+                  className="px-6 py-3 bg-brand hover:bg-brand-soft text-white text-sm font-semibold rounded-full transition-colors cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-[#bd6b46]" />
-                  <span>{isRtl ? 'إرسال طلب مخصص' : 'Créer ma demande sur-mesure'}</span>
+                  {t('portfolio.tryReloading')}
                 </button>
               </div>
-            </div>
+            )}
+
+            {!loading && !error && displayedListings.length === 0 && (
+              <div className="text-center py-14 px-6 bg-canvas rounded-3xl">
+                <HelpCircle className="w-8 h-8 text-dome mx-auto mb-4" aria-hidden="true" />
+                <h3 className="font-display font-semibold text-xl text-balance">
+                  {sharedIds ? t('home.sharedMissing') : showFavoritesOnly ? t('home.familyEmpty') : t('portfolio.noResidencesTitle')}
+                </h3>
+                {!sharedIds && !showFavoritesOnly && (
+                  <p className="mt-3 text-muted max-w-md mx-auto leading-relaxed">{t('portfolio.noResidencesDesc')}</p>
+                )}
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-6 py-3 rounded-full bg-white border border-line hover:border-brand text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    {sharedIds || showFavoritesOnly ? t('portfolio.viewAll') : t('portfolio.clearAllFilters')}
+                  </button>
+                  {!sharedIds && !showFavoritesOnly && (
+                    <button
+                      type="button"
+                      onClick={openCreateRequest}
+                      className="px-6 py-3 rounded-full bg-brand hover:bg-brand-soft text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      {t('home.requestCta')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!error && displayedListings.length > 0 && (
+              <motion.div layout className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+                <AnimatePresence>
+                  {displayedListings.map((property) => (
+                    <PropertyCard
+                      key={property.id}
+                      property={property}
+                      onOpen={setSelectedProperty}
+                      isSaved={savedIds.includes(property.id)}
+                      onToggleSave={handleToggleSave}
+                    />
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            )}
           </div>
         </section>
 
-        {/* Editorial Philosophy Section */}
-        <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-[#e7e2d8]">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#bd6b46] block mb-2">
-              {t('philosophy.badge')}
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#19221f] leading-tight">
-              {t('philosophy.headlineMain')}<br />
-              <span className="italic font-normal text-[#bd6b46]">{t('philosophy.headlineSub')}</span>
-            </h2>
-          </div>
+        <FamilySection
+          saved={savedListings}
+          onShare={shareSavedHomes}
+          onBrowse={scrollToListings}
+          onOpen={setSelectedProperty}
+        />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-stone-700">
-            <div className="p-6 rounded-2xl bg-white border border-[#ded7cb] shadow-2xs flex flex-col justify-between">
-              <div>
-                <span className="font-serif text-3xl font-bold text-[#bd6b46] block mb-4">{t('philosophy.p1Number')}</span>
-                <h3 className="text-lg font-bold text-[#19221f] mb-2">{t('philosophy.p1Title')}</h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  {t('philosophy.p1Desc')}
-                </p>
-              </div>
-            </div>
+        <NeighborhoodsSection
+          neighborhoods={neighborhoods}
+          onSelect={(name) => { handleResetFilters(); setSearchQuery(name); scrollToListings(); }}
+        />
 
-            <div className="p-6 rounded-2xl bg-white border border-[#ded7cb] shadow-2xs flex flex-col justify-between">
-              <div>
-                <span className="font-serif text-3xl font-bold text-[#bd6b46] block mb-4">{t('philosophy.p2Number')}</span>
-                <h3 className="text-lg font-bold text-[#19221f] mb-2">{t('philosophy.p2Title')}</h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  {t('philosophy.p2Desc')}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white border border-[#ded7cb] shadow-2xs flex flex-col justify-between">
-              <div>
-                <span className="font-serif text-3xl font-bold text-[#bd6b46] block mb-4">{t('philosophy.p3Number')}</span>
-                <h3 className="text-lg font-bold text-[#19221f] mb-2">{t('philosophy.p3Title')}</h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  {t('philosophy.p3Desc')}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
+        <RequestSection onCreate={openCreateRequest} />
+        <AboutSection />
+        <SellSection onPost={openCreateListing} />
       </main>
 
-      {/* Footer */}
-      <footer className="bg-[#1b2622] text-[#e8eee5] py-12 border-t border-stone-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-serif font-bold text-white tracking-tight">atlassi</span>
-            <span className="w-2 h-2 rounded-full bg-[#bd6b46]" />
-            <span className="text-xs text-stone-400 ms-4">
-              {t('footer.copyright')}
-            </span>
+      <footer className="bg-brand text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div>
+            <Logo light />
+            <p className="mt-4 text-sm text-mist">{t('footer.copyright')} · {translateCity('Laayoune')}</p>
           </div>
-
-          <div className="flex items-center gap-6 text-xs text-stone-300 flex-wrap justify-center">
-            <button onClick={() => { setCity('Marrakech'); setPurpose('ALL'); }} className="hover:text-white transition-colors cursor-pointer">{translateCity('Marrakech')}</button>
-            <button onClick={() => { setCity('Tangier'); setPurpose('ALL'); }} className="hover:text-white transition-colors cursor-pointer">{translateCity('Tangier')}</button>
-            <button onClick={() => { setCity('Casablanca'); setPurpose('ALL'); }} className="hover:text-white transition-colors cursor-pointer">{translateCity('Casablanca')}</button>
-            <button onClick={() => { setCity('Fes'); setPurpose('ALL'); }} className="hover:text-white transition-colors cursor-pointer">{translateCity('Fes')}</button>
-            <a href="/admin" className="hover:text-white transition-colors cursor-pointer text-[#bd6b46] font-medium">Admin</a>
-            <a href="#top" className="text-[#bd6b46] hover:underline font-semibold flex items-center gap-1 cursor-pointer">
-              <span>{t('footer.top')}</span> <ArrowUpRight className={`w-3.5 h-3.5 ${isRtl ? 'rotate-[-90deg]' : ''}`} />
-            </a>
-          </div>
+          <nav className="flex flex-wrap gap-x-7 gap-y-3 text-sm">
+            <button type="button" onClick={() => { changePurpose('SALE'); scrollToListings(); }} className="hover:underline cursor-pointer">{t('nav.buy')}</button>
+            <button type="button" onClick={() => { changePurpose('RENT'); scrollToListings(); }} className="hover:underline cursor-pointer">{t('nav.rent')}</button>
+            <a href="#about" className="hover:underline">{t('home.navAbout')}</a>
+            <a href="/admin" className="hover:underline">Admin</a>
+            <a href="#top" className="hover:underline">{t('footer.top')}</a>
+          </nav>
         </div>
       </footer>
+
+      <MobileTabs
+        savedCount={savedIds.length}
+        savedActive={showFavoritesOnly}
+        onHomes={() => { showAllListings(); scrollToListings(); }}
+        onSaved={showSavedHomes}
+        onPost={openCreateListing}
+      />
 
       {/* MODALS */}
       <AnimatePresence>
@@ -533,7 +542,8 @@ className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8"
       <AnimatePresence>
         {showAuthModal && (
           <AuthModal
-            onClose={() => setShowAuthModal(false)}
+            resetToken={resetToken}
+            onClose={() => { setShowAuthModal(false); setResetToken(null); }}
             onAuthSuccess={(user) => setCurrentUser(user)}
             onShowToast={showToast}
           />

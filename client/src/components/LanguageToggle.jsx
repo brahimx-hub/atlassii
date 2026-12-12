@@ -7,12 +7,12 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
 
   if (variant === 'compact') {
     return (
-      <div className={`relative flex items-center p-0.5 bg-[#ede8df] rounded-full border border-[#ded7cb] ${className}`}>
+      <div className={`relative flex items-center p-0.5 bg-[#ddebeb] rounded-full border border-[#d9e3e2] ${className}`}>
         <button
           type="button"
           onClick={() => setLang('ar')}
           className={`relative px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide transition-all ${
-            lang === 'ar' ? 'text-[#1b2622]' : 'text-stone-500 hover:text-stone-800'
+            lang === 'ar' ? 'text-[#0d3d45]' : 'text-stone-500 hover:text-stone-800'
           }`}
           aria-label="التبديل إلى العربية"
           title="العربية"
@@ -31,7 +31,7 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
           type="button"
           onClick={() => setLang('fr')}
           className={`relative px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide transition-all ${
-            lang === 'fr' ? 'text-[#1b2622]' : 'text-stone-500 hover:text-stone-800'
+            lang === 'fr' ? 'text-[#0d3d45]' : 'text-stone-500 hover:text-stone-800'
           }`}
           aria-label="Passer au Français"
           title="Français"
@@ -51,7 +51,7 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
 
   return (
     <div 
-      className={`relative inline-flex items-center p-1 bg-[#ede8df] rounded-full border border-[#ded7cb] select-none ${className}`}
+      className={`relative inline-flex items-center p-1 bg-[#ddebeb] rounded-full border border-[#d9e3e2] select-none ${className}`}
       role="group"
       aria-label="Sélection de langue / اختيار اللغة"
     >
@@ -60,8 +60,8 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
         onClick={() => setLang('ar')}
         className={`relative px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 ${
           lang === 'ar'
-            ? 'text-[#19221f] font-bold'
-            : 'text-[#6e7b74] hover:text-[#19221f]'
+            ? 'text-[#10211f] font-bold'
+            : 'text-[#4a5f5c] hover:text-[#10211f]'
         }`}
         aria-pressed={lang === 'ar'}
         aria-label="اللغة العربية"
@@ -81,8 +81,8 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
         onClick={() => setLang('fr')}
         className={`relative px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 ${
           lang === 'fr'
-            ? 'text-[#19221f] font-bold'
-            : 'text-[#6e7b74] hover:text-[#19221f]'
+            ? 'text-[#10211f] font-bold'
+            : 'text-[#4a5f5c] hover:text-[#10211f]'
         }`}
         aria-pressed={lang === 'fr'}
         aria-label="Langue Française"

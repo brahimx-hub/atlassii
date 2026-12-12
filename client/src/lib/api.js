@@ -17,7 +17,9 @@ export async function api(path, options = {}) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.error || 'Something went wrong.');
+    const error = new Error(payload.error || 'Something went wrong.');
+    error.code = payload.code;
+    throw error;
   }
   return payload;
 }
@@ -25,6 +27,9 @@ export async function api(path, options = {}) {
 export const auth = {
   register: (data) => api('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: (data) => api('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  verifyEmail: (token) => api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) }),
+  forgotPassword: (data) => api('/auth/forgot-password', { method: 'POST', body: JSON.stringify(data) }),
+  resetPassword: (data) => api('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
   me: () => api('/auth/me'),
   logout: () => api('/auth/logout', { method: 'POST' }),
   verifyPhone: (code) => api('/auth/verify-phone', { method: 'POST', body: JSON.stringify({ code }) })

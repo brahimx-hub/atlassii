@@ -8,14 +8,41 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import multer from 'multer';
-import { store, verifyPassword } from './dataStore.js';
+import { store, hashPassword, verifyPassword } from './dataStore.js';
+import { emailEnabled, sendAccountEmail, notifyTeam } from './email.js';
 
 dotenv.config();
 
 const app = express();
+if (process.env.VERCEL) app.set('trust proxy', 1); // rate limits count each visitor, not Vercel's proxy
 const PORT = process.env.PORT || 5000;
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 let prisma = null;
+
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@atlassi.ma').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+
+/** The admin password comes only from ADMIN_PASSWORD. Changing it signs out every admin session. */
+async function syncDatabaseAdmin(db) {
+  if (!ADMIN_PASSWORD) return;
+  const admin = await db.user.findUnique({ where: { email: ADMIN_EMAIL } });
+  if (!admin) {
+    await db.user.create({
+      data: { name: 'Atlassi Admin', email: ADMIN_EMAIL, password: hashPassword(ADMIN_PASSWORD), role: 'ADMIN', emailVerifiedAt: new Date() }
+    });
+  } else if (admin.role === 'ADMIN' && !verifyPassword(ADMIN_PASSWORD, admin.password)) {
+    await db.user.update({ where: { id: admin.id }, data: { password: hashPassword(ADMIN_PASSWORD) } });
+    await db.session.deleteMany({ where: { userId: admin.id } });
+  }
+}
+
+if (ADMIN_PASSWORD && !hasDatabase) {
+  const admin = store.data.users.find(u => u.role === 'ADMIN');
+  if (admin && (admin.email !== ADMIN_EMAIL || !verifyPassword(ADMIN_PASSWORD, admin.password))) {
+    store.updateUser(admin.id, { email: ADMIN_EMAIL, password: hashPassword(ADMIN_PASSWORD) });
+    store.deleteUserSessions(admin.id);
+  }
+}
 
 async function getPrisma() {
   if (!hasDatabase) return null;
@@ -24,29 +51,15 @@ async function getPrisma() {
     const { PrismaClient } = await import('@prisma/client');
     const { PrismaNeon } = await import('@prisma/adapter-neon');
     const adapter = new PrismaNeon({ connectionString: process.env.DATABASE_URL });
-    prisma = new PrismaClient({ adapter });
+    const client = new PrismaClient({ adapter });
 
-    // Seed Admin user if missing
     try {
-      const adminExists = await prisma.user.findUnique({ where: { email: 'admin@atlassi.ma' } });
-      if (!adminExists) {
-        const salt = crypto.randomBytes(16).toString('hex');
-        const hash = crypto.scryptSync('atlassi2024', salt, 64).toString('hex');
-        await prisma.user.create({
-          data: {
-            name: 'Atlassi Admin',
-            email: 'admin@atlassi.ma',
-            phone: '+212 600 000 000',
-            password: `${salt}:${hash}`,
-            role: 'ADMIN',
-            phoneVerifiedAt: new Date()
-          }
-        });
-      }
+      await syncDatabaseAdmin(client);
     } catch (seedErr) {
-      console.warn('Admin seed check skipped:', seedErr.message);
+      console.warn('Admin sync skipped:', seedErr.message);
     }
 
+    prisma = client;
     return prisma;
   } catch (err) {
     console.warn('Prisma initialization skipped:', err.message);
@@ -97,6 +110,9 @@ const authLimiter = rateLimit({
 app.use('/api', generalLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/verify-email', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/reset-password', authLimiter);
 
 // Payload size limit — 50mb to accommodate base64 previews
 app.use(express.json({ limit: '50mb' }));
@@ -183,6 +199,34 @@ const requireAuth = async (req, res, next) => {
   }
 };
 
+const VERIFY_MS = 24 * 60 * 60 * 1000;
+const RESET_MS = 60 * 60 * 1000;
+
+// "verify:" and "reset:" keep one kind of link from being used as the other
+const storedEmailToken = (kind, raw) => `${kind}:${crypto.createHash('sha256').update(String(raw)).digest('hex')}`;
+
+const updateUser = (db, id, data) => (db
+  ? db.user.update({ where: { id }, data })
+  : store.updateUser(id, data));
+
+async function mailAccountLink(db, kind, user, lang) {
+  const raw = crypto.randomBytes(32).toString('hex');
+  await updateUser(db, user.id, {
+    emailVerifyToken: storedEmailToken(kind, raw),
+    emailVerifyExpiry: new Date(Date.now() + (kind === 'reset' ? RESET_MS : VERIFY_MS))
+  });
+  await sendAccountEmail(kind, { to: user.email, token: raw, lang });
+}
+
+async function userForEmailToken(db, kind, raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const emailVerifyToken = storedEmailToken(kind, raw);
+  const user = db
+    ? await db.user.findUnique({ where: { emailVerifyToken } })
+    : store.findUserByEmailToken(emailVerifyToken);
+  return user && new Date(user.emailVerifyExpiry) > new Date() ? user : null;
+}
+
 // Health Check
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -195,57 +239,50 @@ app.get('/api/health', (_req, res) => {
 // AUTHENTICATION
 app.post('/api/auth/register', async (req, res, next) => {
   try {
-    const { name, email, phone, password, passwordConfirmation } = req.body || {};
+    const { name, email, phone, password, passwordConfirmation, lang } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'Name is required.' });
-    if (!email?.trim() || !email.includes('@')) return res.status(400).json({ error: 'Valid email is required.' });
-    if (!password || password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Valid email is required.' });
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ code: 'PASSWORD_SHORT', error: 'Password must be at least 8 characters.' });
+    }
     if (passwordConfirmation && password !== passwordConfirmation) {
       return res.status(400).json({ error: 'Passwords do not match.' });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-
     const db = await getPrisma();
-    if (db) {
-      const existing = await db.user.findUnique({ where: { email: normalizedEmail } });
-      if (existing) return res.status(409).json({ error: 'An account with this email already exists.' });
+    const existing = db
+      ? await db.user.findUnique({ where: { email: normalizedEmail } })
+      : store.findUserByEmail(normalizedEmail);
+    if (existing) return res.status(409).json({ code: 'EMAIL_TAKEN', error: 'An account with this email already exists.' });
 
-      const salt = crypto.randomBytes(16).toString('hex');
-      const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-      const user = await db.user.create({
-        data: {
-          name: name.trim(),
-          email: normalizedEmail,
-          phone: phone ? phone.trim() : null,
-          password: `${salt}:${hash}`
-        }
-      });
-      const token = await createSession(user);
-      return res.status(201).json({
-        data: {
-          user: publicUser(user),
-          token,
-          verification: { status: 'verified', mode: 'instant' }
-        }
-      });
+    let user;
+    if (db) {
+      try {
+        user = await db.user.create({
+          data: { name: name.trim(), email: normalizedEmail, phone: phone?.trim() || null, password: hashPassword(password) }
+        });
+      } catch (err) {
+        if (err.code !== 'P2002') throw err;
+        return res.status(409).json({ code: 'ACCOUNT_TAKEN', error: 'An account with this email or phone already exists.' });
+      }
+    } else {
+      user = store.createUser({ name, email: normalizedEmail, phone, password });
     }
 
-    const existing = store.findUserByEmail(normalizedEmail);
-    if (existing) return res.status(409).json({ error: 'An account with this email already exists.' });
-
-    const user = store.createUser({ name, email, phone, password });
-    // Auto-verify phone for frictionless flow
-    store.verifyUserPhone(user.id);
-    const updatedUser = store.findUserById(user.id);
-    const token = await createSession(updatedUser);
-
-    return res.status(201).json({
-      data: {
-        user: publicUser(updatedUser),
-        token,
-        verification: { status: 'verified', mode: 'instant' }
+    if (emailEnabled()) {
+      try {
+        await mailAccountLink(db, 'verify', user, lang);
+      } catch (err) {
+        console.error('Verification email failed:', err.message);
+        return res.status(502).json({ code: 'EMAIL_FAILED', error: 'The account exists, but the email could not be sent. Sign in to get a new link.' });
       }
-    });
+      return res.status(201).json({ data: { verificationRequired: true, email: normalizedEmail } });
+    }
+
+    // Without an email service, accounts open straight away (local development)
+    const token = await createSession(user);
+    return res.status(201).json({ data: { user: publicUser(user), token } });
   } catch (error) {
     return next(error);
   }
@@ -253,46 +290,104 @@ app.post('/api/auth/register', async (req, res, next) => {
 
 app.post('/api/auth/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
-    if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    const { email, password, lang } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
     const normalizedEmail = email.trim().toLowerCase();
 
-    let user = null;
-    let passwordValid = false;
     const db = await getPrisma();
+    const user = db
+      ? await db.user.findUnique({ where: { email: normalizedEmail } })
+      : store.findUserByEmail(normalizedEmail);
 
-    if (db) {
+    if (!user || !verifyPassword(password, user.password)) {
+      return res.status(401).json({ code: 'BAD_LOGIN', error: 'Email or password is incorrect.' });
+    }
+
+    // An old admin password must never work online
+    if (user.role === 'ADMIN' && process.env.NODE_ENV === 'production' && !ADMIN_PASSWORD) {
+      return res.status(403).json({ code: 'ADMIN_PASSWORD_MISSING', error: 'ADMIN_PASSWORD manque dans les réglages du serveur.' });
+    }
+
+    if (emailEnabled() && user.role !== 'ADMIN' && !user.emailVerifiedAt) {
       try {
-        user = await db.user.findUnique({ where: { email: normalizedEmail } });
-        if (user) {
-          const [salt, storedHash] = user.password.split(':');
-          const computedHash = crypto.scryptSync(password, salt, 64).toString('hex');
-          passwordValid = crypto.timingSafeEqual(Buffer.from(computedHash, 'hex'), Buffer.from(storedHash, 'hex'));
-        }
-      } catch (dbErr) {
-        console.warn('Prisma query failed, falling back to dataStore:', dbErr.message);
+        await mailAccountLink(db, 'verify', user, lang);
+      } catch (err) {
+        console.error('Verification email failed:', err.message);
+        return res.status(502).json({ code: 'EMAIL_FAILED', error: 'The verification email could not be sent. Try again later.' });
       }
-    }
-
-    if (!user || !passwordValid) {
-      const storeUser = store.findUserByEmail(normalizedEmail);
-      if (storeUser && verifyPassword(password, storeUser.password)) {
-        user = storeUser;
-        passwordValid = true;
-      }
-    }
-
-    if (!user || !passwordValid) {
-      return res.status(401).json({ error: 'Email or password is incorrect.' });
+      return res.status(403).json({ code: 'EMAIL_NOT_VERIFIED', error: 'Confirm your email first. A new link was sent.' });
     }
 
     const token = await createSession(user);
-    return res.json({
-      data: {
-        user: publicUser(user),
-        token
+    return res.json({ data: { user: publicUser(user), token } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/auth/verify-email', async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const user = await userForEmailToken(db, 'verify', req.body?.token);
+    if (!user) return res.status(400).json({ code: 'LINK_EXPIRED', error: 'This link is no longer valid.' });
+
+    const verified = await updateUser(db, user.id, { emailVerifiedAt: new Date(), emailVerifyToken: null, emailVerifyExpiry: null });
+    const token = await createSession(verified);
+    return res.json({ data: { user: publicUser(verified), token } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res, next) => {
+  try {
+    if (!emailEnabled()) return res.status(503).json({ code: 'EMAIL_OFF', error: 'Email is not set up yet.' });
+    const { email, lang } = req.body || {};
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+
+    const db = await getPrisma();
+    const user = db
+      ? await db.user.findUnique({ where: { email: normalizedEmail } })
+      : store.findUserByEmail(normalizedEmail);
+
+    // Same answer either way, so nobody can find out who has an account
+    if (user && user.role !== 'ADMIN') {
+      try {
+        await mailAccountLink(db, 'reset', user, lang);
+      } catch (err) {
+        console.error('Reset email failed:', err.message);
       }
+    }
+    return res.json({ data: { sent: true } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res, next) => {
+  try {
+    const { token: rawToken, password } = req.body || {};
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({ code: 'PASSWORD_SHORT', error: 'Password must be at least 8 characters.' });
+    }
+    const db = await getPrisma();
+    const user = await userForEmailToken(db, 'reset', rawToken);
+    if (!user) return res.status(400).json({ code: 'LINK_EXPIRED', error: 'This link is no longer valid.' });
+
+    // Opening the link proves the address, and old sessions end with the old password
+    const updated = await updateUser(db, user.id, {
+      password: hashPassword(password),
+      emailVerifiedAt: user.emailVerifiedAt || new Date(),
+      emailVerifyToken: null,
+      emailVerifyExpiry: null
     });
+    if (db) await db.session.deleteMany({ where: { userId: user.id } });
+    else store.deleteUserSessions(user.id);
+
+    const token = await createSession(updated);
+    return res.json({ data: { user: publicUser(updated), token } });
   } catch (error) {
     return next(error);
   }
@@ -378,13 +473,14 @@ app.get('/api/listings', async (req, res, next) => {
   try {
     const db = await getPrisma();
     if (db) {
-      const { purpose, city, type, minPrice, maxPrice, titleStatus, search, sort } = req.query;
+      const { purpose, city, type, minPrice, maxPrice, minBedrooms, titleStatus, search, sort } = req.query;
       const where = {
         status: 'PUBLISHED',
         ...(purpose && { purpose: purpose.toUpperCase() }),
         ...(city && { city: { contains: city, mode: 'insensitive' } }),
         ...(type && { type: type.toUpperCase() }),
         ...(titleStatus && titleStatus !== 'ALL' && { titleStatus: titleStatus.toLowerCase() }),
+        ...(minBedrooms && { bedrooms: { gte: Number(minBedrooms) } }),
         ...((minPrice || maxPrice) && {
           price: {
             ...(minPrice && { gte: Number(minPrice) }),
@@ -485,7 +581,7 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
     const titleStatus = (body.titleStatus === 'untitled') ? 'untitled' : 'titled';
     const images = Array.isArray(body.images) ? body.images : [];
     const isUserAdmin = req.user?.role === 'ADMIN';
-    const listingStatus = (isUserAdmin || body.status === 'PUBLISHED') ? 'PUBLISHED' : 'DRAFT';
+    const listingStatus = isUserAdmin ? 'PUBLISHED' : 'DRAFT'; // the team approves everyone else's
 
     if (!title || price == null || price === '') {
       return res.status(400).json({ error: 'Title and price are required.' });
@@ -527,6 +623,13 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
         },
         include: { images: true }
       });
+      if (!isUserAdmin) {
+        await notifyTeam({
+          subject: `Nouveau bien à valider : ${title.trim()}`,
+          replyTo: req.user.email,
+          rows: [['Prix', `${Number(price)} MAD`], ['Quartier', neighborhood || city], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+        });
+      }
       return res.status(201).json({
         data: { ...listing, seller: ATLASSI_PUBLIC_SELLER },
         message: isUserAdmin
@@ -550,6 +653,13 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
       status: listingStatus
     }, req.user.id);
 
+    if (!isUserAdmin) {
+      await notifyTeam({
+        subject: `Nouveau bien à valider : ${title.trim()}`,
+        replyTo: req.user.email,
+        rows: [['Prix', `${Number(price)} MAD`], ['Quartier', neighborhood || city], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+      });
+    }
     return res.status(201).json({
       data: { ...created, seller: ATLASSI_PUBLIC_SELLER },
       meta: { mode: 'persistent-store' },
@@ -645,6 +755,11 @@ app.post('/api/listings/:id/offers', requireAuth, async (req, res, next) => {
           contactPreference: contactPreference || 'phone'
         }
       });
+      await notifyTeam({
+        subject: `Nouvelle offre : ${listing.title}`,
+        replyTo: req.user.email,
+        rows: [['Offre', `${parsedAmount} MAD`], ['Prix affiché', `${listing.price} MAD`], ['Conditions', conditions], ['Message', message], ['Contact préféré', contactPreference], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+      });
       return res.status(201).json({ data: offer });
     }
 
@@ -661,6 +776,11 @@ app.post('/api/listings/:id/offers', requireAuth, async (req, res, next) => {
       message,
       conditions,
       contactPreference
+    });
+    await notifyTeam({
+      subject: `Nouvelle offre : ${listing.title}`,
+      replyTo: req.user.email,
+      rows: [['Offre', `${parsedAmount} MAD`], ['Prix affiché', `${listing.price} MAD`], ['Conditions', conditions], ['Message', message], ['Contact préféré', contactPreference], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
     });
     return res.status(201).json({ data: offer });
   } catch (error) {
@@ -821,10 +941,20 @@ app.post('/api/requests', requireAuth, async (req, res, next) => {
           requesterId: req.user.id
         }
       });
+      await notifyTeam({
+        subject: 'Nouvelle recherche d’un client',
+        replyTo: req.user.email,
+        rows: [['Projet', purpose], ['Type', req.body.type], ['Ville', city], ['Quartier', req.body.neighborhood], ['Budget maximum', req.body.maxBudget], ['Recherche', description], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+      });
       return res.status(201).json({ data: request });
     }
 
     const created = store.createRequest(req.body, req.user.id);
+    await notifyTeam({
+      subject: 'Nouvelle recherche d’un client',
+      replyTo: req.user.email,
+      rows: [['Projet', purpose], ['Type', req.body.type], ['Ville', city], ['Quartier', req.body.neighborhood], ['Budget maximum', req.body.maxBudget], ['Recherche', description], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+    });
     return res.status(201).json({ data: created });
   } catch (error) {
     return next(error);
@@ -882,6 +1012,11 @@ app.post('/api/listings/:id/inquire', requireAuth, async (req, res, next) => {
           message: message.trim()
         }
       });
+      await notifyTeam({
+        subject: `Nouveau message : ${listing.title}`,
+        replyTo: req.user.email,
+        rows: [['Message', message.trim()], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
+      });
       return res.status(201).json({ data: contact });
     }
 
@@ -889,6 +1024,11 @@ app.post('/api/listings/:id/inquire', requireAuth, async (req, res, next) => {
       senderId: req.user.id,
       listingId,
       message
+    });
+    await notifyTeam({
+      subject: `Nouveau message : ${store.getListingById(listingId)?.title || 'bien'}`,
+      replyTo: req.user.email,
+      rows: [['Message', message.trim()], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', req.user.phone]]
     });
     return res.status(201).json({ data: contact });
   } catch (error) {

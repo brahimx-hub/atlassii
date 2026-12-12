@@ -81,7 +81,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-4xl bg-[#f9f8f5] rounded-3xl shadow-2xl border border-[#ded7cb] overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-4xl bg-[#f4f7f6] rounded-3xl shadow-2xl border border-[#d9e3e2] overflow-hidden my-auto max-h-[92vh] flex flex-col"
         role="dialog"
         aria-modal="true"
       >
@@ -143,7 +143,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       <div className={`absolute inset-0 bg-gradient-to-br ${theme.gradient}`} />
                       <div className="relative z-10 flex flex-col items-center gap-3">
                         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/95 flex items-center justify-center shadow-lg group-hover/video:scale-110 transition-transform duration-200">
-                          <Play className="w-8 h-8 sm:w-9 sm:h-9 text-[#1b2622] translate-x-0.5 fill-[#1b2622]" />
+                          <Play className="w-8 h-8 sm:w-9 sm:h-9 text-[#0d3d45] translate-x-0.5 fill-[#0d3d45]" />
                         </div>
                         <span className="text-white text-xs sm:text-sm font-bold tracking-wide drop-shadow-md">
                           {isRtl ? 'شاهد على' : 'Regarder sur'} {theme.label}
@@ -221,10 +221,10 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
 
             {/* Purpose Tag */}
             <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} flex gap-2`}>
-              <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#1b2622] text-xs font-bold tracking-wider">
+              <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0d3d45] text-xs font-bold tracking-wider">
                 {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
               </span>
-              <span className="px-3 py-1 rounded-full bg-[#bd6b46] text-white text-xs font-bold tracking-wider">
+              <span className="px-3 py-1 rounded-full bg-[#c2412a] text-white text-xs font-bold tracking-wider">
                 {localized.displayType}
               </span>
             </div>
@@ -232,13 +232,13 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
 
           {/* Thumbnail Strip */}
           {images.length > 1 && (
-            <div className="px-6 py-3 bg-[#ede8df] border-b border-[#ded7cb] flex items-center gap-2 overflow-x-auto">
+            <div className="px-6 py-3 bg-[#ddebeb] border-b border-[#d9e3e2] flex items-center gap-2 overflow-x-auto">
               {images.map((img, idx) => (
                 <button
                   key={img.id || idx}
                   onClick={() => setActiveImageIndex(idx)}
                   className={`relative flex-shrink-0 w-16 h-12 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-                    activeImageIndex === idx ? 'border-[#bd6b46] scale-105 shadow-xs' : 'border-transparent opacity-60 hover:opacity-100'
+                    activeImageIndex === idx ? 'border-[#c2412a] scale-105 shadow-xs' : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
                   {isEmbedHtml(img.url) ? (
@@ -280,46 +280,46 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                 
                 {/* Heading & Location */}
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#bd6b46] tracking-wider mb-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#c2412a] tracking-wider mb-2">
                     <MapPin className="w-4 h-4" />
                     <span>{localized.location || localized.displayCity}, {isRtl ? 'المغرب' : 'Maroc'}</span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1b2622] leading-tight">
+                  <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0d3d45] leading-tight">
                     {localized.title}
                   </h1>
                 </div>
 
                 {/* Primary Stats Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-[#e5e0d8] text-xs font-medium">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-[#d9e3e2] text-xs font-medium">
                   {property.bedrooms !== null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.bedrooms')}</span>
-                      <strong className="text-sm font-semibold text-[#1b2622] flex items-center gap-1.5">
-                        <BedDouble className="w-4 h-4 text-[#bd6b46]" /> {property.bedrooms}
+                      <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
+                        <BedDouble className="w-4 h-4 text-[#c2412a]" /> {property.bedrooms}
                       </strong>
                     </div>
                   )}
                   {property.bathrooms !== null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.bathrooms')}</span>
-                      <strong className="text-sm font-semibold text-[#1b2622] flex items-center gap-1.5">
-                        <Bath className="w-4 h-4 text-[#bd6b46]" /> {property.bathrooms}
+                      <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
+                        <Bath className="w-4 h-4 text-[#c2412a]" /> {property.bathrooms}
                       </strong>
                     </div>
                   )}
                   {property.surface !== null && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.livingSpace')}</span>
-                      <strong className="text-sm font-semibold text-[#1b2622] flex items-center gap-1.5">
-                        <Maximize2 className="w-4 h-4 text-[#bd6b46]" /> {property.surface} {t('card.surfaceUnit')}
+                      <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
+                        <Maximize2 className="w-4 h-4 text-[#c2412a]" /> {property.surface} {t('card.surfaceUnit')}
                       </strong>
                     </div>
                   )}
                   {property.condition && (
                     <div className="flex flex-col gap-1">
                       <span className="text-stone-400 font-normal">{t('modal.condition')}</span>
-                      <strong className="text-sm font-semibold text-[#1b2622] flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-[#bd6b46]" /> {localized.displayCondition}
+                      <strong className="text-sm font-semibold text-[#0d3d45] flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-[#c2412a]" /> {localized.displayCondition}
                       </strong>
                     </div>
                   )}
@@ -345,9 +345,9 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       {localized.displayAmenities.map((item) => (
                         <span
                           key={item}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-[#ded7cb] text-xs font-medium text-stone-700 flex items-center gap-1.5 shadow-2xs"
+                          className="px-3 py-1.5 rounded-xl bg-white border border-[#d9e3e2] text-xs font-medium text-stone-700 flex items-center gap-1.5 shadow-2xs"
                         >
-                          <Check className="w-3.5 h-3.5 text-[#bd6b46]" />
+                          <Check className="w-3.5 h-3.5 text-[#c2412a]" />
                           <span>{item}</span>
                         </span>
                       ))}
@@ -365,7 +365,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       href={property.instagramVideoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group relative flex items-center justify-center w-full aspect-[16/9] rounded-2xl overflow-hidden bg-[#1b1b1b] border border-[#ded7cb] shadow-xs hover:shadow-md transition-shadow"
+                      className="group relative flex items-center justify-center w-full aspect-[16/9] rounded-2xl overflow-hidden bg-[#1b1b1b] border border-[#d9e3e2] shadow-xs hover:shadow-md transition-shadow"
                       aria-label={t('modal.watchOnInstagram')}
                     >
                       {/* Gradient overlay */}
@@ -398,13 +398,13 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
               <div className="lg:col-span-4 flex flex-col gap-5">
                 
                 {/* Pricing & Offer Box */}
-                <div className="bg-white p-5 rounded-2xl border border-[#ded7cb] shadow-xs flex flex-col gap-4">
+                <div className="bg-white p-5 rounded-2xl border border-[#d9e3e2] shadow-xs flex flex-col gap-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[10px] font-semibold text-stone-400 tracking-wider block">
                         {t('modal.listingPrice')}
                       </span>
-                      <strong className="text-2xl font-mono font-bold text-[#1b2622]">
+                      <strong className="text-2xl font-mono font-bold text-[#0d3d45]">
                         {localized.displayPrice}
                       </strong>
                     </div>
@@ -413,7 +413,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       onClick={() => onToggleSave(property.id)}
                       className={`p-2.5 rounded-full border transition-all cursor-pointer ${
                         isSaved
-                          ? 'bg-rose-50 border-rose-200 text-[#bd6b46]'
+                          ? 'bg-rose-50 border-rose-200 text-[#c2412a]'
                           : 'border-stone-200 text-stone-500 hover:text-stone-900 hover:bg-stone-50'
                       }`}
                       aria-label="Save listing"
@@ -425,7 +425,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                   {/* Make Offer Button */}
                   <button
                     onClick={() => onOpenOffer(property)}
-                    className="w-full py-3 px-4 rounded-xl bg-[#bd6b46] hover:bg-[#a65d3c] text-white text-xs font-bold tracking-wider transition-all shadow-xs active:scale-[0.99] cursor-pointer"
+                    className="w-full py-3 px-4 rounded-xl bg-[#c2412a] hover:bg-[#a33421] text-white text-xs font-bold tracking-wider transition-all shadow-xs active:scale-[0.99] cursor-pointer"
                   >
                     {t('modal.makeOffer')}
                   </button>
@@ -436,13 +436,13 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                 </div>
 
                 {/* Direct Atlassi Contact Box */}
-                <div className="bg-[#ede8df] p-5 rounded-2xl border border-[#ded7cb] flex flex-col gap-3">
+                <div className="bg-[#ddebeb] p-5 rounded-2xl border border-[#d9e3e2] flex flex-col gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-[#1b2622] text-[#bd6b46] flex items-center justify-center font-bold text-xs shadow-2xs">
-                      <ShieldCheck className="w-5 h-5 text-[#bd6b46]" />
+                    <div className="w-9 h-9 rounded-full bg-[#0d3d45] flex items-center justify-center shadow-2xs">
+                      <ShieldCheck className="w-5 h-5 text-saffron" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-[#1b2622]">
+                      <h4 className="text-xs font-bold text-[#0d3d45]">
                         {isRtl ? 'فريق أطلسي العقاري' : 'Équipe Atlassi Real Estate'}
                       </h4>
                       <div className="flex items-center gap-1.5 text-[10px] text-emerald-800 font-semibold">
@@ -468,9 +468,9 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                   {/* Direct Phone Call Button */}
                   <a
                     href="tel:+212760159454"
-                    className="w-full py-3 px-4 rounded-xl bg-[#1b2622] hover:bg-[#283631] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.98] cursor-pointer"
+                    className="w-full py-3 px-4 rounded-xl bg-[#0d3d45] hover:bg-[#1d5c66] text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.98] cursor-pointer"
                   >
-                    <Phone className="w-4 h-4 text-[#bd6b46]" />
+                    <Phone className="w-4 h-4 text-saffron" />
                     <span>{isRtl ? 'اتصال مباشر: 07 60 15 94 54' : 'Appeler direct: 07 60 15 94 54'}</span>
                   </a>
                 </div>

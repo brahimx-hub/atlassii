@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { translations, sampleListingsI18n } from './translations';
+import { translations } from './translations';
 import { LanguageContext } from './LanguageContext';
 export { useLanguage } from './useLanguage';
 
@@ -120,13 +120,13 @@ export function LanguageProvider({ children }) {
   // Localize listing content (titles, descriptions, amenities, location)
   const localizeListing = useCallback((listing) => {
     if (!listing) return listing;
-    const sample = sampleListingsI18n[listing.id]?.[lang];
+    const own = listing.i18n?.[lang]; // a listing may carry its own text per language
     
     return {
       ...listing,
-      title: sample?.title || listing.title,
-      description: sample?.description || listing.description,
-      location: sample?.location || listing.location,
+      title: own?.title || listing.title,
+      description: own?.description || listing.description,
+      location: own?.location || listing.location,
       displayCity: translateCity(listing.city),
       displayType: translateType(listing.type),
       displayCondition: translateCondition(listing.condition),

@@ -31,14 +31,14 @@ export function FilterBar({
   const hasActiveFilters = Boolean(city || propertyType || minPrice || maxPrice || minBedrooms || titleStatus || purpose !== 'ALL');
 
   return (
-    <div className="w-full bg-[#f9f8f5] border-y border-[#e7e2d8] py-4 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="w-full bg-canvas rounded-3xl">
+      <div className="p-4 sm:p-5">
         
         {/* Main Toolbar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           
           {/* Animated Tab Switcher */}
-          <div className="flex items-center p-1 bg-[#ede8df] rounded-full border border-[#ded7cb] self-start md:self-auto">
+          <div className="flex items-center p-1 bg-[#ddebeb] rounded-full border border-[#d9e3e2] self-start md:self-auto">
             {[
               { id: 'ALL', label: t('filters.allListings') },
               { id: 'SALE', label: t('filters.forSale') },
@@ -50,7 +50,7 @@ export function FilterBar({
                   key={tab.id}
                   onClick={() => setPurpose(tab.id)}
                   className={`relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
-                    isActive ? 'text-[#1b2622]' : 'text-stone-600 hover:text-stone-900'
+                    isActive ? 'text-[#0d3d45]' : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {isActive && (
@@ -73,9 +73,9 @@ export function FilterBar({
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className={`appearance-none bg-white border border-[#ded7cb] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
+                className={`appearance-none bg-white border border-[#d9e3e2] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
                   isRtl ? 'pr-8 pl-8' : 'pl-8 pr-8'
-                } py-2 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer shadow-2xs`}
+                } py-2 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer shadow-2xs`}
                 aria-label={t('filters.allCities')}
               >
                 <option value="">{t('filters.allCities')}</option>
@@ -92,9 +92,9 @@ export function FilterBar({
               <select
                 value={propertyType}
                 onChange={(e) => setPropertyType(e.target.value)}
-                className={`appearance-none bg-white border border-[#ded7cb] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
+                className={`appearance-none bg-white border border-[#d9e3e2] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
                   isRtl ? 'pr-8 pl-8' : 'pl-8 pr-8'
-                } py-2 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer shadow-2xs`}
+                } py-2 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer shadow-2xs`}
                 aria-label={t('filters.allTypes')}
               >
                 <option value="">{t('filters.allTypes')}</option>
@@ -111,9 +111,9 @@ export function FilterBar({
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className={`appearance-none bg-white border border-[#ded7cb] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
+                className={`appearance-none bg-white border border-[#d9e3e2] hover:border-stone-400 text-stone-800 text-xs font-medium rounded-xl ${
                   isRtl ? 'pr-3 pl-8' : 'pl-3 pr-8'
-                } py-2 focus:outline-none focus:ring-1 focus:ring-[#bd6b46] cursor-pointer shadow-2xs`}
+                } py-2 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer shadow-2xs`}
                 aria-label="Sort listings"
               >
                 <option value="newest">{t('filters.sortLatest')}</option>
@@ -129,14 +129,14 @@ export function FilterBar({
               onClick={() => setDrawerOpen(!drawerOpen)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                 drawerOpen || minBedrooms || minPrice || maxPrice || titleStatus
-                  ? 'bg-[#1b2622] text-[#f9f8f5] border-[#1b2622]'
-                  : 'bg-white text-stone-700 border-[#ded7cb] hover:border-stone-400'
+                  ? 'bg-[#0d3d45] text-[#f4f7f6] border-[#0d3d45]'
+                  : 'bg-white text-stone-700 border-[#d9e3e2] hover:border-stone-400'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{t('filters.filtersButton')}</span>
               {(minBedrooms || minPrice || maxPrice || titleStatus) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#bd6b46]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#c2412a]" />
               )}
             </button>
 
@@ -165,7 +165,7 @@ export function FilterBar({
               transition={{ duration: 0.25, ease: 'easeInOut' }}
               className="overflow-hidden"
             >
-              <div className="pt-5 mt-4 border-t border-[#e7e2d8] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+              <div className="pt-5 mt-4 border-t border-[#d9e3e2] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                 
                 {/* Min Bedrooms */}
                 <div>
@@ -183,8 +183,8 @@ export function FilterBar({
                           onClick={() => setMinBedrooms(active ? '' : val)}
                           className={`flex-1 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#1b2622] text-white border-[#1b2622]'
-                              : 'bg-white border-[#ded7cb] text-stone-700 hover:bg-stone-50'
+                              ? 'bg-[#0d3d45] text-white border-[#0d3d45]'
+                              : 'bg-white border-[#d9e3e2] text-stone-700 hover:bg-stone-50'
                           }`}
                         >
                           {beds || t('filters.anyBedrooms')}
@@ -204,7 +204,7 @@ export function FilterBar({
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
                     placeholder={t('filters.minPricePlaceholder')}
-                    className="w-full bg-white border border-[#ded7cb] rounded-lg px-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                    className="w-full bg-white border border-[#d9e3e2] rounded-lg px-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                   />
                 </div>
 
@@ -218,7 +218,7 @@ export function FilterBar({
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
                     placeholder={t('filters.maxPricePlaceholder')}
-                    className="w-full bg-white border border-[#ded7cb] rounded-lg px-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#bd6b46]"
+                    className="w-full bg-white border border-[#d9e3e2] rounded-lg px-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                   />
                 </div>
 
@@ -237,8 +237,8 @@ export function FilterBar({
                           onClick={() => setTitleStatus(active && val ? '' : val)}
                           className={`flex-1 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#1b2622] text-white border-[#1b2622]'
-                              : 'bg-white border-[#ded7cb] text-stone-700 hover:bg-stone-50'
+                              ? 'bg-[#0d3d45] text-white border-[#0d3d45]'
+                              : 'bg-white border-[#d9e3e2] text-stone-700 hover:bg-stone-50'
                           }`}
                         >
                           {label}
