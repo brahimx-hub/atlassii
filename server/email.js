@@ -14,19 +14,23 @@ export const emailRequired = () => emailEnabled() || process.env.NODE_ENV === 'p
 /** False only when the domain certainly cannot receive mail. The emailed link is the real proof. */
 export async function domainAcceptsMail(email, resolver = dns) {
   const domain = email.split('@').pop();
-  const missing = (err) => ['ENOTFOUND', 'ENODATA', 'EBADNAME'].includes(err.code);
+  const codes = [];
   try {
     const records = await resolver.resolveMx(domain);
     return records.some((r) => r.exchange && r.exchange !== '.');
-  } catch {
-    // No mail record, or the lookup itself failed: the domain must at least exist
+  } catch (err) {
+    if (err.code === 'ENOTFOUND' || err.code === 'EBADNAME') return false; // no such domain
+    codes.push(err.code); // ENODATA: it exists without a mail record, so its own address must answer
   }
   try {
     await resolver.lookup(domain);
     return true;
   } catch (err) {
-    return !missing(err); // an outage on our side must not block a real person
+    if (err.code === 'ENOTFOUND' || codes[0] === 'ENODATA') return false;
+    codes.push(err.code);
   }
+  console.warn('Email domain check was inconclusive:', codes.join(', '));
+  return true; // an outage on our side must not block a real person
 }
 
 /** Public address of the site. Never taken from the request, so links cannot be forged. */
