@@ -1,7 +1,33 @@
+import dns from 'node:dns/promises';
+import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 
-/** Email is on only when both the key and the sender address are set. */
-export const emailEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const resendReady = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const gmailReady = () => Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+
+/** Emails go out through Resend (own domain) or, without it, through a Gmail account. */
+export const emailEnabled = () => resendReady() || gmailReady();
+
+/** Online, nobody gets an account without a confirmed address, even while emails are switched off. */
+export const emailRequired = () => emailEnabled() || process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+
+/** False only when the domain certainly cannot receive mail. The emailed link is the real proof. */
+export async function domainAcceptsMail(email, resolver = dns) {
+  const domain = email.split('@').pop();
+  const missing = (err) => ['ENOTFOUND', 'ENODATA', 'EBADNAME'].includes(err.code);
+  try {
+    const records = await resolver.resolveMx(domain);
+    return records.some((r) => r.exchange && r.exchange !== '.');
+  } catch {
+    // No mail record, or the lookup itself failed: the domain must at least exist
+  }
+  try {
+    await resolver.lookup(domain);
+    return true;
+  } catch (err) {
+    return !missing(err); // an outage on our side must not block a real person
+  }
+}
 
 /** Public address of the site. Never taken from the request, so links cannot be forged. */
 export const siteUrl = () => {
@@ -24,6 +50,19 @@ ${note ? `<p style="margin:0;font-size:14px;line-height:1.6;color:#4a5f5c">${not
 </div></body></html>`;
 
 async function send({ to, subject, html, text, replyTo }) {
+  if (!resendReady()) {
+    const gmail = nodemailer.createTransport({
+      host: process.env.GMAIL_SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.GMAIL_SMTP_PORT) || 465,
+      secure: !process.env.GMAIL_SMTP_PORT,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 15000,
+      auth: { user: process.env.GMAIL_USER.trim(), pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, '') }
+    });
+    await gmail.sendMail({ from: { name: 'Atlassi', address: process.env.GMAIL_USER.trim() }, to, subject, html, text, replyTo });
+    return;
+  }
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { error } = await resend.emails.send({ from: process.env.EMAIL_FROM, to, subject, html, text, ...(replyTo && { replyTo }) });
   if (error) throw new Error(`Email not sent: ${error.message}`);
@@ -78,7 +117,7 @@ export async function sendAccountEmail(kind, { to, token, lang }) {
 
 /** Tells the Atlassi team about new activity. Never breaks the visitor's request. */
 export async function notifyTeam({ subject, rows, replyTo }) {
-  const to = process.env.NOTIFY_EMAIL;
+  const to = process.env.NOTIFY_EMAIL || process.env.GMAIL_USER;
   if (!emailEnabled() || !to) return;
   const filled = rows.filter(([, value]) => value !== null && value !== undefined && value !== '');
   const href = `${siteUrl()}/admin`;

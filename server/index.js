@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
-import { emailEnabled, sendAccountEmail, notifyTeam } from './email.js';
+import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, notifyTeam } from './email.js';
 
 dotenv.config();
 
@@ -186,11 +186,16 @@ const authUser = async (req) => {
   return store.findUserByToken(rawToken);
 };
 
+const needsConfirmation = (user) => emailRequired() && user.role !== 'ADMIN' && !user.emailVerifiedAt;
+
 const requireAuth = async (req, res, next) => {
   try {
     const user = await authUser(req);
     if (!user) {
       return res.status(401).json({ error: 'Please log in to continue.' });
+    }
+    if (needsConfirmation(user)) {
+      return res.status(401).json({ code: 'EMAIL_NOT_VERIFIED', error: 'Confirm your email first.' });
     }
     req.user = user;
     return next();
@@ -249,6 +254,12 @@ app.post('/api/auth/register', async (req, res, next) => {
     if (passwordConfirmation && password !== passwordConfirmation) {
       return res.status(400).json({ error: 'Passwords do not match.' });
     }
+    if (emailRequired()) {
+      if (!emailEnabled()) return res.status(503).json({ code: 'EMAIL_OFF', error: 'Sign-up opens once email is set up.' });
+      if (!(await domainAcceptsMail(normalizedEmail))) {
+        return res.status(400).json({ code: 'EMAIL_NOT_REAL', error: 'This email address does not exist.' });
+      }
+    }
 
     const db = await getPrisma();
     const existing = db
@@ -259,6 +270,10 @@ app.post('/api/auth/register', async (req, res, next) => {
     let user;
     if (db) {
       try {
+        // Someone who mistyped their email can try again with the same phone number
+        if (phone?.trim() && emailRequired()) {
+          await db.user.updateMany({ where: { phone: phone.trim(), emailVerifiedAt: null, role: 'USER' }, data: { phone: null } });
+        }
         user = await db.user.create({
           data: { name: name.trim(), email: normalizedEmail, phone: phone?.trim() || null, password: hashPassword(password) }
         });
@@ -310,7 +325,8 @@ app.post('/api/auth/login', async (req, res, next) => {
       return res.status(403).json({ code: 'ADMIN_PASSWORD_MISSING', error: 'ADMIN_PASSWORD manque dans les réglages du serveur.' });
     }
 
-    if (emailEnabled() && user.role !== 'ADMIN' && !user.emailVerifiedAt) {
+    if (needsConfirmation(user)) {
+      if (!emailEnabled()) return res.status(503).json({ code: 'EMAIL_OFF', error: 'Sign-in opens once email is set up.' });
       try {
         await mailAccountLink(db, 'verify', user, lang);
       } catch (err) {

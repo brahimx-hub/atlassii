@@ -351,7 +351,8 @@ export const translations = {
         EMAIL_FAILED: 'تعذر إرسال الرسالة. سجّل الدخول بعد دقائق للحصول على رابط جديد.',
         BAD_LOGIN: 'البريد أو كلمة المرور غير صحيحة.',
         LINK_EXPIRED: 'هذا الرابط لم يعد صالحاً. سجّل الدخول أو اطلب رابطاً جديداً.',
-        EMAIL_OFF: 'الرسائل غير مفعّلة بعد. راسلنا على واتساب.',
+        EMAIL_OFF: 'إنشاء الحسابات غير متاح حالياً. حاول مرة أخرى قريباً.',
+        EMAIL_NOT_REAL: 'هذا البريد الإلكتروني غير موجود. تحقق من كتابته.',
       },
     },
 
@@ -786,7 +787,8 @@ export const translations = {
         EMAIL_FAILED: 'L’e-mail n’a pas pu être envoyé. Connectez-vous dans quelques minutes pour recevoir un nouveau lien.',
         BAD_LOGIN: 'Adresse ou mot de passe incorrect.',
         LINK_EXPIRED: 'Ce lien n’est plus valable. Connectez-vous ou demandez un nouveau lien.',
-        EMAIL_OFF: 'Les e-mails ne sont pas encore activés. Écrivez-nous sur WhatsApp.',
+        EMAIL_OFF: 'Les inscriptions ne sont pas encore ouvertes. Réessayez bientôt.',
+        EMAIL_NOT_REAL: 'Cette adresse e-mail n’existe pas. Vérifiez l’orthographe.',
       },
     },
 
