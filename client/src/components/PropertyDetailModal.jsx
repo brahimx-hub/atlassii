@@ -131,7 +131,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                       exit={{ opacity: 0.4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <VideoEmbed value={rawUrl} onBlocked={showPhoto} />
+                      <VideoEmbed value={rawUrl} cover={cover} onBlocked={showPhoto} />
                     </motion.div>
                   );
                 }
