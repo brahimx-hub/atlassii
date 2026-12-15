@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, FilePlus2, ImagePlus, Link2, RefreshCw, Trash2, Video } from 'lucide-react';
 import { parseSocialLink } from '../../../shared/socialLink';
 import { PROVIDER_LABELS, resolveMediaUrl } from '../lib/mediaUrl';
 import { VideoEmbed } from './VideoEmbed';
 
-const LocationPicker = lazy(() => import('./LocationPicker'));
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 const EMPTY = {
   title: '', type: 'apartment', status: 'for_sale', price: '', neighborhood: '', titleStatus: '',
   surface: '', bedrooms: '', bathrooms: '', location: 'Laayoune', description: '', features: '', maxGuests: '',
-  latitude: null, longitude: null,
 };
 
 const TYPES = [
@@ -335,20 +333,6 @@ export function PublishTab({ token }) {
           <span className={LABEL}>Quartier</span>
           <input type="text" value={form.neighborhood} onChange={set('neighborhood')} placeholder="Hay El Qods" className={FIELD} />
         </label>
-        {form.status === 'for_stay' && (
-          <div className="sm:col-span-2">
-            <span className={LABEL}>Position sur la carte</span>
-            <Suspense fallback={<div className="h-64 rounded-xl bg-[#f0ede6]" />}>
-              <LocationPicker
-                latitude={form.latitude}
-                longitude={form.longitude}
-                onChange={(pin) => setForm((prev) => ({ ...prev, ...pin }))}
-                help="Touchez la carte à l’endroit du logement. Le repère se déplace."
-                removeLabel="Retirer le repère"
-              />
-            </Suspense>
-          </div>
-        )}
         {form.status === 'for_stay' && (
           <label>
             <span className={LABEL}>Personnes au maximum</span>

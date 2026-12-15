@@ -5,6 +5,7 @@ import { useLanguage } from '../lib/i18n';
 const BUDGETS = {
   SALE: [500000, 1000000, 1500000, 2000000, 3000000],
   RENT: [3000, 5000, 8000, 12000],
+  STAY: [200, 300, 500, 800, 1200],
 };
 const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
@@ -44,6 +45,7 @@ export function Hero({
   neighborhoods,
   onSearch,
   onSearchStays,
+  stays = [],
 }) {
   const { t, translateType, formatPrice, isRtl } = useLanguage();
 
@@ -51,6 +53,10 @@ export function Hero({
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
+  const [stayType, setStayType] = useState('ALL');
+  const [stayPrice, setStayPrice] = useState('');
+  const [sort, setSort] = useState('BEST');
+  const stayTypes = [...new Set(stays.map((s) => s.type))];
   const today = todayLocal();
   const pickArrival = (value) => {
     setCheckIn(value);
@@ -79,11 +85,11 @@ export function Hero({
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
         <form
-          onSubmit={(e) => { e.preventDefault(); if (stayMode) onSearchStays({ checkIn, checkOut, guests }); else onSearch(); }}
+          onSubmit={(e) => { e.preventDefault(); if (stayMode) onSearchStays({ checkIn, checkOut, guests, type: stayType, maxPrice: stayPrice ? Number(stayPrice) : null, sort }); else onSearch(); }}
           className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_24px_60px_-20px_rgba(13,61,69,0.45)]"
         >
-          <div className="grid grid-cols-2 lg:grid-cols-[auto_1.2fr_1fr_1fr_auto] gap-1 sm:gap-2 items-center">
-            <div className="col-span-2 lg:col-span-1 flex p-1 bg-canvas rounded-full">
+          <div className={`grid grid-cols-2 gap-1 sm:gap-2 items-center ${stayMode ? 'lg:grid-cols-4' : 'lg:grid-cols-[auto_1.2fr_1fr_1fr_auto]'}`}>
+            <div className={`col-span-2 flex p-1 bg-canvas rounded-full ${stayMode ? 'lg:col-span-4' : 'lg:col-span-1'}`}>
               {[['SALE', t('nav.buy')], ['RENT', t('nav.rent')]].map(([id, label]) => {
                 const active = !stayMode && purpose === id;
                 return (
@@ -116,8 +122,21 @@ export function Hero({
               <>
                 <DateField label={t('stay.checkIn')} value={checkIn} min={today} onChange={pickArrival} />
                 <DateField label={t('stay.checkOut')} value={checkOut} min={checkIn ? nextDay(checkIn) : nextDay(today)} onChange={setCheckOut} />
-                <SelectField className="col-span-2 lg:col-span-1" label={t('stay.guests')} value={guests} onChange={(v) => setGuests(Number(v))}>
+                <SelectField label={t('stay.guests')} value={guests} onChange={(v) => setGuests(Number(v))}>
                   {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('stay.guestCount', n)}</option>)}
+                </SelectField>
+                <SelectField label={t('stay.typeLabel')} value={stayType} onChange={setStayType}>
+                  <option value="ALL">{t('stay.anyType')}</option>
+                  {stayTypes.map((ty) => <option key={ty} value={ty}>{translateType(ty)}</option>)}
+                </SelectField>
+                <SelectField label={t('stay.priceLabel')} value={stayPrice} onChange={setStayPrice}>
+                  <option value="">{t('home.budgetAny')}</option>
+                  {BUDGETS.STAY.map((b) => <option key={b} value={String(b)}>{t('home.budgetUpTo', formatPrice(b, 'STAY'))}</option>)}
+                </SelectField>
+                <SelectField label={t('stay.sortLabel')} value={sort} onChange={setSort}>
+                  <option value="BEST">{t('stay.sortBest')}</option>
+                  <option value="CHEAP">{t('stay.sortCheap')}</option>
+                  <option value="DEAR">{t('stay.sortDear')}</option>
                 </SelectField>
               </>
             ) : (
@@ -150,7 +169,7 @@ export function Hero({
 
             <button
               type="submit"
-              className="col-span-2 lg:col-span-1 px-6 py-3.5 rounded-full bg-dome hover:bg-dome-dark text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              className={`col-span-2 ${stayMode ? '' : 'lg:col-span-1'} px-6 py-3.5 rounded-full bg-dome hover:bg-dome-dark text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer`}
             >
               {stayMode ? t('stay.heroSearch') : t('home.search')}
             </button>

@@ -325,6 +325,7 @@ export function App() {
           setPropertyType={(type) => { setPropertyType(type); showAllListings(); }}
           neighborhoods={neighborhoods}
           onSearch={scrollToListings}
+          stays={stays}
           onSearchStays={(search) => {
             setStaySearch({ ...search, at: Date.now() });
             requestAnimationFrame(() => document.getElementById('stays')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));

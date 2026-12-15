@@ -1,10 +1,9 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Upload, Trash2, ArrowUpRight, AlertCircle, Check, CheckCircle2 } from 'lucide-react';
 import { listingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 
-const LocationPicker = lazy(() => import('./LocationPicker'));
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -27,9 +26,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
     amenities: ['Terrace', 'Private parking'],
     instagramVideoUrl: '',
     titleStatus: 'titled',
-    maxGuests: '4',
-    latitude: null,
-    longitude: null
+    maxGuests: '4'
   });
 
   const [images, setImages] = useState([]);
@@ -403,21 +400,6 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   onChange={(e) => setFormData({ ...formData, maxGuests: e.target.value })}
                   className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
-              </div>
-            )}
-
-            {isStay && (
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">{t('stay.pinLabel')}</label>
-                <Suspense fallback={<div className="h-64 rounded-xl bg-[#ddebeb]" />}>
-                  <LocationPicker
-                    latitude={formData.latitude}
-                    longitude={formData.longitude}
-                    onChange={(pin) => setFormData((prev) => ({ ...prev, ...pin }))}
-                    help={t('stay.pinHelp')}
-                    removeLabel={t('stay.pinRemove')}
-                  />
-                </Suspense>
               </div>
             )}
 
