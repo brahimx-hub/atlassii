@@ -26,6 +26,7 @@ model User {
   sentContacts        ContactRequest[]  @relation("ContactSender")
   receivedContacts    ContactRequest[]  @relation("ContactRecipient")
   sessions            Session[]
+  bookings            Booking[]
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 }
@@ -54,6 +55,9 @@ model Listing {
   furnished     Boolean        @default(false)
   amenities     String[]
   instagramVideoUrl String?
+  maxGuests     Int?
+  latitude      Float?
+  longitude     Float?
   titleStatus   String?        @default("titled")
   isFeatured    Boolean        @default(false)
   seller        User           @relation(fields: [sellerId], references: [id])
@@ -62,6 +66,7 @@ model Listing {
   requests     PropertyRequest[]
   favorites    Favorite[]
   contacts     ContactRequest[]
+  bookings     Booking[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -80,6 +85,36 @@ model ListingImage {
   createdAt DateTime @default(now())
 
   @@index([listingId, sortOrder])
+}
+
+// A request to stay in a place for some nights. The team confirms it by hand.
+model Booking {
+  id        Int           @id @default(autoincrement())
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  guest     User          @relation(fields: [guestId], references: [id])
+  guestId   Int
+  checkIn   DateTime
+  checkOut  DateTime
+  guests    Int
+  phone     String
+  message   String?
+  lang      String?
+  total     Float
+  status    BookingStatus @default(PENDING)
+  adminNote String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([listingId, status, checkIn])
+  @@index([guestId])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
 }
 
 model Session {
@@ -169,6 +204,7 @@ enum Role {
 enum ListingPurpose {
   SALE
   RENT
+  STAY
 }
 enum ListingStatus {
   DRAFT
@@ -186,6 +222,8 @@ enum PropertyType {
   OFFICE
   COMMERCIAL
   RIAD
+  HOTEL
+  ROOM
   OTHER
 }
 enum OfferStatus {

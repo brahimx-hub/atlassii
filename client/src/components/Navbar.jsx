@@ -62,6 +62,7 @@ export function Navbar({
           {[
             [t('nav.buy'), () => { onFilterByPurpose('SALE'); scrollTo('discover'); }],
             [t('nav.rent'), () => { onFilterByPurpose('RENT'); scrollTo('discover'); }],
+            [t('stay.navLabel'), () => scrollTo('stays')],
             [t('home.navAreas'), () => scrollTo('quartiers')],
             [t('home.navRequest'), onOpenCreateRequest],
             [t('home.navAbout'), () => scrollTo('about')],
@@ -231,6 +232,12 @@ export function Navbar({
               className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('nav.propertiesForRent')}
+            </button>
+            <button
+              onClick={() => { setMobileMenuOpen(false); scrollTo('stays'); }}
+              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
+            >
+              {t('stay.navLabel')}
             </button>
             <button
               onClick={() => {

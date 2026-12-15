@@ -119,6 +119,34 @@ export async function sendAccountEmail(kind, { to, token, lang }) {
   });
 }
 
+const BOOKING_EMAILS = {
+  CONFIRMED: {
+    fr: { subject: 'Votre réservation est confirmée', body: (b) => `Bonne nouvelle : votre séjour à « ${b.title} » du ${b.from} au ${b.until} (${b.guests} pers.) est confirmé. Total : ${b.total} MAD, à régler directement avec l’équipe Atlassi.`, note: 'Une question ? Appelez ou écrivez sur WhatsApp au 07 60 15 94 54.' },
+    ar: { subject: 'تم تأكيد حجزك', body: (b) => `خبر زوين: الإقامة ديالك ف« ${b.title} » من ${b.from} حتى ${b.until} (${b.guests} أشخاص) تأكدات. المجموع: ${b.total} درهم، كيتخلّص مباشرة مع فريق أطلسي.`, note: 'عندك سؤال؟ اتصل أو راسلنا فواتساب: 07 60 15 94 54.' },
+  },
+  DECLINED: {
+    fr: { subject: 'Votre demande de réservation', body: (b) => `Désolé, « ${b.title} » n’est pas disponible du ${b.from} au ${b.until}. D’autres séjours vous attendent sur Atlassi.`, note: 'Appelez-nous au 07 60 15 94 54 : nous vous aidons à trouver une autre date ou un autre logement.' },
+    ar: { subject: 'بخصوص طلب الحجز ديالك', body: (b) => `سمح لينا، « ${b.title} » ماشي متاح من ${b.from} حتى ${b.until}. كاينين إقامات أخرى فأطلسي.`, note: 'اتصل بنا على 07 60 15 94 54 ونعاونوك تلقى تاريخ أو سكن آخر.' },
+  },
+};
+
+/** Tells a guest that the team confirmed or declined their stay. status: CONFIRMED | DECLINED */
+export async function sendBookingEmail(status, { to, lang, ...details }) {
+  const copy = BOOKING_EMAILS[status]?.[lang === 'ar' ? 'ar' : 'fr'];
+  if (!copy || !emailEnabled() || !to) return;
+  const safe = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, escapeHtml(v)]));
+  try {
+    await send({
+      to,
+      subject: copy.subject,
+      html: layout({ rtl: lang === 'ar', title: copy.subject, body: copy.body(safe), button: lang === 'ar' ? 'زيارة أطلسي' : 'Voir Atlassi', href: siteUrl(), note: copy.note }),
+      text: `${copy.body(details)}\n\n${copy.note}`,
+    });
+  } catch (err) {
+    console.error('Booking email failed:', err.message);
+  }
+}
+
 /** Tells the Atlassi team about new activity. Never breaks the visitor's request. */
 export async function notifyTeam({ subject, rows, replyTo }) {
   const to = process.env.NOTIFY_EMAIL || process.env.GMAIL_USER;

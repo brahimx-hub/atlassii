@@ -110,10 +110,10 @@ export function LanguageProvider({ children }) {
     const formattedNum = new Intl.NumberFormat(locale).format(price);
     
     if (lang === 'ar') {
-      const suffix = purpose === 'RENT' ? 'درهم / شهر' : 'درهم';
+      const suffix = purpose === 'RENT' ? 'درهم / شهر' : purpose === 'STAY' ? 'درهم / ليلة' : 'درهم';
       return `${formattedNum} ${suffix}`;
     } else {
-      const suffix = purpose === 'RENT' ? 'MAD / mois' : 'MAD';
+      const suffix = purpose === 'RENT' ? 'MAD / mois' : purpose === 'STAY' ? 'MAD / nuit' : 'MAD';
       return `${formattedNum} ${suffix}`;
     }
   }, [lang]);

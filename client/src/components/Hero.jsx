@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 
@@ -5,11 +6,23 @@ const BUDGETS = {
   SALE: [500000, 1000000, 1500000, 2000000, 3000000],
   RENT: [3000, 5000, 8000, 12000],
 };
+const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+
+function DateField({ label, value, min, onChange }) {
+  return (
+    <label className="block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors">
+      <span className="block text-xs text-muted">{label}</span>
+      <input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className="w-full bg-transparent text-sm font-medium text-ink py-0.5 cursor-pointer" />
+    </label>
+  );
+}
+
 const TYPES = ['APARTMENT', 'VILLA', 'HOUSE', 'RIAD', 'STUDIO', 'LAND', 'COMMERCIAL'];
 
-function SelectField({ label, value, onChange, children }) {
+function SelectField({ label, value, onChange, children, className = '' }) {
   return (
-    <label className="relative block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors">
+    <label className={`relative block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors ${className}`}>
       <span className="block text-xs text-muted">{label}</span>
       <select
         value={value}
@@ -30,8 +43,19 @@ export function Hero({
   propertyType, setPropertyType,
   neighborhoods,
   onSearch,
+  onSearchStays,
 }) {
   const { t, translateType, formatPrice, isRtl } = useLanguage();
+
+  const [stayMode, setStayMode] = useState(false);
+  const [checkIn, setCheckIn] = useState('');
+  const [checkOut, setCheckOut] = useState('');
+  const [guests, setGuests] = useState(1);
+  const today = todayLocal();
+  const pickArrival = (value) => {
+    setCheckIn(value);
+    if (value && (!checkOut || checkOut <= value)) setCheckOut(nextDay(value));
+  };
 
   const budgetPurpose = purpose === 'RENT' ? 'RENT' : 'SALE';
   const budgets = BUDGETS[budgetPurpose];
@@ -55,26 +79,49 @@ export function Hero({
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
         <form
-          onSubmit={(e) => { e.preventDefault(); onSearch(); }}
+          onSubmit={(e) => { e.preventDefault(); if (stayMode) onSearchStays({ checkIn, checkOut, guests }); else onSearch(); }}
           className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_24px_60px_-20px_rgba(13,61,69,0.45)]"
         >
           <div className="grid grid-cols-2 lg:grid-cols-[auto_1.2fr_1fr_1fr_auto] gap-1 sm:gap-2 items-center">
             <div className="col-span-2 lg:col-span-1 flex p-1 bg-canvas rounded-full">
-              {[['SALE', t('nav.buy')], ['RENT', t('nav.rent')]].map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={purpose === id}
-                  onClick={() => setPurpose(purpose === id ? 'ALL' : id)}
-                  className={`flex-1 px-5 py-2.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
-                    purpose === id ? 'bg-brand text-white' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+              {[['SALE', t('nav.buy')], ['RENT', t('nav.rent')]].map(([id, label]) => {
+                const active = !stayMode && purpose === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => { setStayMode(false); setPurpose(active ? 'ALL' : id); }}
+                    className={`flex-1 px-5 py-2.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
+                      active ? 'bg-brand text-white' : 'text-muted hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={stayMode}
+                onClick={() => setStayMode(!stayMode)}
+                className={`flex-1 px-5 py-2.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
+                  stayMode ? 'bg-brand text-white' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {t('stay.bookTab')}
+              </button>
             </div>
 
+            {stayMode ? (
+              <>
+                <DateField label={t('stay.checkIn')} value={checkIn} min={today} onChange={pickArrival} />
+                <DateField label={t('stay.checkOut')} value={checkOut} min={checkIn ? nextDay(checkIn) : nextDay(today)} onChange={setCheckOut} />
+                <SelectField className="col-span-2 lg:col-span-1" label={t('stay.guests')} value={guests} onChange={(v) => setGuests(Number(v))}>
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('stay.guestCount', n)}</option>)}
+                </SelectField>
+              </>
+            ) : (
+            <>
             <label className="col-span-2 lg:col-span-1 block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors">
               <span className="block text-xs text-muted">{t('home.where')}</span>
               <input
@@ -98,16 +145,18 @@ export function Hero({
               <option value="">{t('filters.allTypes')}</option>
               {TYPES.map((type) => <option key={type} value={type}>{translateType(type)}</option>)}
             </SelectField>
+            </>
+            )}
 
             <button
               type="submit"
               className="col-span-2 lg:col-span-1 px-6 py-3.5 rounded-full bg-dome hover:bg-dome-dark text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
-              {t('home.search')}
+              {stayMode ? t('stay.heroSearch') : t('home.search')}
             </button>
           </div>
 
-          {neighborhoods.length > 0 && (
+          {!stayMode && neighborhoods.length > 0 && (
             <div className="mt-3 pt-3 border-t border-line flex items-center flex-wrap gap-2">
               <span className="text-sm text-ink px-1">{t('home.areasLabel')}</span>
               {neighborhoods.map(({ name }) => {

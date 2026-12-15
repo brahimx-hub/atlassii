@@ -23,7 +23,8 @@ import {
   Inbox,
   UserCheck,
   AlertCircle,
-  FilePlus2
+  FilePlus2,
+  CalendarCheck
 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
@@ -81,6 +82,9 @@ const statusBadge = (status) => {
     REJECTED: ['Refusé', 'red', X],
     READ: ['Lu', 'blue', CheckCircle2],
     UNREAD: ['Non lu', 'amber', AlertCircle],
+    CONFIRMED: ['Confirmée', 'green', CheckCircle2],
+    DECLINED: ['Refusée', 'red', X],
+    CANCELLED: ['Annulée', 'neutral', X],
   };
   const [label, variant, Icon] = map[status] || [status, 'neutral', null];
   return <Badge label={label} variant={variant} icon={Icon} />;
@@ -639,6 +643,123 @@ function OffersTab({ token }) {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   TAB: BOOKINGS (stays by the night)
+══════════════════════════════════════════════════════════════ */
+const dayFr = (iso) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const nightsOf = (b) => Math.round((new Date(b.checkOut) - new Date(b.checkIn)) / 86400000);
+
+const r401 = (err) => /auth|401/i.test(String(err?.message));
+
+function BookingsTab({ token }) {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notes, setNotes] = useState({});
+  const [errors, setErrors] = useState({});
+  const [loadError, setLoadError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/admin/bookings`, { headers: { Authorization: `Bearer ${token}` } });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status);
+      setData(j.data || []);
+      setLoadError('');
+    } catch (err) {
+      console.error('Failed to load bookings:', err);
+      setLoadError(r401(err) ? 'Session expirée : déconnectez-vous puis reconnectez-vous.' : 'Impossible de charger les réservations. Réessayez.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const update = async (id, status) => {
+    setErrors((e) => ({ ...e, [id]: '' }));
+    const r = await fetch(`${API}/admin/bookings/${id}/status`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, adminNote: notes[id] })
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      setErrors((e) => ({ ...e, [id]: j.error || 'Échec. Réessayez.' }));
+      return;
+    }
+    load();
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+        <span>Chargement des réservations…</span>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <SectionTitle count={data.length}>Réservations de séjours</SectionTitle>
+      <p className="-mt-3 mb-6 text-sm text-[#55605b]">Appelez le client, puis confirmez ou refusez. Le client reçoit un e-mail, et les dates confirmées se ferment sur le site.</p>
+
+      <div className="space-y-4">
+        {data.map(b => (
+          <div key={b.id} className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco">
+            <div className="flex flex-col md:flex-row gap-4 items-start">
+              <Thumb images={b.listing?.images} size={68} />
+              <div className="flex-1 min-w-0 w-full">
+                <div className="flex flex-wrap items-center gap-2.5 mb-1">
+                  <span className="text-xl font-bold font-mono text-[#bd6b46]">{fmt(b.total)}</span>
+                  {statusBadge(b.status)}
+                  <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(b.createdAt)}</span>
+                </div>
+                <div className="text-xs font-semibold text-[#19221f] mb-2">
+                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}
+                </div>
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#19221f] mb-2">
+                  <span><strong>Arrivée</strong> {dayFr(b.checkIn)}</span>
+                  <span><strong>Départ</strong> {dayFr(b.checkOut)}</span>
+                  <span dir="ltr">{nightsOf(b)} nuit{nightsOf(b) > 1 ? 's' : ''} · {b.guests} pers.</span>
+                </div>
+                {b.message && (
+                  <div className="bg-[#fcfaf7] border-l-3 border-[#bd6b46] rounded-r-xl p-3 my-2 text-xs text-[#30403a] leading-relaxed italic">"{b.message}"</div>
+                )}
+                <textarea
+                  value={notes[b.id] !== undefined ? notes[b.id] : (b.adminNote || '')}
+                  onChange={e => setNotes(n => ({ ...n, [b.id]: e.target.value }))}
+                  placeholder="Note interne (acompte reçu, heure d’arrivée…)"
+                  rows={2}
+                  className="w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl p-3 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46] mb-3"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {b.status !== 'CONFIRMED' && <Btn small icon={Check} onClick={() => update(b.id, 'CONFIRMED')}>Confirmer</Btn>}
+                  {b.status === 'PENDING' && <Btn small danger icon={X} onClick={() => update(b.id, 'DECLINED')}>Refuser</Btn>}
+                  {b.status === 'CONFIRMED' && <Btn small danger icon={X} onClick={() => update(b.id, 'CANCELLED')}>Annuler le séjour</Btn>}
+                  {b.status !== 'PENDING' && <Btn small icon={RefreshCw} onClick={() => update(b.id, 'PENDING')}>Remettre en attente</Btn>}
+                  <button onClick={() => update(b.id, b.status)} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer">Enregistrer la note</button>
+                </div>
+                {errors[b.id] && <p role="alert" className="mt-2 text-sm text-rose-700">{errors[b.id]}</p>}
+                <ContactBlock person={{ ...b.guest, phone: b.phone || b.guest?.phone }} label="CLIENT" />
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {loadError && <p role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800">{loadError}</p>}
+
+        {data.length === 0 && !loadError && (
+          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
+            <CalendarCheck className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+            <p className="text-sm font-medium">Aucune demande de réservation pour le moment.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
    TAB: MESSAGES / CONTACTS
 ══════════════════════════════════════════════════════════════ */
 function ContactsTab({ token }) {
@@ -969,6 +1090,7 @@ const TABS = [
   { id: 'publish', label: 'Publier un bien', icon: FilePlus2 },
   { id: 'listings', label: 'Annonces', icon: Building2 },
   { id: 'requests', label: 'Demandes', icon: ClipboardList },
+  { id: 'bookings', label: 'Réservations', icon: CalendarCheck },
   { id: 'offers', label: 'Offres', icon: MessageSquareQuote },
   { id: 'contacts', label: 'Messages', icon: Mail },
   { id: 'users', label: 'Utilisateurs', icon: Users },
@@ -1081,14 +1203,15 @@ function Dashboard({ token, admin, onLogout }) {
         <div className="bg-[#f0ede6] p-1.5 rounded-2xl flex gap-1 sm:gap-2 mb-8 overflow-x-auto border border-[#e5e0d8] custom-scrollbar">
           {TABS.map(t => {
             const Icon = t.icon;
-            const pending = t.id === 'listings' ? (stats?.pendingListings || 0) : 0;
+            const pending = t.id === 'listings' ? (stats?.pendingListings || 0) : t.id === 'bookings' ? (stats?.pendingBookings || 0) : 0;
             const count =
               t.id === 'listings' ? (pending > 0 ? pending : stats?.totalListings) :
               t.id === 'requests' ? stats?.totalRequests :
+              t.id === 'bookings' ? (pending > 0 ? pending : stats?.totalBookings) :
               t.id === 'offers' ? stats?.totalOffers :
               t.id === 'contacts' ? stats?.totalContacts :
               t.id === 'users' ? stats?.totalUsers : null;
-            const countHighlight = t.id === 'listings' && pending > 0;
+            const countHighlight = (t.id === 'listings' || t.id === 'bookings') && pending > 0;
 
             return (
               <button
@@ -1104,7 +1227,7 @@ function Dashboard({ token, admin, onLogout }) {
                 <span>{t.label}</span>
                 {count != null && (
                   <span
-                    title={countHighlight ? `${pending} annonce(s) en attente de validation` : undefined}
+                    title={countHighlight ? (t.id === 'bookings' ? `${pending} réservation(s) à confirmer` : `${pending} annonce(s) en attente de validation`) : undefined}
                     className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                       countHighlight
                         ? 'bg-amber-400 text-amber-950 ring-2 ring-amber-200 animate-pulse'
@@ -1131,6 +1254,7 @@ function Dashboard({ token, admin, onLogout }) {
             {tab === 'publish' && <PublishTab token={token} />}
             {tab === 'listings' && <ListingsTab token={token} />}
             {tab === 'requests' && <RequestsTab token={token} />}
+            {tab === 'bookings' && <BookingsTab token={token} />}
             {tab === 'offers' && <OffersTab token={token} />}
             {tab === 'contacts' && <ContactsTab token={token} />}
             {tab === 'users' && <UsersTab token={token} />}

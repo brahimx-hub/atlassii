@@ -72,6 +72,12 @@ export const requestsApi = {
   }
 };
 
+export const bookingsApi = {
+  busy: (checkIn, checkOut) => api(`/stays/busy?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`),
+  booked: (listingId) => api(`/listings/${listingId}/booked`),
+  create: (listingId, data) => api(`/listings/${listingId}/bookings`, { method: 'POST', body: JSON.stringify(data) })
+};
+
 export const inquiriesApi = {
   send: (listingId, message) => api(`/listings/${listingId}/inquire`, { method: 'POST', body: JSON.stringify({ message }) })
 };

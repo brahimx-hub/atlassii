@@ -11,7 +11,7 @@ import { Navbar } from './components/Navbar';
 import { MobileTabs } from './components/MobileTabs';
 import { Logo } from './components/Logo';
 import {
-  UpdatesSection, FamilySection, NeighborhoodsSection, RequestSection, AboutSection, SellSection
+  UpdatesSection, FamilySection, NeighborhoodsSection, RequestSection, AboutSection, SellSection, StaysSection
 } from './components/HomeSections';
 import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
@@ -186,6 +186,8 @@ export function App() {
   }, [previousVisit]);
 
   const changes = useMemo(() => changesSince(previousVisit, allListings), [previousVisit, allListings]);
+  const [staySearch, setStaySearch] = useState(null); // dates sent from the top search box
+  const stays = useMemo(() => allListings.filter((l) => l.purpose === 'STAY'), [allListings]);
   const savedListings = useMemo(() => allListings.filter((l) => savedIds.includes(l.id)), [allListings, savedIds]);
 
   const neighborhoods = useMemo(() => {
@@ -208,7 +210,7 @@ export function App() {
   const displayedListings = useMemo(() => {
     if (sharedIds) return allListings.filter((l) => sharedIds.includes(l.id));
     if (showFavoritesOnly) return savedListings;
-    return listings;
+    return listings.filter((l) => l.purpose !== 'STAY'); // stays have their own section
   }, [listings, allListings, savedListings, showFavoritesOnly, sharedIds]);
 
   const closeSharedList = useCallback(() => {
@@ -323,6 +325,10 @@ export function App() {
           setPropertyType={(type) => { setPropertyType(type); showAllListings(); }}
           neighborhoods={neighborhoods}
           onSearch={scrollToListings}
+          onSearchStays={(search) => {
+            setStaySearch({ ...search, at: Date.now() });
+            requestAnimationFrame(() => document.getElementById('stays')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          }}
         />
 
         <UpdatesSection
@@ -448,6 +454,16 @@ export function App() {
           </div>
         </section>
 
+        <StaysSection
+          key={staySearch?.at || 'stays'}
+          search={staySearch}
+          stays={stays}
+          savedIds={savedIds}
+          onOpen={setSelectedProperty}
+          onToggleSave={handleToggleSave}
+          onAdd={openCreateListing}
+        />
+
         <FamilySection
           saved={savedListings}
           onShare={shareSavedHomes}
@@ -474,6 +490,7 @@ export function App() {
           <nav className="flex flex-wrap gap-x-7 gap-y-3 text-sm">
             <button type="button" onClick={() => { changePurpose('SALE'); scrollToListings(); }} className="hover:underline cursor-pointer">{t('nav.buy')}</button>
             <button type="button" onClick={() => { changePurpose('RENT'); scrollToListings(); }} className="hover:underline cursor-pointer">{t('nav.rent')}</button>
+            <a href="#stays" className="hover:underline">{t('stay.navLabel')}</a>
             <a href="#about" className="hover:underline">{t('home.navAbout')}</a>
             <a href="/admin" className="hover:underline">Admin</a>
             <a href="#top" className="hover:underline">{t('footer.top')}</a>

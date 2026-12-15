@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
-import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, notifyTeam } from './email.js';
+import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, notifyTeam } from './email.js';
 import { previewLink } from './linkPreview.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 
@@ -120,7 +120,7 @@ app.use('/api/auth/reset-password', authLimiter);
 app.use(express.json({ limit: '50mb' }));
 
 const VALID_PROPERTY_TYPES = new Set([
-  'APARTMENT', 'HOUSE', 'VILLA', 'STUDIO', 'LAND', 'OFFICE', 'COMMERCIAL', 'RIAD', 'OTHER'
+  'APARTMENT', 'HOUSE', 'VILLA', 'STUDIO', 'LAND', 'OFFICE', 'COMMERCIAL', 'RIAD', 'HOTEL', 'ROOM', 'OTHER'
 ]);
 
 const normalizePropertyType = (raw) => {
@@ -130,7 +130,9 @@ const normalizePropertyType = (raw) => {
     PENTHOUSE: 'APARTMENT',
     TERRAIN: 'LAND',
     LOCAL: 'COMMERCIAL',
-    SHOP: 'COMMERCIAL'
+    SHOP: 'COMMERCIAL',
+    GUESTHOUSE: 'HOTEL',
+    CHAMBRE: 'ROOM'
   };
   const mapped = aliases[normalized] || normalized;
   return VALID_PROPERTY_TYPES.has(mapped) ? mapped : 'OTHER';
@@ -582,8 +584,10 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
     // 0 means "price on request"; only the team may leave the price out
     const price = isUserAdmin && !body.price ? 0 : body.price;
     const rawPurpose = body.purpose || body.status;
-    const purpose = (rawPurpose === 'for_rent' || rawPurpose === 'RENT') ? 'RENT' : 'SALE';
+    const purpose = (rawPurpose === 'for_rent' || rawPurpose === 'RENT') ? 'RENT' : (rawPurpose === 'for_stay' || rawPurpose === 'STAY') ? 'STAY' : 'SALE';
     const type = normalizePropertyType(body.type);
+    const maxGuests = body.maxGuests ? Math.min(Math.max(Math.round(Number(body.maxGuests)) || 1, 1), 50) : null;
+    const { latitude, longitude } = mapPin(body.latitude, body.longitude);
     const city = body.city || body.location || 'Marrakech';
     const location = body.location || body.neighborhood || city;
     const neighborhood = body.neighborhood || null;
@@ -626,6 +630,9 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
           floors,
           propertyFloor,
           surface,
+          maxGuests,
+          latitude,
+          longitude,
           condition,
           furnished,
           amenities,
@@ -668,6 +675,9 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
       location,
       type,
       amenities,
+      maxGuests,
+      latitude,
+      longitude,
       images,
       instagramVideoUrl,
       video: null,
@@ -1058,6 +1068,115 @@ app.post('/api/listings/:id/inquire', requireAuth, async (req, res, next) => {
   }
 });
 
+// ─── STAYS: booking requests ──────────────────────────────────────────────────
+// Days are kept as UTC midnight. A stay from the 3rd to the 5th is two nights; the 5th is free for the next guest.
+const DAY = 86400000;
+const MAX_NIGHTS = 60;
+const parseDay = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+  if (!m) return null;
+  const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return date.getUTCDate() === +m[3] ? date : null;
+};
+/** A map pin, kept only when both numbers are real coordinates */
+function mapPin(lat, lng) {
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  const valid = lat !== '' && lat != null && lng !== '' && lng != null
+    && Number.isFinite(latitude) && Number.isFinite(longitude)
+    && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+  return valid
+    ? { latitude: Math.round(latitude * 1e6) / 1e6, longitude: Math.round(longitude * 1e6) / 1e6 }
+    : { latitude: null, longitude: null };
+}
+
+const dayString = (date) => new Date(date).toISOString().slice(0, 10);
+const overlaps = (a, b) => new Date(a.checkIn) < new Date(b.checkOut) && new Date(b.checkIn) < new Date(a.checkOut);
+
+async function findStay(db, id) {
+  const listing = db
+    ? await db.listing.findFirst({ where: { id, status: 'PUBLISHED' } })
+    : store.data.listings.find(l => l.id === id && l.status === 'PUBLISHED');
+  return listing?.purpose === 'STAY' ? listing : null;
+}
+
+/** Confirmed stays of a listing, without anything about the guests */
+async function confirmedStays(db, listingId) {
+  const rows = db
+    ? await db.booking.findMany({ where: { listingId, status: 'CONFIRMED', checkOut: { gt: new Date() } }, select: { checkIn: true, checkOut: true }, orderBy: { checkIn: 'asc' } })
+    : store.getBookings(listingId, ['CONFIRMED']).filter(b => new Date(b.checkOut) > new Date());
+  return rows.map(b => ({ checkIn: dayString(b.checkIn), checkOut: dayString(b.checkOut) }));
+}
+
+// Stays that already have a confirmed booking on some of these nights
+app.get('/api/stays/busy', async (req, res, next) => {
+  try {
+    const checkIn = parseDay(req.query.checkIn);
+    const checkOut = parseDay(req.query.checkOut);
+    if (!checkIn || !checkOut || checkOut <= checkIn) return res.status(400).json({ error: 'Invalid dates.', code: 'BAD_DATES' });
+    const db = await getPrisma();
+    const rows = db
+      ? await db.booking.findMany({ where: { status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { listingId: true }, distinct: ['listingId'] })
+      : store.data.bookings.filter(b => b.status === 'CONFIRMED' && overlaps(b, { checkIn, checkOut }));
+    return res.json({ data: [...new Set(rows.map(b => b.listingId))] });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/listings/:id/booked', async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    if (!await findStay(db, id)) return res.status(404).json({ error: 'Stay not found.' });
+    return res.json({ data: await confirmedStays(db, id) });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const listingId = Number(req.params.id);
+    const listing = await findStay(db, listingId);
+    if (!listing) return res.status(404).json({ error: 'Stay not found.' });
+
+    const body = req.body || {};
+    const checkIn = parseDay(body.checkIn);
+    const checkOut = parseDay(body.checkOut);
+    const today = parseDay(new Date().toISOString().slice(0, 10));
+    const nights = checkIn && checkOut ? Math.round((checkOut - checkIn) / DAY) : 0;
+    if (!checkIn || !checkOut || checkIn < today || nights < 1) {
+      return res.status(400).json({ code: 'BAD_DATES', error: 'Choose an arrival date and a later departure date.' });
+    }
+    if (nights > MAX_NIGHTS || checkIn - today > 366 * DAY) {
+      return res.status(400).json({ code: 'TOO_LONG', error: 'Stays are limited to 60 nights, within the next year.' });
+    }
+    const guests = Math.round(Number(body.guests));
+    if (!(guests >= 1) || (listing.maxGuests && guests > listing.maxGuests) || guests > 50) {
+      return res.status(400).json({ code: 'TOO_MANY_GUESTS', error: 'Too many guests for this place.' });
+    }
+    const phone = String(body.phone || req.user.phone || '').trim().slice(0, 30);
+    if (!/^\+?[\d\s().-]{8,}$/.test(phone)) {
+      return res.status(400).json({ code: 'PHONE_REQUIRED', error: 'Enter a phone number so the team can call you.' });
+    }
+    const message = String(body.message || '').trim().slice(0, 1000) || null;
+    const stay = { checkIn, checkOut };
+    if ((await confirmedStays(db, listingId)).some((b) => overlaps(b, stay))) {
+      return res.status(409).json({ code: 'DATES_TAKEN', error: 'These dates are already booked.' });
+    }
+
+    const lang = body.lang === 'ar' ? 'ar' : 'fr'; // emails to the guest use the language they booked in
+    const data = { listingId, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total: nights * listing.price };
+    const booking = db
+      ? await db.booking.create({ data })
+      : store.createBooking({ ...data, checkIn: checkIn.toISOString(), checkOut: checkOut.toISOString() });
+    await notifyTeam({
+      subject: `Nouvelle réservation : ${listing.title}`,
+      replyTo: req.user.email,
+      rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', phone]]
+    });
+    return res.status(201).json({ data: { id: booking.id, status: booking.status, nights, total: data.total } });
+  } catch (error) { return next(error); }
+});
+
 // ─── ADMIN MIDDLEWARE ────────────────────────────────────────────────────────
 const requireAdmin = async (req, res, next) => {
   try {
@@ -1084,7 +1203,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
                totalRequests, activeRequests,
                totalOffers, pendingOffers,
                totalContacts, unreadContacts,
-               totalUsers] = await Promise.all([
+               totalUsers, totalBookings, pendingBookings] = await Promise.all([
           db.listing.count(),
           db.listing.count({ where: { status: 'PUBLISHED' } }),
           db.listing.count({ where: { status: 'DRAFT' } }),
@@ -1094,9 +1213,11 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
           db.offer.count({ where: { status: 'PENDING' } }),
           db.contactRequest.count(),
           db.contactRequest.count({ where: { status: 'UNREAD' } }),
-          db.user.count({ where: { role: { not: 'ADMIN' } } })
+          db.user.count({ where: { role: { not: 'ADMIN' } } }),
+          db.booking.count(),
+          db.booking.count({ where: { status: 'PENDING' } })
         ]);
-        return res.json({ data: { totalListings, publishedListings, pendingListings, totalRequests, activeRequests, totalOffers, pendingOffers, totalContacts, unreadContacts, totalUsers } });
+        return res.json({ data: { totalListings, publishedListings, pendingListings, totalRequests, activeRequests, totalOffers, pendingOffers, totalContacts, unreadContacts, totalUsers, totalBookings, pendingBookings } });
       } catch (dbErr) {
         console.warn('Admin stats Prisma error, falling back to store:', dbErr.message);
       }
@@ -1340,6 +1461,63 @@ app.patch('/api/admin/offers/:id/status', requireAdmin, async (req, res, next) =
     const offer = store.adminUpdateOfferStatus(req.params.id, status, adminNote);
     if (!offer) return res.status(404).json({ error: 'Offer not found.' });
     return res.json({ data: offer });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/admin/bookings', requireAdmin, async (_req, res, next) => {
+  try {
+    const db = await getPrisma();
+    if (!db) return res.json({ data: store.getAllBookingsAdmin() });
+    const bookings = await db.booking.findMany({
+      include: {
+        guest: { select: { id: true, name: true, email: true, phone: true } },
+        listing: { select: { id: true, title: true, city: true, price: true, images: { where: { isPrimary: true }, take: 1 } } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json({ data: bookings });
+  } catch (error) { return next(error); }
+});
+
+const BOOKING_STATUSES = new Set(['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED']);
+
+app.patch('/api/admin/bookings/:id/status', requireAdmin, async (req, res, next) => {
+  try {
+    const { status, adminNote } = req.body || {};
+    if (!BOOKING_STATUSES.has(status)) return res.status(400).json({ error: 'Unknown status.' });
+    const id = Number(req.params.id);
+    const db = await getPrisma();
+    const booking = db
+      ? await db.booking.findUnique({ where: { id }, include: { guest: true, listing: true } })
+      : store.findBooking(id);
+    if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+
+    if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
+      const others = db
+        ? await db.booking.findMany({ where: { listingId: booking.listingId, status: 'CONFIRMED', id: { not: id } } })
+        : store.getBookings(booking.listingId, ['CONFIRMED']).filter(b => b.id !== id);
+      if (others.some((b) => overlaps(b, booking))) {
+        return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
+      }
+    }
+
+    const changes = { status, ...(adminNote !== undefined && { adminNote: String(adminNote).slice(0, 1000) }) };
+    const updated = db ? await db.booking.update({ where: { id }, data: changes }) : store.updateBooking(id, changes);
+
+    if (status !== booking.status && (status === 'CONFIRMED' || status === 'DECLINED')) {
+      const guest = db ? booking.guest : store.findUserById(booking.guestId);
+      const listing = db ? booking.listing : store.getListingById(booking.listingId);
+      await sendBookingEmail(status, {
+        to: guest?.email,
+        lang: booking.lang === 'ar' ? 'ar' : 'fr',
+        title: listing?.title || '',
+        from: dayString(booking.checkIn),
+        until: dayString(booking.checkOut),
+        guests: booking.guests,
+        total: booking.total
+      }).catch(() => {});
+    }
+    return res.json({ data: updated });
   } catch (error) { return next(error); }
 });
 

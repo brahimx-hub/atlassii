@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, FilePlus2, ImagePlus, Link2, RefreshCw, Trash2, Video } from 'lucide-react';
 import { parseSocialLink } from '../../../shared/socialLink';
 import { PROVIDER_LABELS, resolveMediaUrl } from '../lib/mediaUrl';
 import { VideoEmbed } from './VideoEmbed';
 
+const LocationPicker = lazy(() => import('./LocationPicker'));
+
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 const EMPTY = {
   title: '', type: 'apartment', status: 'for_sale', price: '', neighborhood: '', titleStatus: '',
-  surface: '', bedrooms: '', bathrooms: '', location: 'Laayoune', description: '', features: '',
+  surface: '', bedrooms: '', bathrooms: '', location: 'Laayoune', description: '', features: '', maxGuests: '',
+  latitude: null, longitude: null,
 };
 
 const TYPES = [
   ['apartment', 'Appartement'], ['villa', 'Villa'], ['riad', 'Riad'], ['other', 'Duplex / Penthouse'],
-  ['land', 'Terrain'], ['commercial', 'Local commercial'],
+  ['land', 'Terrain'], ['commercial', 'Local commercial'], ['hotel', 'Hôtel / maison d’hôtes'], ['room', 'Chambre'],
 ];
 
 // Requests through the site stop at about 4 MB, unless Vercel Blob takes the file directly
@@ -69,7 +72,7 @@ export function PublishTab({ token }) {
   // Used when the title is left empty
   const suggestedTitle = useMemo(() => {
     const type = TYPES.find(([value]) => value === form.type)[1];
-    return `${type} ${form.status === 'for_rent' ? 'à louer' : 'à vendre'}${form.neighborhood.trim() ? `, ${form.neighborhood.trim()}` : ' à Laâyoune'}`;
+    return `${type} ${form.status === 'for_rent' ? 'à louer' : form.status === 'for_stay' ? 'à la nuit' : 'à vendre'}${form.neighborhood.trim() ? `, ${form.neighborhood.trim()}` : ' à Laâyoune'}`;
   }, [form.type, form.status, form.neighborhood]);
 
   const request = async (path, body) => {
@@ -201,6 +204,7 @@ export function PublishTab({ token }) {
         surface: number(form.surface),
         bedrooms: number(form.bedrooms),
         bathrooms: number(form.bathrooms),
+        maxGuests: form.status === 'for_stay' ? number(form.maxGuests) : undefined,
         features: form.features.split(',').map((f) => f.trim()).filter(Boolean),
         images,
       });
@@ -314,6 +318,7 @@ export function PublishTab({ token }) {
           <select value={form.status} onChange={set('status')} className={FIELD}>
             <option value="for_sale">À vendre</option>
             <option value="for_rent">À louer</option>
+            <option value="for_stay">Séjour à la nuit (réservation)</option>
           </select>
         </label>
         <label>
@@ -323,13 +328,33 @@ export function PublishTab({ token }) {
           </select>
         </label>
         <label>
-          <span className={LABEL}>Prix en MAD{form.status === 'for_rent' ? ' par mois' : ''}</span>
+          <span className={LABEL}>Prix en MAD{form.status === 'for_rent' ? ' par mois' : form.status === 'for_stay' ? ' par nuit' : ''}</span>
           <input type="number" min="1" inputMode="numeric" value={form.price} onChange={set('price')} placeholder="Vide : « Prix sur demande »" className={FIELD} />
         </label>
         <label>
           <span className={LABEL}>Quartier</span>
           <input type="text" value={form.neighborhood} onChange={set('neighborhood')} placeholder="Hay El Qods" className={FIELD} />
         </label>
+        {form.status === 'for_stay' && (
+          <div className="sm:col-span-2">
+            <span className={LABEL}>Position sur la carte</span>
+            <Suspense fallback={<div className="h-64 rounded-xl bg-[#f0ede6]" />}>
+              <LocationPicker
+                latitude={form.latitude}
+                longitude={form.longitude}
+                onChange={(pin) => setForm((prev) => ({ ...prev, ...pin }))}
+                help="Touchez la carte à l’endroit du logement. Le repère se déplace."
+                removeLabel="Retirer le repère"
+              />
+            </Suspense>
+          </div>
+        )}
+        {form.status === 'for_stay' && (
+          <label>
+            <span className={LABEL}>Personnes au maximum</span>
+            <input type="number" min="1" max="50" inputMode="numeric" value={form.maxGuests} onChange={set('maxGuests')} placeholder="4" className={FIELD} />
+          </label>
+        )}
         <label className="sm:col-span-2">
           <span className={LABEL}>Titre</span>
           <input type="text" maxLength={140} dir="auto" value={form.title} onChange={set('title')} placeholder={suggestedTitle} className={FIELD} />

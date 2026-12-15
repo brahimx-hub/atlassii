@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Upload, Trash2, ArrowUpRight, AlertCircle, Check, CheckCircle2 } from 'lucide-react';
 import { listingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
+
+const LocationPicker = lazy(() => import('./LocationPicker'));
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -24,7 +26,10 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
     description: '',
     amenities: ['Terrace', 'Private parking'],
     instagramVideoUrl: '',
-    titleStatus: 'titled'
+    titleStatus: 'titled',
+    maxGuests: '4',
+    latitude: null,
+    longitude: null
   });
 
   const [images, setImages] = useState([]);
@@ -34,10 +39,11 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
-  const isRent = formData.purpose === 'RENT';
+  const isRent = formData.purpose !== 'SALE'; // no title deed question for rentals and stays
+  const isStay = formData.purpose === 'STAY';
 
   const moroccanCities = ['Laayoune'];
-  const moroccanTypes = ['Villa', 'Riad', 'Apartment', 'House', 'Studio', 'Land'];
+  const moroccanTypes = ['Villa', 'Riad', 'Apartment', 'House', 'Studio', 'Land', 'Hotel', 'Room'];
   const availableConditions = ['New build', 'Excellent', 'Renovated', 'Restored heritage'];
   const availableAmenities = [
     'Private pool', 'Terrace', 'Sea view', 'Historic zellige', 
@@ -188,7 +194,8 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
         price: Number(formData.price),
         bedrooms: formData.bedrooms ? Number(formData.bedrooms) : null,
         bathrooms: formData.bathrooms ? Number(formData.bathrooms) : null,
-        surface: formData.surface ? Number(formData.surface) : null
+        surface: formData.surface ? Number(formData.surface) : null,
+        maxGuests: isStay && formData.maxGuests ? Number(formData.maxGuests) : null
       };
 
       const result = await listingsApi.create(payload);
@@ -300,7 +307,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">{t('createListing.purposeLabel')}</label>
                 <div className="flex gap-1 bg-[#ddebeb] p-1 rounded-xl">
-                  {['SALE', 'RENT'].map((p) => (
+                  {['SALE', 'RENT', 'STAY'].map((p) => (
                     <button
                       key={p}
                       type="button"
@@ -309,7 +316,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                         formData.purpose === p ? 'bg-white text-[#0d3d45] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
-                      {p === 'SALE' ? t('createListing.forSale') : t('createListing.forRent')}
+                      {p === 'SALE' ? t('createListing.forSale') : p === 'RENT' ? t('createListing.forRent') : t('createListing.forStay')}
                     </button>
                   ))}
                 </div>
@@ -360,7 +367,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">
-                  {formData.purpose === 'RENT' ? t('createListing.priceRentLabel') : t('createListing.priceSaleLabel')}
+                  {isStay ? t('createListing.priceStayLabel') : formData.purpose === 'RENT' ? t('createListing.priceRentLabel') : t('createListing.priceSaleLabel')}
                 </label>
                 <input
                   type="number"
@@ -384,6 +391,35 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                 />
               </div>
             </div>
+
+            {isStay && (
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">{t('createListing.maxGuestsLabel')}</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={formData.maxGuests}
+                  onChange={(e) => setFormData({ ...formData, maxGuests: e.target.value })}
+                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
+                />
+              </div>
+            )}
+
+            {isStay && (
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">{t('stay.pinLabel')}</label>
+                <Suspense fallback={<div className="h-64 rounded-xl bg-[#ddebeb]" />}>
+                  <LocationPicker
+                    latitude={formData.latitude}
+                    longitude={formData.longitude}
+                    onChange={(pin) => setFormData((prev) => ({ ...prev, ...pin }))}
+                    help={t('stay.pinHelp')}
+                    removeLabel={t('stay.pinRemove')}
+                  />
+                </Suspense>
+              </div>
+            )}
 
             {/* Beds, Baths, Condition */}
             <div className="grid grid-cols-3 gap-3">

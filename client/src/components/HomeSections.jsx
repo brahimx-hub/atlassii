@@ -1,7 +1,13 @@
-import { Heart, Phone, Plus, Share2, TrendingDown } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { BedDouble, Heart, List, Map as MapIcon, Phone, Plus, Search, Share2, TrendingDown, X } from 'lucide-react';
+import { bookingsApi } from '../lib/api';
+import { SEARCH_KEY } from './BookingBox';
 import { useLanguage } from '../lib/i18n';
 import { listingCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
+import { PropertyCard } from './PropertyCard';
+
+const StayMap = lazy(() => import('./StayMap'));
 
 const WRAP = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8';
 const H2 = 'font-display font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-balance';
@@ -236,4 +242,182 @@ export function SellSection({ onPost }) {
       </div>
     </section>
   );
+}
+
+const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+const SEARCH_FIELD = 'w-full mt-1 bg-white border border-line rounded-xl px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-dome/40';
+const CHIP = 'px-3.5 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer';
+
+/** Places to stay by the night: search by dates, filter, sort, and see them on a map */
+export function StaysSection({ stays, savedIds, onOpen, onToggleSave, onAdd, search }) {
+  const { t, formatPrice, translateType } = useLanguage();
+  const today = todayLocal();
+  const [checkIn, setCheckIn] = useState(search?.checkIn || '');
+  const [checkOut, setCheckOut] = useState(search?.checkOut || '');
+  const [guests, setGuests] = useState(search?.guests || 1);
+  const [type, setType] = useState('ALL');
+  const [sort, setSort] = useState('BEST');
+  const [view, setView] = useState('LIST');
+  const [busy, setBusy] = useState({ key: '', ids: [] });
+  const [maxPrice, setMaxPrice] = useState(null); // null = no limit
+
+  const prices = stays.map((s) => s.price).filter((p) => p > 0);
+  const top = prices.length ? Math.ceil(Math.max(...prices) / 50) * 50 : 0;
+  const types = useMemo(() => [...new Set(stays.map((s) => s.type))], [stays]);
+  const datesSet = Boolean(checkIn) && checkOut > checkIn;
+  const datesKey = datesSet ? `${checkIn}_${checkOut}` : '';
+
+  // The booking box starts with these dates and guests
+  useEffect(() => {
+    sessionStorage.setItem(SEARCH_KEY, JSON.stringify({ checkIn, checkOut, guests }));
+  }, [checkIn, checkOut, guests]);
+
+  // Ask which stays are already booked on these nights
+  useEffect(() => {
+    if (!datesKey) return undefined;
+    let live = true;
+    const [from, to] = datesKey.split('_');
+    bookingsApi.busy(from, to)
+      .then((res) => { if (live) setBusy({ key: datesKey, ids: res.data || [] }); })
+      .catch(() => { if (live) setBusy({ key: datesKey, ids: [] }); });
+    return () => { live = false; };
+  }, [datesKey]);
+
+  const busyIds = useMemo(() => (busy.key === datesKey ? busy.ids : []), [busy, datesKey]);
+  const shown = useMemo(() => {
+    const list = stays.filter((s) =>
+      (type === 'ALL' || s.type === type)
+      && (maxPrice == null || s.price <= maxPrice)
+      && (!s.maxGuests || s.maxGuests >= guests)
+      && !(datesKey && busyIds.includes(s.id)));
+    if (sort === 'CHEAP') list.sort((a, b) => a.price - b.price);
+    if (sort === 'DEAR') list.sort((a, b) => b.price - a.price);
+    return list;
+  }, [stays, type, maxPrice, guests, datesKey, busyIds, sort]);
+
+  const filtered = datesSet || type !== 'ALL' || maxPrice != null || guests > 1 || sort !== 'BEST';
+  const clear = () => { setCheckIn(''); setCheckOut(''); setGuests(1); setType('ALL'); setMaxPrice(null); setSort('BEST'); };
+  const pickArrival = (value) => {
+    setCheckIn(value);
+    if (value && (!checkOut || checkOut <= value)) setCheckOut(nextDay(value));
+  };
+  const unpinned = shown.filter((s) => s.latitude == null || s.longitude == null).length;
+
+  return (
+    <section id="stays" className="bg-canvas py-20 lg:py-24 scroll-mt-16">
+      <div className={WRAP}>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold text-dome inline-flex items-center gap-2">
+              <BedDouble className="w-4 h-4" aria-hidden="true" />
+              {t('stay.sectionKicker')}
+            </p>
+            <h2 className={`${H2} mt-2`}>{t('stay.sectionTitle')}</h2>
+            <p className="mt-3 text-muted leading-relaxed">{t('stay.sectionBody')}</p>
+          </div>
+          <button type="button" onClick={onAdd} className="px-5 py-3 rounded-full bg-white border border-line hover:border-brand text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            {t('stay.addYours')}
+          </button>
+        </div>
+
+        {stays.length === 0 ? (
+          <p className="mt-10 p-10 rounded-3xl bg-white text-center text-muted">{t('stay.empty')}</p>
+        ) : (
+          <>
+            {/* Search bar */}
+            <form role="search" aria-label={t('stay.searchTitle')} onSubmit={(e) => { e.preventDefault(); document.getElementById('stay-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="mt-10 p-3 sm:p-4 rounded-3xl bg-saffron grid grid-cols-2 lg:grid-cols-[1fr_1fr_0.8fr_auto] gap-2 sm:gap-3 items-end">
+              <label className="text-xs font-semibold text-brand">
+                {t('stay.checkIn')}
+                <input type="date" min={today} value={checkIn} onChange={(e) => pickArrival(e.target.value)} className={SEARCH_FIELD} />
+              </label>
+              <label className="text-xs font-semibold text-brand">
+                {t('stay.checkOut')}
+                <input type="date" min={checkIn ? nextDay(checkIn) : nextDay(today)} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={SEARCH_FIELD} />
+              </label>
+              <label className="text-xs font-semibold text-brand col-span-2 lg:col-span-1">
+                {t('stay.guests')}
+                <select value={guests} onChange={(e) => setGuests(Number(e.target.value))} className={`${SEARCH_FIELD} cursor-pointer`}>
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('stay.guestCount', n)}</option>)}
+                </select>
+              </label>
+              <button type="submit" className="col-span-2 lg:col-span-1 h-[46px] px-6 rounded-xl bg-brand hover:bg-brand-soft text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer">
+                <Search className="w-4 h-4" aria-hidden="true" />
+                {t('stay.search')}
+              </button>
+            </form>
+
+            {/* Filters, sort and view */}
+            <div id="stay-results" className="mt-5 flex flex-wrap items-end gap-3 scroll-mt-24">
+              <label className="text-xs font-semibold text-muted">
+                {t('stay.typeLabel')}
+                <select value={type} onChange={(e) => setType(e.target.value)} className={`${SEARCH_FIELD} cursor-pointer`}>
+                  <option value="ALL">{t('stay.anyType')}</option>
+                  {types.map((ty) => <option key={ty} value={ty}>{translateType(ty)}</option>)}
+                </select>
+              </label>
+              {top > 0 && (
+                <label className="text-xs font-semibold text-muted min-w-52 flex-1 sm:flex-none">
+                  {t('stay.maxPriceLabel', formatPrice(maxPrice ?? top, 'STAY'))}
+                  <input type="range" min={Math.min(50, top)} max={top} step={50} value={maxPrice ?? top} onChange={(e) => setMaxPrice(Number(e.target.value) >= top ? null : Number(e.target.value))} className="w-full mt-3 accent-dome cursor-pointer" />
+                </label>
+              )}
+              <label className="text-xs font-semibold text-muted">
+                {t('stay.sortLabel')}
+                <select value={sort} onChange={(e) => setSort(e.target.value)} className={`${SEARCH_FIELD} cursor-pointer`}>
+                  <option value="BEST">{t('stay.sortBest')}</option>
+                  <option value="CHEAP">{t('stay.sortCheap')}</option>
+                  <option value="DEAR">{t('stay.sortDear')}</option>
+                </select>
+              </label>
+              <div role="group" className="ms-auto flex gap-1 p-1 rounded-full bg-white border border-line">
+                {[['LIST', List, t('stay.listView')], ['MAP', MapIcon, t('stay.mapView')]].map(([id, Icon, label]) => (
+                  <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={`${CHIP} ${view === id ? 'bg-brand text-white' : 'text-ink hover:bg-mist'}`}>
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p aria-live="polite" className="mt-5 text-sm text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+              <strong className="text-ink">{t('stay.results', shown.length)}</strong>
+              {datesSet && <span>{t('stay.freeOn')}</span>}
+              {view === 'MAP' && unpinned > 0 && <span>· {t('stay.notOnMap', unpinned)}</span>}
+              {filtered && (
+                <button type="button" onClick={clear} className="inline-flex items-center gap-1 font-semibold text-dome hover:underline cursor-pointer">
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t('stay.clear')}
+                </button>
+              )}
+            </p>
+
+            {shown.length === 0 ? (
+              <p className="mt-6 p-10 rounded-3xl bg-white text-center text-muted">{t('stay.noResults')}</p>
+            ) : view === 'MAP' ? (
+              <div className="mt-6">
+                <Suspense fallback={<div className="h-[60vh] min-h-80 rounded-3xl bg-mist" />}>
+                  <StayMap stays={shown} onOpen={onOpen} priceOf={priceTag(formatPrice)} label={t('stay.mapLabel')} />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+                {shown.map((stay) => (
+                  <PropertyCard key={stay.id} property={stay} onOpen={onOpen} isSaved={savedIds.includes(stay.id)} onToggleSave={onToggleSave} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// One function per price format, so the map does not redraw on every render
+const priceTags = new WeakMap();
+function priceTag(formatPrice) {
+  if (!priceTags.has(formatPrice)) priceTags.set(formatPrice, (stay) => formatPrice(stay.price));
+  return priceTags.get(formatPrice);
 }

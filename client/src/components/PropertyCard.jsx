@@ -1,4 +1,4 @@
-import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play } from 'lucide-react';
+import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
 import { listingCover, listingHasVideo, listingVideoSrc, tallCover } from '../lib/listingPhoto';
@@ -17,6 +17,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
     [BedDouble, property.bedrooms, (n) => t('card.bedCount', n)],
     [Bath, property.bathrooms, (n) => t('card.bathCount', n)],
     [Maximize2, property.surface, (n) => `${n} ${t('card.surfaceUnit')}`],
+    [Users, property.purpose === 'STAY' ? property.maxGuests : null, (n) => t('stay.maxGuests', n)],
   ].filter(([, value]) => value !== null && value !== undefined);
 
   return (
@@ -34,7 +35,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
           : <ListingCover cover={cover} tall={tall} className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />}
         <div className="absolute top-3 start-3 flex flex-wrap gap-1.5 pe-16">
           <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-white text-ink">
-            {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
+            {property.purpose === 'RENT' ? t('card.forRent') : property.purpose === 'STAY' ? t('card.forStay') : t('card.forSale')}
           </span>
           {property.titleStatus === 'titled' && (
             <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-white text-oasis inline-flex items-center gap-1.5">

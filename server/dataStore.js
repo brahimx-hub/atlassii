@@ -57,7 +57,8 @@ class DataStore {
           offers: [],
           requests: INITIAL_REQUESTS,
           favorites: [],
-          contacts: []
+          contacts: [],
+          bookings: []
         };
         fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
       }
@@ -71,6 +72,7 @@ class DataStore {
       if (fs.existsSync(DB_FILE)) {
         const content = fs.readFileSync(DB_FILE, 'utf-8');
         this.data = JSON.parse(content);
+        this.data.bookings ||= [];
         return;
       }
     } catch (err) {
@@ -83,7 +85,8 @@ class DataStore {
       offers: [],
       requests: INITIAL_REQUESTS,
       favorites: [],
-      contacts: []
+      contacts: [],
+      bookings: []
     };
     this.save();
   }
@@ -275,7 +278,7 @@ class DataStore {
 
     const seller = this.findUserById(sellerId);
     const rawPurpose = data.purpose || data.status;
-    const purpose = (rawPurpose === 'for_rent' || rawPurpose === 'RENT') ? 'RENT' : 'SALE';
+    const purpose = (rawPurpose === 'for_rent' || rawPurpose === 'RENT') ? 'RENT' : (rawPurpose === 'for_stay' || rawPurpose === 'STAY') ? 'STAY' : 'SALE';
     const city = data.city || data.location || 'Marrakech';
     const location = data.location || data.neighborhood || city;
     const isApproved = (seller?.role === 'ADMIN' || data.status === 'PUBLISHED');
@@ -285,7 +288,7 @@ class DataStore {
       title: data.title ? data.title.trim() : 'Propriété Atlassi',
       description: data.description ? data.description.trim() : '',
       price: Number(data.price),
-      priceLabel: purpose === 'RENT' ? 'MAD / month' : 'MAD',
+      priceLabel: purpose === 'RENT' ? 'MAD / month' : purpose === 'STAY' ? 'MAD / night' : 'MAD',
       purpose: purpose,
       type: (data.type || 'APARTMENT').toUpperCase(),
       location: location,
@@ -299,6 +302,9 @@ class DataStore {
       floors: data.floors ? Number(data.floors) : null,
       propertyFloor: data.propertyFloor ? Number(data.propertyFloor) : null,
       surface: data.surface ? Number(data.surface) : null,
+      maxGuests: data.maxGuests ? Number(data.maxGuests) : null,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
       condition: data.condition || null,
       furnished: Boolean(data.furnished),
       amenities: Array.isArray(data.amenities) ? data.amenities : (Array.isArray(data.features) ? data.features : []),
@@ -655,6 +661,46 @@ class DataStore {
     return request;
   }
 
+  // Bookings
+  getBookings(listingId, statuses) {
+    return this.data.bookings.filter(b => b.listingId === Number(listingId) && statuses.includes(b.status));
+  }
+
+  createBooking(data) {
+    const nextId = this.data.bookings.reduce((max, b) => Math.max(max, b.id), 0) + 1;
+    const now = new Date().toISOString();
+    const booking = { id: nextId, status: 'PENDING', adminNote: null, ...data, createdAt: now, updatedAt: now };
+    this.data.bookings.push(booking);
+    this.save();
+    return booking;
+  }
+
+  findBooking(id) {
+    return this.data.bookings.find(b => b.id === Number(id)) || null;
+  }
+
+  updateBooking(id, changes) {
+    const booking = this.findBooking(id);
+    if (!booking) return null;
+    Object.assign(booking, changes, { updatedAt: new Date().toISOString() });
+    this.save();
+    return booking;
+  }
+
+  getAllBookingsAdmin() {
+    return this.data.bookings
+      .map(b => {
+        const guest = this.findUserById(b.guestId);
+        const listing = this.data.listings.find(l => l.id === b.listingId);
+        return {
+          ...b,
+          guest: guest ? { id: guest.id, name: guest.name, email: guest.email, phone: guest.phone } : null,
+          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
   getAdminStats() {
     return {
       totalListings: this.data.listings.length,
@@ -667,6 +713,8 @@ class DataStore {
       totalContacts: this.data.contacts.length,
       unreadContacts: this.data.contacts.filter(c => c.status === 'UNREAD').length,
       totalUsers: this.data.users.filter(u => u.role !== 'ADMIN').length,
+      totalBookings: this.data.bookings.length,
+      pendingBookings: this.data.bookings.filter(b => b.status === 'PENDING').length,
     };
   }
 }

@@ -12,6 +12,7 @@ import { parseSocialLink } from '../../../shared/socialLink';
 import { listingCover, tallCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { VideoEmbed } from './VideoEmbed';
+import { BookingBox } from './BookingBox';
 import { ListingVideo } from './ListingVideo';
 
 const WhatsAppIcon = ({ className = "w-5 h-5" }) => (
@@ -195,7 +196,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
             {/* Purpose Tag */}
             <div className={`absolute bottom-4 ${isRtl ? 'right-4' : 'left-4'} ${isActiveVideo ? 'hidden' : 'flex'} gap-2`}>
               <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0d3d45] text-xs font-bold tracking-wider">
-                {property.purpose === 'RENT' ? t('card.forRent') : t('card.forSale')}
+                {property.purpose === 'RENT' ? t('card.forRent') : property.purpose === 'STAY' ? t('card.forStay') : t('card.forSale')}
               </span>
               <span className="px-3 py-1 rounded-full bg-[#c2412a] text-white text-xs font-bold tracking-wider">
                 {localized.displayType}
@@ -322,7 +323,10 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
               {/* Sidebar Action Column */}
               <div className="lg:col-span-4 flex flex-col gap-5">
                 
-                {/* Pricing & Offer Box */}
+                {/* A stay is booked by dates; anything else gets an offer */}
+                {property.purpose === 'STAY' ? (
+                  <BookingBox property={property} currentUser={currentUser} onOpenAuth={onOpenAuth} />
+                ) : (
                 <div className="bg-white p-5 rounded-2xl border border-[#d9e3e2] shadow-xs flex flex-col gap-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -359,6 +363,7 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                     {t('modal.nonBindingNotice')}
                   </div>
                 </div>
+                )}
 
                 {/* Direct Atlassi Contact Box */}
                 <div className="bg-[#ddebeb] p-5 rounded-2xl border border-[#d9e3e2] flex flex-col gap-3">
