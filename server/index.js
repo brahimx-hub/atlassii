@@ -537,14 +537,12 @@ app.get('/api/listings', async (req, res, next) => {
 
       const listings = await db.listing.findMany({
         where,
-        include: {
-          images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] }
-        },
+        include: PUBLIC_LISTING_INCLUDE,
         orderBy
       });
 
       const publicListings = listings.map(l => ({
-        ...l,
+        ...withRooms(l),
         seller: ATLASSI_PUBLIC_SELLER
       }));
 
@@ -553,7 +551,7 @@ app.get('/api/listings', async (req, res, next) => {
 
     const listings = store.getListings(req.query);
     const publicListings = listings.map(l => ({
-      ...l,
+      ...withRooms({ ...l, units: store.getUnits(l.id, true) }),
       seller: ATLASSI_PUBLIC_SELLER
     }));
     return res.json({ data: publicListings, meta: { total: publicListings.length, mode: 'persistent-store' } });
@@ -569,18 +567,16 @@ app.get('/api/listings/:id', async (req, res, next) => {
     if (db) {
       const listing = await db.listing.findFirst({
         where: { id, status: 'PUBLISHED' },
-        include: {
-          images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] }
-        }
+        include: PUBLIC_LISTING_INCLUDE
       });
       return listing
-        ? res.json({ data: { ...listing, seller: ATLASSI_PUBLIC_SELLER } })
+        ? res.json({ data: { ...withRooms(listing), seller: ATLASSI_PUBLIC_SELLER } })
         : res.status(404).json({ error: 'Listing not found' });
     }
 
     const listing = store.getListingById(id);
     return listing
-      ? res.json({ data: { ...listing, seller: ATLASSI_PUBLIC_SELLER } })
+      ? res.json({ data: { ...withRooms({ ...listing, units: store.getUnits(listing.id, true) }), seller: ATLASSI_PUBLIC_SELLER } })
       : res.status(404).json({ error: 'Listing not found' });
   } catch (error) {
     return next(error);
@@ -600,6 +596,8 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
     const type = normalizePropertyType(body.type);
     const maxGuests = body.maxGuests ? Math.min(Math.max(Math.round(Number(body.maxGuests)) || 1, 1), 50) : null;
     const { latitude, longitude } = mapPin(body.latitude, body.longitude);
+    const stayExtras = purpose === 'STAY' ? stayFields(body) : {};
+    const i18n = listingText(body.i18n);
     const city = body.city || body.location || 'Marrakech';
     const location = body.location || body.neighborhood || city;
     const neighborhood = body.neighborhood || null;
@@ -643,6 +641,8 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
           propertyFloor,
           surface,
           maxGuests,
+          ...stayExtras,
+          ...(i18n && { i18n }),
           latitude,
           longitude,
           condition,
@@ -688,6 +688,8 @@ app.post('/api/listings', requireAuth, async (req, res, next) => {
       type,
       amenities,
       maxGuests,
+      ...stayExtras,
+      i18n,
       latitude,
       longitude,
       images,
@@ -1105,6 +1107,122 @@ function mapPin(lat, lng) {
 const dayString = (date) => new Date(date).toISOString().slice(0, 10);
 const overlaps = (a, b) => new Date(a.checkIn) < new Date(b.checkOut) && new Date(b.checkIn) < new Date(a.checkOut);
 
+const STAY_AMENITIES = ['wifi', 'ac', 'parking', 'kitchen', 'elevator', 'balcony', 'tv', 'washer', 'workspace', 'heating', 'pool', 'seaView', 'selfCheckIn', 'luggage', 'fridge', 'hotWater'];
+const clampNumber = (value, min, max, round = false) => {
+  if (value === '' || value == null) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  const v = Math.min(Math.max(n, min), max);
+  return round ? Math.round(v) : Math.round(v * 100) / 100;
+};
+/** The title, description and place in each language: { ar: {...}, fr: {...} } */
+function listingText(value) {
+  if (!value || typeof value !== 'object') return null;
+  const out = {};
+  for (const lang of ['ar', 'fr']) {
+    const src = value[lang];
+    if (!src || typeof src !== 'object') continue;
+    const entry = {};
+    for (const [key, max] of [['title', 140], ['description', 3000], ['location', 140]]) {
+      const text = String(src[key] || '').trim().slice(0, max);
+      if (text) entry[key] = text;
+    }
+    if (Object.keys(entry).length) out[lang] = entry;
+  }
+  return Object.keys(out).length ? out : null;
+}
+const clockTime = (value) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')) ? String(value) : null);
+
+/** The extra details of a stay: times, rules and equipment */
+function stayFields(body, { replaceAmenities = false } = {}) {
+  const fields = {
+    checkInTime: clockTime(body.checkInTime),
+    checkOutTime: clockTime(body.checkOutTime),
+    houseRules: String(body.houseRules || '').trim().slice(0, 2000) || null
+  };
+  // A new listing keeps its other equipment when no stay equipment is ticked; an edit replaces the list
+  if (Array.isArray(body.stayAmenities) && (replaceAmenities || body.stayAmenities.length)) fields.amenities = [...new Set(body.stayAmenities.filter((a) => STAY_AMENITIES.includes(a)))];
+  return fields;
+}
+
+/**
+ * What a stay costs. Every booking total goes through here.
+ * Today it is nights × the nightly price. A length-of-stay rule will come later
+ * (unit.pricingRule is kept for it) — ask the owner of the platform before adding one.
+ */
+function priceForStay(unit, nights) {
+  return nights * (Number(unit?.basePrice) || 0);
+}
+
+// ─── RESIDENCES: rooms inside a stay ─────────────────────────────────────────
+const UNIT_KINDS = new Set(['ROOM', 'APARTMENT', 'SUITE', 'STUDIO']);
+const UNIT_STATUSES = new Set(['ACTIVE', 'PAUSED']);
+
+const PUBLIC_LISTING_INCLUDE = {
+  images: { where: { unitId: null }, orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] },
+  units: { where: { status: 'ACTIVE' }, select: { basePrice: true, maxGuests: true } }
+};
+
+/** Adds what a card needs about the rooms: how many, the lowest nightly price, the most guests */
+function withRooms(listing) {
+  const { units = [], ...rest } = listing;
+  if (!units.length) return { ...rest, unitCount: 0 };
+  const prices = units.map(u => Number(u.basePrice) || 0).filter(p => p > 0);
+  return {
+    ...rest,
+    unitCount: units.length,
+    // A residence is shown, filtered and sorted by its cheapest room
+    price: prices.length ? Math.min(...prices) : 0,
+    maxGuests: rest.maxGuests || Math.max(...units.map(u => u.maxGuests || 1))
+  };
+}
+
+/** Checks the fields of a room. `partial` leaves out what is not sent, for an edit. */
+function unitFields(body, partial = false) {
+  const out = {};
+  const has = (k) => !partial || body[k] !== undefined;
+  if (has('name')) {
+    const name = String(body.name || '').trim().slice(0, 80);
+    if (!name) return { error: 'Le nom de la chambre est obligatoire.' };
+    out.name = name;
+  }
+  if (has('kind')) out.kind = UNIT_KINDS.has(body.kind) ? body.kind : 'ROOM';
+  if (has('maxGuests')) out.maxGuests = clampNumber(body.maxGuests, 1, 50, true) || 1;
+  if (has('basePrice')) out.basePrice = clampNumber(body.basePrice, 0, 10000000) || 0;
+  if (has('bedrooms')) out.bedrooms = clampNumber(body.bedrooms, 0, 50, true);
+  if (has('bathrooms')) out.bathrooms = clampNumber(body.bathrooms, 0, 50, true);
+  if (has('amenities')) out.amenities = [...new Set((Array.isArray(body.amenities) ? body.amenities : []).filter(a => STAY_AMENITIES.includes(a)))];
+  if (has('status')) out.status = UNIT_STATUSES.has(body.status) ? body.status : 'ACTIVE';
+  if (has('sortOrder')) out.sortOrder = clampNumber(body.sortOrder, 0, 10000, true) || 0;
+  return { data: out };
+}
+
+/** The rooms of a residence, with their own photos, in display order */
+async function unitsOf(db, listingId, activeOnly = false) {
+  return db
+    ? db.unit.findMany({
+        where: { listingId, ...(activeOnly && { status: 'ACTIVE' }) },
+        include: { images: { orderBy: { sortOrder: 'asc' } } },
+        orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }]
+      })
+    : store.getUnits(listingId, activeOnly);
+}
+
+/** Room ids of this residence that have a confirmed stay on some of these nights */
+async function busyUnitIds(db, listingId, checkIn, checkOut) {
+  const rows = db
+    ? await db.booking.findMany({ where: { listingId, unitId: { not: null }, status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { unitId: true } })
+    : store.getBookings(listingId, ['CONFIRMED']).filter(b => b.unitId && overlaps(b, { checkIn, checkOut }));
+  return new Set(rows.map(b => b.unitId));
+}
+
+/** What a guest may see of a room */
+const publicUnit = (u) => ({
+  id: u.id, name: u.name, kind: u.kind, maxGuests: u.maxGuests, basePrice: u.basePrice,
+  bedrooms: u.bedrooms, bathrooms: u.bathrooms, amenities: u.amenities || [],
+  images: (u.images || []).map(i => ({ id: i.id, url: i.url }))
+});
+
 async function findStay(db, id) {
   const listing = db
     ? await db.listing.findFirst({ where: { id, status: 'PUBLISHED' } })
@@ -1112,11 +1230,11 @@ async function findStay(db, id) {
   return listing?.purpose === 'STAY' ? listing : null;
 }
 
-/** Confirmed stays of a listing, without anything about the guests */
-async function confirmedStays(db, listingId) {
+/** Confirmed stays of a place, or of one room when unitId is given, without anything about the guests */
+async function confirmedStays(db, listingId, unitId) {
   const rows = db
-    ? await db.booking.findMany({ where: { listingId, status: 'CONFIRMED', checkOut: { gt: new Date() } }, select: { checkIn: true, checkOut: true }, orderBy: { checkIn: 'asc' } })
-    : store.getBookings(listingId, ['CONFIRMED']).filter(b => new Date(b.checkOut) > new Date());
+    ? await db.booking.findMany({ where: { listingId, ...(unitId && { unitId }), status: 'CONFIRMED', checkOut: { gt: new Date() } }, select: { checkIn: true, checkOut: true }, orderBy: { checkIn: 'asc' } })
+    : store.getBookings(listingId, ['CONFIRMED']).filter(b => (!unitId || b.unitId === unitId) && new Date(b.checkOut) > new Date());
   return rows.map(b => ({ checkIn: dayString(b.checkIn), checkOut: dayString(b.checkOut) }));
 }
 
@@ -1128,9 +1246,25 @@ app.get('/api/stays/busy', async (req, res, next) => {
     if (!checkIn || !checkOut || checkOut <= checkIn) return res.status(400).json({ error: 'Invalid dates.', code: 'BAD_DATES' });
     const db = await getPrisma();
     const rows = db
-      ? await db.booking.findMany({ where: { status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { listingId: true }, distinct: ['listingId'] })
+      ? await db.booking.findMany({ where: { status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { listingId: true, unitId: true } })
       : store.data.bookings.filter(b => b.status === 'CONFIRMED' && overlaps(b, { checkIn, checkOut }));
-    return res.json({ data: [...new Set(rows.map(b => b.listingId))] });
+    const taken = new Map(); // listingId -> ids of its rooms taken those nights
+    for (const b of rows) {
+      if (!taken.has(b.listingId)) taken.set(b.listingId, new Set());
+      if (b.unitId) taken.get(b.listingId).add(b.unitId);
+    }
+    const ids = [...taken.keys()];
+    const rooms = ids.length
+      ? (db
+          ? await db.unit.findMany({ where: { listingId: { in: ids }, status: 'ACTIVE' }, select: { id: true, listingId: true } })
+          : ids.flatMap(id => store.getUnits(id, true)))
+      : [];
+    const busy = ids.filter((id) => {
+      const own = rooms.filter(u => u.listingId === id);
+      // A place without rooms is busy as soon as it is booked; a residence only when every room is
+      return own.length === 0 || own.every(u => taken.get(id).has(u.id));
+    });
+    return res.json({ data: busy });
   } catch (error) { return next(error); }
 });
 
@@ -1139,7 +1273,30 @@ app.get('/api/listings/:id/booked', async (req, res, next) => {
     const db = await getPrisma();
     const id = Number(req.params.id);
     if (!await findStay(db, id)) return res.status(404).json({ error: 'Stay not found.' });
-    return res.json({ data: await confirmedStays(db, id) });
+    const rooms = await unitsOf(db, id);
+    if (!rooms.length) return res.json({ data: await confirmedStays(db, id) });
+    // A residence: the nights of one room, chosen with ?unitId=
+    const unitId = Number(req.query.unitId);
+    if (!rooms.some(u => u.id === unitId)) return res.json({ data: [] });
+    return res.json({ data: await confirmedStays(db, id, unitId) });
+  } catch (error) { return next(error); }
+});
+
+// The rooms of a residence. With dates, only the rooms free on every one of those nights.
+app.get('/api/listings/:id/units', async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    if (!await findStay(db, id)) return res.status(404).json({ error: 'Stay not found.' });
+    let rooms = await unitsOf(db, id, true);
+    if (req.query.checkIn || req.query.checkOut) {
+      const checkIn = parseDay(req.query.checkIn);
+      const checkOut = parseDay(req.query.checkOut);
+      if (!checkIn || !checkOut || checkOut <= checkIn) return res.status(400).json({ error: 'Invalid dates.', code: 'BAD_DATES' });
+      const busy = await busyUnitIds(db, id, checkIn, checkOut);
+      rooms = rooms.filter(u => !busy.has(u.id));
+    }
+    return res.json({ data: rooms.map(publicUnit) });
   } catch (error) { return next(error); }
 });
 
@@ -1161,8 +1318,17 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     if (nights > MAX_NIGHTS || checkIn - today > 366 * DAY) {
       return res.status(400).json({ code: 'TOO_LONG', error: 'Stays are limited to 60 nights, within the next year.' });
     }
+    // A residence is booked room by room; a place without rooms is booked whole, as before
+    const rooms = await unitsOf(db, listingId);
+    let unit = null;
+    if (rooms.length) {
+      unit = rooms.find(u => u.id === Number(body.unitId));
+      if (!body.unitId) return res.status(400).json({ code: 'UNIT_REQUIRED', error: 'Choose a room.' });
+      if (!unit || unit.status !== 'ACTIVE') return res.status(400).json({ code: 'UNIT_UNAVAILABLE', error: 'This room cannot be booked.' });
+    }
+    const capacity = unit ? unit.maxGuests : listing.maxGuests;
     const guests = Math.round(Number(body.guests));
-    if (!(guests >= 1) || (listing.maxGuests && guests > listing.maxGuests) || guests > 50) {
+    if (!(guests >= 1) || (capacity && guests > capacity) || guests > 50) {
       return res.status(400).json({ code: 'TOO_MANY_GUESTS', error: 'Too many guests for this place.' });
     }
     const phone = String(body.phone || req.user.phone || '').trim().slice(0, 30);
@@ -1171,26 +1337,27 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     }
     const message = String(body.message || '').trim().slice(0, 1000) || null;
     const stay = { checkIn, checkOut };
-    if ((await confirmedStays(db, listingId)).some((b) => overlaps(b, stay))) {
+    if ((await confirmedStays(db, listingId, unit?.id)).some((b) => overlaps(b, stay))) {
       return res.status(409).json({ code: 'DATES_TAKEN', error: 'These dates are already booked.' });
     }
 
     const lang = body.lang === 'ar' ? 'ar' : 'fr'; // emails to the guest use the language they booked in
-    const data = { listingId, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total: nights * listing.price };
+    const total = priceForStay(unit || { basePrice: listing.price }, nights);
+    const data = { listingId, unitId: unit?.id ?? null, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total };
     const booking = db
       ? await db.booking.create({ data })
       : store.createBooking({ ...data, checkIn: checkIn.toISOString(), checkOut: checkOut.toISOString() });
     await notifyTeam({
       subject: `Nouvelle réservation : ${listing.title}`,
       replyTo: req.user.email,
-      rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', phone]]
+      rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Chambre', unit?.name], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', phone]]
     });
     await notifyListingOwner(db, listing, booking, {
       kind: 'NEW',
       nights,
       guest: { name: req.user.name, email: req.user.email, phone }
     });
-    return res.status(201).json({ data: { id: booking.id, status: booking.status, nights, total: data.total } });
+    return res.status(201).json({ data: { id: booking.id, status: booking.status, nights, total, unitId: data.unitId } });
   } catch (error) { return next(error); }
 });
 
@@ -1241,9 +1408,11 @@ async function notifyListingOwner(db, listing, booking, { kind, nights, guest })
  */
 async function changeBookingStatus(db, booking, { status, note, noteField, by }) {
   if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
+    // Rooms of a residence are checked one by one; a place without rooms as a whole
+    const sameRoom = booking.unitId ? { unitId: booking.unitId } : {};
     const others = db
-      ? await db.booking.findMany({ where: { listingId: booking.listingId, status: 'CONFIRMED', id: { not: booking.id } } })
-      : store.getBookings(booking.listingId, ['CONFIRMED']).filter((b) => b.id !== booking.id);
+      ? await db.booking.findMany({ where: { listingId: booking.listingId, ...sameRoom, status: 'CONFIRMED', id: { not: booking.id } } })
+      : store.getBookings(booking.listingId, ['CONFIRMED']).filter((b) => b.id !== booking.id && (!booking.unitId || b.unitId === booking.unitId));
     if (others.some((b) => overlaps(b, booking))) return { conflict: true };
   }
 
@@ -1295,7 +1464,8 @@ app.get('/api/me/received-bookings', requireAuth, async (req, res, next) => {
       where: { listing: { sellerId: req.user.id } },
       include: {
         guest: { select: { id: true, name: true, email: true, phone: true } },
-        listing: { select: { id: true, title: true, city: true, price: true, images: { take: 1, orderBy: { sortOrder: 'asc' } } } }
+        listing: { select: { id: true, title: true, city: true, price: true, images: { take: 1, orderBy: { sortOrder: 'asc' } } } },
+        unit: { select: { id: true, name: true } }
       },
       orderBy: { createdAt: 'desc' }
     });
@@ -1382,7 +1552,7 @@ app.get('/api/admin/listings', requireAdmin, async (_req, res, next) => {
           include: {
             images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] },
             seller: { select: { id: true, name: true, email: true, phone: true, phoneVerifiedAt: true } },
-            _count: { select: { offers: true, contacts: true } }
+            _count: { select: { offers: true, contacts: true, units: true } }
           },
           orderBy: { createdAt: 'desc' }
         });
@@ -1394,7 +1564,8 @@ app.get('/api/admin/listings', requireAdmin, async (_req, res, next) => {
             ...l,
             status: displayStatus,
             owner: l.seller ? { id: l.seller.id, name: l.seller.name, email: l.seller.email, phone: l.seller.phone, phoneVerified: Boolean(l.seller.phoneVerifiedAt) } : null,
-            _count: { offers: l._count.offers, inquiries: l._count.contacts }
+            _count: { offers: l._count.offers, inquiries: l._count.contacts },
+            unitCount: l._count.units
           };
         });
         return res.json({ data });
@@ -1453,7 +1624,7 @@ app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) =
       if (!await db.listing.findUnique({ where: { id }, select: { id: true } })) return res.status(404).json({ error: 'Listing not found.' });
       const listing = await db.listing.update({
         where: { id },
-        data: { images: { deleteMany: {}, create: images } },
+        data: { images: { deleteMany: { unitId: null }, create: images } },
         include: { images: { orderBy: { sortOrder: 'asc' } } }
       });
       return res.json({ data: listing });
@@ -1461,6 +1632,109 @@ app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) =
     const listing = store.updateListingImages(id, images);
     if (!listing) return res.status(404).json({ error: 'Listing not found.' });
     return res.json({ data: listing });
+  } catch (error) { return next(error); }
+});
+
+// Change the price, guests, discounts, times, rules and equipment of a stay
+app.patch('/api/admin/listings/:id/stay', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    const listing = db ? await db.listing.findUnique({ where: { id } }) : store.getListingById(id);
+    if (!listing || listing.purpose !== 'STAY') return res.status(404).json({ error: 'Stay not found.' });
+    const body = req.body || {};
+    const changes = stayFields(body, { replaceAmenities: true });
+    if (body.price !== undefined) changes.price = clampNumber(body.price, 0, 10000000) || 0;
+    if (body.maxGuests !== undefined) changes.maxGuests = clampNumber(body.maxGuests, 1, 50, true);
+    const updated = db ? await db.listing.update({ where: { id }, data: changes }) : store.updateListing(id, changes);
+    return res.json({ data: updated });
+  } catch (error) { return next(error); }
+});
+
+// ─── ADMIN: rooms of a residence ─────────────────────────────────────────────
+/** Puts these photos on a room: a residence photo with the same address moves to the room; a new address is added. */
+async function setUnitImages(db, listingId, unitId, urls) {
+  const clean = [...new Set(urls.map(u => cleanMediaUrl(u?.url ?? u)).filter(Boolean))].slice(0, 30);
+  if (!db) return store.setUnitImages(listingId, unitId, clean);
+  // Photos the room no longer uses go back to the residence, so nothing is lost
+  await db.listingImage.updateMany({ where: { unitId, url: { notIn: clean } }, data: { unitId: null } });
+  for (const [sortOrder, url] of clean.entries()) {
+    const found = await db.listingImage.findFirst({ where: { listingId, url, OR: [{ unitId: null }, { unitId }] }, select: { id: true } });
+    if (found) await db.listingImage.update({ where: { id: found.id }, data: { unitId, sortOrder, isPrimary: false } });
+    else await db.listingImage.create({ data: { listingId, unitId, url, sortOrder } });
+  }
+  // The residence keeps a cover even when its first photo moved to a room
+  if (!await db.listingImage.findFirst({ where: { listingId, unitId: null, isPrimary: true }, select: { id: true } })) {
+    const first = await db.listingImage.findFirst({ where: { listingId, unitId: null }, orderBy: { sortOrder: 'asc' }, select: { id: true } });
+    if (first) await db.listingImage.update({ where: { id: first.id }, data: { isPrimary: true } });
+  }
+}
+
+async function adminStay(db, id) {
+  const listing = db ? await db.listing.findUnique({ where: { id } }) : store.getListingById(id);
+  return listing?.purpose === 'STAY' ? listing : null;
+}
+
+app.get('/api/admin/listings/:id/units', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    if (!await adminStay(db, id)) return res.status(404).json({ error: 'Séjour introuvable.' });
+    const rooms = await unitsOf(db, id);
+    const counts = db
+      ? await db.booking.groupBy({ by: ['unitId'], where: { listingId: id, unitId: { not: null } }, _count: { _all: true } })
+      : store.unitBookingCounts(id);
+    const byUnit = new Map(counts.map(c => [c.unitId, c._count._all]));
+    return res.json({ data: rooms.map(u => ({ ...u, bookingCount: byUnit.get(u.id) || 0 })) });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/admin/listings/:id/units', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    if (!await adminStay(db, id)) return res.status(404).json({ error: 'Séjour introuvable.' });
+    const { data, error } = unitFields(req.body || {});
+    if (error) return res.status(400).json({ error });
+    const unit = db ? await db.unit.create({ data: { ...data, listingId: id } }) : store.createUnit(id, data);
+    if (Array.isArray(req.body?.images)) await setUnitImages(db, id, unit.id, req.body.images);
+    const [saved] = (await unitsOf(db, id)).filter(u => u.id === unit.id);
+    return res.status(201).json({ data: saved });
+  } catch (error) { return next(error); }
+});
+
+app.patch('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    const unitId = Number(req.params.unitId);
+    const rooms = await unitsOf(db, id);
+    if (!rooms.some(u => u.id === unitId)) return res.status(404).json({ error: 'Chambre introuvable.' });
+    const { data, error } = unitFields(req.body || {}, true);
+    if (error) return res.status(400).json({ error });
+    if (Object.keys(data).length) {
+      if (db) await db.unit.update({ where: { id: unitId }, data });
+      else store.updateUnit(unitId, data);
+    }
+    if (Array.isArray(req.body?.images)) await setUnitImages(db, id, unitId, req.body.images);
+    const [saved] = (await unitsOf(db, id)).filter(u => u.id === unitId);
+    return res.json({ data: saved });
+  } catch (error) { return next(error); }
+});
+
+// A room with bookings is paused, not deleted, so past stays keep their room
+app.delete('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    const unitId = Number(req.params.unitId);
+    const rooms = await unitsOf(db, id);
+    if (!rooms.some(u => u.id === unitId)) return res.status(404).json({ error: 'Chambre introuvable.' });
+    const used = db ? await db.booking.count({ where: { unitId } }) : store.unitBookingCounts(id).find(c => c.unitId === unitId)?._count._all || 0;
+    if (used) return res.status(409).json({ code: 'UNIT_HAS_BOOKINGS', error: 'Cette chambre a des réservations : mettez-la en pause au lieu de la supprimer.' });
+    if (db) await db.unit.delete({ where: { id: unitId } }); // its photos go back to the residence
+    else store.deleteUnit(unitId);
+    return res.json({ data: { id: unitId } });
   } catch (error) { return next(error); }
 });
 
@@ -1690,7 +1964,8 @@ app.get('/api/admin/bookings', requireAdmin, async (_req, res, next) => {
     const bookings = await db.booking.findMany({
       include: {
         guest: { select: { id: true, name: true, email: true, phone: true } },
-        listing: { select: { id: true, title: true, city: true, price: true, images: { where: { isPrimary: true }, take: 1 } } }
+        listing: { select: { id: true, title: true, city: true, price: true, images: { where: { isPrimary: true }, take: 1 } } },
+        unit: { select: { id: true, name: true } }
       },
       orderBy: { createdAt: 'desc' }
     });

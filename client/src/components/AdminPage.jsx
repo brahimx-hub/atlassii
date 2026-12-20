@@ -29,6 +29,7 @@ import {
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { PublishTab } from './PublishTab';
+import { StayEditor } from './AdminStay';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -298,6 +299,7 @@ function ListingsTab({ token }) {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -420,7 +422,7 @@ function ListingsTab({ token }) {
                   <span>•</span>
                   <span>{l.type}</span>
                   <span>•</span>
-                  <span>{l.purpose === 'RENT' ? 'Location' : 'Vente'}</span>
+                  <span>{l.purpose === 'RENT' ? 'Location' : l.purpose === 'STAY' ? (l.unitCount ? `Séjour · ${l.unitCount} logement${l.unitCount > 1 ? 's' : ''}` : 'Séjour') : 'Vente'}</span>
                   <span>•</span>
                   <span>{relDate(l.createdAt)}</span>
                   <span>•</span>
@@ -451,7 +453,13 @@ function ListingsTab({ token }) {
                     <Star className={`w-3.5 h-3.5 ${l.isFeatured ? 'fill-[#bd6b46] text-[#bd6b46]' : 'text-[#7d8882]'}`} />
                     <span>{l.isFeatured ? 'Mis en avant' : 'Mettre en avant'}</span>
                   </button>
+                  {l.purpose === 'STAY' && (
+                    <Btn small icon={CalendarCheck} onClick={() => setEditing(editing === l.id ? null : l.id)}>
+                      {editing === l.id ? 'Fermer' : 'Séjour et logements'}
+                    </Btn>
+                  )}
                 </div>
+                {editing === l.id && <StayEditor listing={l} token={token} onSaved={load} />}
 
                 <ContactBlock person={l.owner} label="PROPRIÉTAIRE DU BIEN" />
                 <OwnerAssign listing={l} token={token} onDone={load} />
@@ -792,7 +800,7 @@ function BookingsTab({ token }) {
                   <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(b.createdAt)}</span>
                 </div>
                 <div className="text-xs font-semibold text-[#19221f] mb-2">
-                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}
+                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}{b.unit && <> · <span className="text-[#bd6b46]">{b.unit.name}</span></>}
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#19221f] mb-2">
                   <span><strong>Arrivée</strong> {dayFr(b.checkIn)}</span>

@@ -13,6 +13,7 @@ import { listingCover, tallCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { VideoEmbed } from './VideoEmbed';
 import { BookingBox } from './BookingBox';
+import { StayInfo } from './StayInfo';
 import { ListingVideo } from './ListingVideo';
 
 const WhatsAppIcon = ({ className = "w-5 h-5" }) => (
@@ -298,8 +299,11 @@ export function PropertyDetailModal({ property, onClose, isSaved, onToggleSave, 
                   </p>
                 </div>
 
+                {/* A stay shows its equipment with icons, its rules and guest reviews */}
+                {property.purpose === 'STAY' && <StayInfo property={property} />}
+
                 {/* Amenities */}
-                {localized.displayAmenities && localized.displayAmenities.length > 0 && (
+                {property.purpose !== 'STAY' && localized.displayAmenities && localized.displayAmenities.length > 0 && (
                   <div>
                     <h3 className="text-xs font-bold text-stone-400 tracking-wider mb-3">
                       {t('modal.featuresAmenities')}

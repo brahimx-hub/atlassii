@@ -62,7 +62,12 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
       </div>
 
       <div className="pt-4">
-        <p className="font-display font-semibold text-xl text-ink tabular-nums">{localized.displayPrice}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-display font-semibold text-xl text-ink tabular-nums">{localized.displayPrice}</p>
+          {property.unitCount > 0 && (
+            <span className="mt-1 text-sm text-muted shrink-0">{t('stay.roomsCount', property.unitCount)}</span>
+          )}
+        </div>
         <h3 className="mt-1 text-base font-medium text-ink line-clamp-1">
           {/* The button covers the whole card, so it opens by click or keyboard */}
           <button

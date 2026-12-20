@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, FilePlus2, ImagePlus, Link2, Re
 import { parseSocialLink } from '../../../shared/socialLink';
 import { PROVIDER_LABELS, resolveMediaUrl } from '../lib/mediaUrl';
 import { VideoEmbed } from './VideoEmbed';
+import { EMPTY_STAY, StayFields } from './StayFields';
 
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
@@ -49,6 +50,7 @@ const withPreview = (file) => ({ id: crypto.randomUUID(), file, preview: URL.cre
 
 export function PublishTab({ token }) {
   const [form, setForm] = useState(EMPTY);
+  const [stay, setStay] = useState(EMPTY_STAY);
   const [linkText, setLinkText] = useState('');
   const [links, setLinks] = useState([]);
   const [photos, setPhotos] = useState([]); // { id, preview, file } or { id, preview, url } for a cover taken from a link
@@ -203,12 +205,14 @@ export function PublishTab({ token }) {
         bedrooms: number(form.bedrooms),
         bathrooms: number(form.bathrooms),
         maxGuests: form.status === 'for_stay' ? number(form.maxGuests) : undefined,
+        ...(form.status === 'for_stay' ? stay : {}),
         features: form.features.split(',').map((f) => f.trim()).filter(Boolean),
         images,
       });
       [...photos, ...videos].forEach((item) => item.file && URL.revokeObjectURL(item.preview));
       setPublished(data.title);
       setForm({ ...EMPTY, status: form.status, type: form.type });
+      setStay(EMPTY_STAY);
       setLinks([]);
       setPhotos([]);
       setVideos([]);
@@ -344,6 +348,8 @@ export function PublishTab({ token }) {
           <input type="text" maxLength={140} dir="auto" value={form.title} onChange={set('title')} placeholder={suggestedTitle} className={FIELD} />
         </label>
       </section>
+
+      {form.status === 'for_stay' && <StayFields value={stay} onChange={setStay} fieldClass={FIELD} />}
 
       <details className="group border-t border-[#e5e0d8] pt-5">
         <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#19221f] list-none">

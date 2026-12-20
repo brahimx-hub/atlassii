@@ -73,6 +73,7 @@ class DataStore {
         const content = fs.readFileSync(DB_FILE, 'utf-8');
         this.data = JSON.parse(content);
         this.data.bookings ||= [];
+        this.data.units ||= [];
         return;
       }
     } catch (err) {
@@ -86,7 +87,8 @@ class DataStore {
       requests: INITIAL_REQUESTS,
       favorites: [],
       contacts: [],
-      bookings: []
+      bookings: [],
+      units: []
     };
     this.save();
   }
@@ -303,6 +305,10 @@ class DataStore {
       propertyFloor: data.propertyFloor ? Number(data.propertyFloor) : null,
       surface: data.surface ? Number(data.surface) : null,
       maxGuests: data.maxGuests ? Number(data.maxGuests) : null,
+      checkInTime: purpose === 'STAY' ? data.checkInTime ?? null : null,
+      checkOutTime: purpose === 'STAY' ? data.checkOutTime ?? null : null,
+      houseRules: purpose === 'STAY' ? data.houseRules ?? null : null,
+      i18n: data.i18n ?? null,
       latitude: data.latitude ?? null,
       longitude: data.longitude ?? null,
       condition: data.condition || null,
@@ -526,7 +532,8 @@ class DataStore {
             phone: seller.phone,
             phoneVerified: Boolean(seller.phoneVerifiedAt)
           } : null,
-          _count: { offers: offersCount, inquiries: inquiriesCount }
+          _count: { offers: offersCount, inquiries: inquiriesCount },
+          unitCount: this.data.units.filter(u => u.listingId === l.id).length
         };
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -629,6 +636,7 @@ class DataStore {
     const idx = this.data.listings.findIndex(l => l.id === Number(listingId));
     if (idx === -1) return false;
     this.data.listings.splice(idx, 1);
+    this.data.units = this.data.units.filter(u => u.listingId !== Number(listingId));
     this.save();
     return true;
   }
@@ -659,6 +667,82 @@ class DataStore {
     request.updatedAt = new Date().toISOString();
     this.save();
     return request;
+  }
+
+  updateListing(listingId, changes) {
+    const listing = this.data.listings.find(l => l.id === Number(listingId));
+    if (!listing) return null;
+    Object.assign(listing, changes, { updatedAt: new Date().toISOString() });
+    this.save();
+    return listing;
+  }
+
+  // Rooms of a residence. Their photos live on the room; the residence keeps its own.
+  getUnits(listingId, activeOnly = false) {
+    return this.data.units
+      .filter(u => u.listingId === Number(listingId) && (!activeOnly || u.status === 'ACTIVE'))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+      .map(u => ({ ...u, images: [...(u.images || [])].sort((a, b) => a.sortOrder - b.sortOrder) }));
+  }
+
+  createUnit(listingId, data) {
+    const now = new Date().toISOString();
+    const unit = {
+      id: this.data.units.reduce((max, u) => Math.max(max, u.id), 0) + 1,
+      listingId: Number(listingId), kind: 'ROOM', maxGuests: 2, basePrice: 0, bedrooms: null, bathrooms: null,
+      amenities: [], status: 'ACTIVE', sortOrder: 0, pricingRule: null, ...data, images: [], createdAt: now, updatedAt: now
+    };
+    this.data.units.push(unit);
+    this.save();
+    return unit;
+  }
+
+  updateUnit(id, changes) {
+    const unit = this.data.units.find(u => u.id === Number(id));
+    if (!unit) return null;
+    Object.assign(unit, changes, { updatedAt: new Date().toISOString() });
+    this.save();
+    return unit;
+  }
+
+  /** A residence photo with the same address moves to the room; photos the room drops go back to the residence */
+  setUnitImages(listingId, unitId, urls) {
+    const listing = this.data.listings.find(l => l.id === Number(listingId));
+    const unit = this.data.units.find(u => u.id === Number(unitId));
+    if (!listing || !unit) return null;
+    listing.images ||= [];
+    const dropped = (unit.images || []).filter(i => !urls.includes(i.url));
+    listing.images.push(...dropped.map(i => ({ ...i, sortOrder: listing.images.length, isPrimary: false })));
+    const kept = new Map((unit.images || []).map(i => [i.url, i]));
+    unit.images = urls.map((url, sortOrder) => {
+      const own = kept.get(url);
+      if (own) return { ...own, sortOrder };
+      const idx = listing.images.findIndex(i => i.url === url);
+      const moved = idx === -1 ? { id: Date.now() + sortOrder, url } : listing.images.splice(idx, 1)[0];
+      return { ...moved, sortOrder, isPrimary: false };
+    });
+    if (listing.images.length && !listing.images.some(i => i.isPrimary)) listing.images[0].isPrimary = true;
+    this.save();
+    return unit;
+  }
+
+  deleteUnit(id) {
+    const idx = this.data.units.findIndex(u => u.id === Number(id));
+    if (idx === -1) return false;
+    const [unit] = this.data.units.splice(idx, 1);
+    const listing = this.data.listings.find(l => l.id === unit.listingId);
+    if (listing) listing.images = [...(listing.images || []), ...(unit.images || [])];
+    this.save();
+    return true;
+  }
+
+  /** Bookings per room, shaped like Prisma's groupBy */
+  unitBookingCounts(listingId) {
+    const counts = new Map();
+    for (const b of this.data.bookings) {
+      if (b.listingId === Number(listingId) && b.unitId) counts.set(b.unitId, (counts.get(b.unitId) || 0) + 1);
+    }
+    return [...counts].map(([unitId, n]) => ({ unitId, _count: { _all: n } }));
   }
 
   // Bookings
@@ -695,7 +779,8 @@ class DataStore {
         return {
           ...b,
           guest: guest ? { id: guest.id, name: guest.name, email: guest.email, phone: guest.phone } : null,
-          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null
+          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null,
+          unit: b.unitId ? (u => (u ? { id: u.id, name: u.name } : null))(this.data.units.find(x => x.id === b.unitId)) : null
         };
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -712,7 +797,8 @@ class DataStore {
         return {
           ...b,
           guest: guest ? { id: guest.id, name: guest.name, email: guest.email, phone: guest.phone } : null,
-          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null
+          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null,
+          unit: b.unitId ? (u => (u ? { id: u.id, name: u.name } : null))(this.data.units.find(x => x.id === b.unitId)) : null
         };
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

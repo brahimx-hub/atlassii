@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Upload, Trash2, ArrowUpRight, AlertCircle, Check, CheckCircle2 } from 'lucide-react';
 import { listingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
+import { EMPTY_STAY, StayFields } from './StayFields';
 
 
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
@@ -29,6 +30,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
     maxGuests: '4'
   });
 
+  const [stay, setStay] = useState(EMPTY_STAY);
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -192,7 +194,8 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
         bedrooms: formData.bedrooms ? Number(formData.bedrooms) : null,
         bathrooms: formData.bathrooms ? Number(formData.bathrooms) : null,
         surface: formData.surface ? Number(formData.surface) : null,
-        maxGuests: isStay && formData.maxGuests ? Number(formData.maxGuests) : null
+        maxGuests: isStay && formData.maxGuests ? Number(formData.maxGuests) : null,
+        ...(isStay ? stay : {})
       };
 
       const result = await listingsApi.create(payload);
@@ -403,6 +406,10 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               </div>
             )}
 
+            {isStay && (
+              <StayFields value={stay} onChange={setStay} fieldClass="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-xs text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]" />
+            )}
+
             {/* Beds, Baths, Condition */}
             <div className="grid grid-cols-3 gap-3">
               <div>
@@ -484,8 +491,8 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               />
             </div>
 
-            {/* Amenities Checklist */}
-            <div>
+            {/* Amenities Checklist (a stay picks its equipment above) */}
+            <div className={isStay ? 'hidden' : ''}>
               <label className="block font-semibold text-stone-700 mb-1.5">{t('createListing.amenitiesLabel')}</label>
               <div className="flex flex-wrap gap-1.5">
                 {availableAmenities.map((amenity) => {

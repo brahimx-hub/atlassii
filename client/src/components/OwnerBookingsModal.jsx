@@ -130,7 +130,7 @@ export function OwnerBookingsModal({ onClose, onShowToast }) {
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-stone-800 mb-2 truncate">
-                      {b.listing?.title} {b.listing?.city ? `— ${b.listing.city}` : ''}
+                      {b.listing?.title} {b.listing?.city ? `— ${b.listing.city}` : ''}{b.unit ? ` · ${b.unit.name}` : ''}
                     </p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700 mb-2">
                       <span><strong>{t('ownerBookings.arrival')}</strong> {day(b.checkIn)}</span>

@@ -74,7 +74,9 @@ export const requestsApi = {
 
 export const bookingsApi = {
   busy: (checkIn, checkOut) => api(`/stays/busy?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`),
-  booked: (listingId) => api(`/listings/${listingId}/booked`),
+  booked: (listingId, unitId) => api(`/listings/${listingId}/booked${unitId ? `?unitId=${unitId}` : ''}`),
+  units: (listingId, checkIn, checkOut) =>
+    api(`/listings/${listingId}/units${checkIn && checkOut ? `?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}` : ''}`),
   create: (listingId, data) => api(`/listings/${listingId}/bookings`, { method: 'POST', body: JSON.stringify(data) }),
   getReceived: () => api('/me/received-bookings'),
   updateStatus: (id, status, ownerNote) =>

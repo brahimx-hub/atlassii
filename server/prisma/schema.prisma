@@ -56,6 +56,10 @@ model Listing {
   amenities     String[]
   instagramVideoUrl String?
   maxGuests     Int?
+  checkInTime   String?
+  checkOutTime  String?
+  houseRules    String?
+  i18n          Json?
   latitude      Float?
   longitude     Float?
   titleStatus   String?        @default("titled")
@@ -67,6 +71,7 @@ model Listing {
   favorites    Favorite[]
   contacts     ContactRequest[]
   bookings     Booking[]
+  units        Unit[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -82,9 +87,49 @@ model ListingImage {
   isPrimary Boolean  @default(false)
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   listingId Int
+  // Set when the photo shows one room of a residence; null for the residence itself
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId    Int?
   createdAt DateTime @default(now())
 
   @@index([listingId, sortOrder])
+  @@index([unitId])
+}
+
+// A room or apartment inside a residence. The residence (Listing) keeps the description, city and photos.
+model Unit {
+  id          Int            @id @default(autoincrement())
+  listing     Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId   Int
+  name        String
+  kind        UnitKind       @default(ROOM)
+  maxGuests   Int            @default(2)
+  basePrice   Float          @default(0)
+  bedrooms    Int?
+  bathrooms   Int?
+  amenities   String[]
+  status      UnitStatus     @default(ACTIVE)
+  sortOrder   Int            @default(0)
+  // Kept for a future length-of-stay price rule; not used yet
+  pricingRule Json?
+  images      ListingImage[]
+  bookings    Booking[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([listingId, status, sortOrder])
+}
+
+enum UnitKind {
+  ROOM
+  APARTMENT
+  SUITE
+  STUDIO
+}
+
+enum UnitStatus {
+  ACTIVE
+  PAUSED
 }
 
 // A request to stay in a place for some nights. The team confirms it by hand.
@@ -92,6 +137,9 @@ model Booking {
   id        Int           @id @default(autoincrement())
   listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
   listingId Int
+  // The room booked, when the place is a residence with rooms
+  unit      Unit?         @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  unitId    Int?
   guest     User          @relation(fields: [guestId], references: [id])
   guestId   Int
   checkIn   DateTime
@@ -108,8 +156,10 @@ model Booking {
   updatedAt DateTime      @updatedAt
 
   @@index([listingId, status, checkIn])
+  @@index([unitId, status, checkIn])
   @@index([guestId])
 }
+
 
 enum BookingStatus {
   PENDING

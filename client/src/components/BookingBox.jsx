@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Users } from 'lucide-react';
+import { BedDouble, CheckCircle2, Users } from 'lucide-react';
 import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
+import { nightsBetween, priceForStay } from '../lib/stayPrice';
+import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { StayCalendar } from './StayCalendar';
 
-const DAY = 86400000;
 // Dates as the visitor's calendar shows them, YYYY-MM-DD
 const localDay = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const nightsBetween = (from, to) => (from && to ? Math.round((Date.parse(to) - Date.parse(from)) / DAY) : 0);
 
 export const SEARCH_KEY = 'atlassi-stay-search';
 const savedSearch = () => {
@@ -16,7 +16,10 @@ const savedSearch = () => {
 
 const FIELD = 'w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 text-sm text-[#0d3d45] focus:outline-none focus:ring-2 focus:ring-[#c2412a]/40';
 
-/** Asks for a stay: dates, guests and a phone number. The team confirms it by hand. */
+/**
+ * Asks for a stay: dates, guests and a phone number. The team confirms it by hand.
+ * A residence with rooms is booked room by room: the guest picks one of the rooms free on those dates.
+ */
 export function BookingBox({ property, currentUser, onOpenAuth }) {
   const { t, lang, formatPrice, localizeListing } = useLanguage();
   const localized = localizeListing(property);
@@ -26,6 +29,10 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
   const [checkIn, setCheckIn] = useState(startOk ? initial.checkIn : '');
   const [checkOut, setCheckOut] = useState(startOk ? initial.checkOut : '');
   const [guests, setGuests] = useState(String(Math.min(Number(initial.guests) || 1, property.maxGuests || 10)));
+  const isResidence = property.unitCount > 0;
+  const [rooms, setRooms] = useState([]); // every room, or only the free ones once dates are chosen
+  const [roomsLoading, setRoomsLoading] = useState(isResidence);
+  const [unitId, setUnitId] = useState(null);
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [message, setMessage] = useState('');
   const [booked, setBooked] = useState([]);
@@ -33,31 +40,61 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(null);
 
-  useEffect(() => {
-    bookingsApi.booked(property.id).then((res) => setBooked(res.data || [])).catch(() => {});
-  }, [property.id]);
-
   const nights = nightsBetween(checkIn, checkOut);
+
+  // The nights already taken: of the whole place, or of the room picked in a residence
+  useEffect(() => {
+    if (isResidence && !unitId) { setBooked([]); return; }
+    bookingsApi.booked(property.id, unitId).then((res) => setBooked(res.data || [])).catch(() => {});
+  }, [property.id, isResidence, unitId]);
+
+  // The rooms; with full dates, only those free on every night
+  useEffect(() => {
+    if (!isResidence) return;
+    let live = true;
+    setRoomsLoading(true);
+    const withDates = nights > 0;
+    bookingsApi.units(property.id, withDates ? checkIn : '', withDates ? checkOut : '')
+      .then((res) => {
+        if (!live) return;
+        const list = res.data || [];
+        setRooms(list);
+        setUnitId((id) => (list.some((u) => u.id === id) ? id : null));
+      })
+      .catch(() => {})
+      .finally(() => live && setRoomsLoading(false));
+    return () => { live = false; };
+  }, [property.id, isResidence, checkIn, checkOut, nights]);
+
+  const room = rooms.find((u) => u.id === unitId) || null;
+  const nightly = isResidence ? room?.basePrice || 0 : property.price;
   const clash = useMemo(
     () => nights > 0 && booked.some((b) => checkIn < b.checkOut && b.checkIn < checkOut),
     [booked, checkIn, checkOut, nights]
   );
-  const maxGuests = property.maxGuests || 10;
+  const maxGuests = (isResidence ? room?.maxGuests : property.maxGuests) || property.maxGuests || 10;
+  useEffect(() => { setGuests((g) => String(Math.min(Number(g) || 1, maxGuests))); }, [maxGuests]);
 
-  const pickArrival = (value) => {
-    setCheckIn(value);
-    if (value && (!checkOut || checkOut <= value)) setCheckOut(addDays(value, 1));
+  const total = priceForStay(nightly, nights);
+  const pickDates = ({ checkIn: from, checkOut: to }) => {
+    setCheckIn(from);
+    setCheckOut(to);
+    setError('');
   };
+  const dayLabel = (day) => (day
+    ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+    : '—');
 
   const submit = async (e) => {
     e.preventDefault();
     if (!currentUser) return onOpenAuth();
     if (nights < 1) return setError(t('stay.errors.BAD_DATES'));
+    if (isResidence && !room) return setError(t('stay.errors.UNIT_REQUIRED'));
     if (clash) return setError(t('stay.errors.DATES_TAKEN'));
     setSending(true);
     setError('');
     try {
-      const res = await bookingsApi.create(property.id, { checkIn, checkOut, guests: Number(guests), phone, message, lang });
+      const res = await bookingsApi.create(property.id, { checkIn, checkOut, guests: Number(guests), phone, message, lang, ...(room && { unitId: room.id }) });
       setSent(res.data);
     } catch (err) {
       setError(err.code && t(`stay.errors.${err.code}`) !== `stay.errors.${err.code}` ? t(`stay.errors.${err.code}`) : err.message);
@@ -71,7 +108,9 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
       <div role="status" className="bg-white p-5 rounded-2xl border border-emerald-200 flex flex-col gap-3 text-sm">
         <CheckCircle2 className="w-8 h-8 text-emerald-600" aria-hidden="true" />
         <strong className="text-base text-[#0d3d45]">{t('stay.sentTitle')}</strong>
-        <p className="text-stone-600 leading-relaxed">{t('stay.sentBody', t('stay.nights', sent.nights), formatPrice(sent.total))}</p>
+        {room && <span className="text-stone-600">{room.name}</span>}
+        <p className="text-stone-600 leading-relaxed">{sent.total > 0 ? t('stay.sentBody', t('stay.nights', sent.nights), formatPrice(sent.total)) : t('stay.sentBodyNoPrice', t('stay.nights', sent.nights))}</p>
+        {property.checkInTime && <p className="text-stone-500 text-xs">{t('stay.checkInFrom', property.checkInTime)}</p>}
       </div>
     );
   }
@@ -80,19 +119,51 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
     <form onSubmit={submit} className="bg-white p-5 rounded-2xl border border-[#d9e3e2] shadow-xs flex flex-col gap-4">
       <div>
         <span className="text-[10px] font-semibold text-stone-400 tracking-wider block">{t('stay.priceLabel')}</span>
-        <strong className="text-2xl font-mono font-bold text-[#0d3d45]">{localized.displayPrice}</strong>
+        <strong className="text-2xl font-mono font-bold text-[#0d3d45]">{room ? formatPrice(room.basePrice, 'STAY') : localized.displayPrice}</strong>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs font-semibold text-stone-600">
-          {t('stay.checkIn')}
-          <input type="date" required min={today} value={checkIn} onChange={(e) => pickArrival(e.target.value)} className={`${FIELD} mt-1`} />
-        </label>
-        <label className="text-xs font-semibold text-stone-600">
-          {t('stay.checkOut')}
-          <input type="date" required min={checkIn ? addDays(checkIn, 1) : addDays(today, 1)} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className={`${FIELD} mt-1`} />
-        </label>
+      <div className="grid grid-cols-2 rounded-xl border border-[#d9e3e2] overflow-hidden text-xs">
+        <div className={`p-2.5 ${checkIn && !checkOut ? '' : 'bg-[#f4f8f8]'}`}>
+          <span className="block font-semibold text-stone-500">{t('stay.checkIn')}</span>
+          <strong className="text-sm text-[#0d3d45]">{dayLabel(checkIn)}</strong>
+        </div>
+        <div className={`p-2.5 border-s border-[#d9e3e2] ${checkIn && !checkOut ? 'bg-[#f4f8f8]' : ''}`}>
+          <span className="block font-semibold text-stone-500">{t('stay.checkOut')}</span>
+          <strong className="text-sm text-[#0d3d45]">{dayLabel(checkOut)}</strong>
+        </div>
       </div>
+
+      <StayCalendar booked={booked} today={today} checkIn={checkIn} checkOut={checkOut} onChange={pickDates} />
+
+      {isResidence && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs font-semibold text-stone-600 mb-1">{nights > 0 ? t('stay.roomChoose') : t('stay.roomsTitle')}</legend>
+          {nights < 1 && <p className="text-[11px] text-stone-500">{t('stay.roomsPickDates')}</p>}
+          {!roomsLoading && rooms.length === 0 && nights > 0 && (
+            <p role="status" className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.roomsNoneFree')}</p>
+          )}
+          {rooms.map((u) => {
+            const on = u.id === unitId;
+            const photo = u.images?.find((i) => isImageMedia(i.url))?.url || property.images?.[0]?.url;
+            return (
+              <label key={u.id} className={`flex items-center gap-3 p-2 rounded-xl border cursor-pointer transition-colors ${on ? 'border-[#c2412a] bg-[#fdf4f1]' : 'border-[#d9e3e2] hover:border-[#0d3d45]/40'}`}>
+                <input type="radio" name={`room-${property.id}`} value={u.id} checked={on} onChange={() => { setUnitId(u.id); setError(''); }} className="sr-only" />
+                {photo
+                  ? <img src={resolveMediaUrl(photo)} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" loading="lazy" />
+                  : <span className="w-14 h-14 rounded-lg bg-[#f4f8f8] grid place-items-center shrink-0"><BedDouble className="w-5 h-5 text-[#0d3d45]" aria-hidden="true" /></span>}
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <strong className="text-sm text-[#0d3d45] truncate">{u.name}</strong>
+                  <span className="text-[11px] text-stone-500 leading-snug">
+                    {[t(`stay.unitKind.${u.kind}`), t('stay.roomGuests', u.maxGuests), u.bedrooms ? t('stay.roomBedrooms', u.bedrooms) : null].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-[#0d3d45] mt-0.5">{formatPrice(u.basePrice, 'STAY')}</span>
+                </span>
+                <span aria-hidden="true" className={`w-4 h-4 rounded-full border-2 shrink-0 ${on ? 'border-[#c2412a] bg-[#c2412a] shadow-[inset_0_0_0_2px_white]' : 'border-stone-300'}`} />
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
 
       <label className="text-xs font-semibold text-stone-600">
         <span className="inline-flex items-center gap-1.5"><Users className="w-3.5 h-3.5" aria-hidden="true" />{t('stay.guests')}</span>
@@ -111,11 +182,20 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
         <textarea rows={2} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} className={`${FIELD} mt-1`} />
       </label>
 
-      {nights > 0 && !clash && (
-        <p className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#ddebeb] text-sm text-[#0d3d45]">
-          <span>{t('stay.nights', nights)} × {formatPrice(property.price)}</span>
-          <strong className="font-mono">{formatPrice(nights * property.price)}</strong>
-        </p>
+      {nights > 0 && !clash && (!isResidence || room) && !(nightly > 0) && (
+        <p className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.nights', nights)} • {t('stay.priceOnRequest')}</p>
+      )}
+      {nights > 0 && !clash && nightly > 0 && (
+        <dl className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45] flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <dt>{formatPrice(nightly)} × {t('stay.nights', nights)}</dt>
+            <dd className="font-mono">{formatPrice(total)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#d9e3e2] font-bold">
+            <dt>{t('stay.total')}</dt>
+            <dd className="font-mono">{formatPrice(total)}</dd>
+          </div>
+        </dl>
       )}
 
       {(error || clash) && <p role="alert" className="text-sm text-rose-700">{error || t('stay.errors.DATES_TAKEN')}</p>}
@@ -125,16 +205,6 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
       </button>
       <p className="text-[11px] text-stone-500 text-center leading-relaxed">{t('stay.noPayment')}</p>
 
-      {booked.length > 0 && (
-        <div className="text-xs text-stone-600">
-          <span className="font-semibold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />{t('stay.bookedTitle')}</span>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">
-            {booked.map((b) => (
-              <li key={b.checkIn} dir="ltr" className="px-2 py-1 rounded-lg bg-stone-100 font-mono">{b.checkIn.slice(5)} → {b.checkOut.slice(5)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
     </form>
   );
 }

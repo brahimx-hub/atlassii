@@ -133,7 +133,9 @@ export function LanguageProvider({ children }) {
       displayCondition: translateCondition(listing.condition),
       displayTitleStatus: translateTitleStatus(listing.titleStatus),
       displayAmenities: listing.amenities?.map(translateAmenity) || [],
-      displayPrice: formatPrice(listing.price, listing.purpose),
+      displayPrice: listing.unitCount > 0 && listing.price > 0
+        ? (lang === 'ar' ? `ابتداءً من ${formatPrice(listing.price, listing.purpose)}` : `À partir de ${formatPrice(listing.price, listing.purpose)}`)
+        : formatPrice(listing.price, listing.purpose),
     };
   }, [lang, translateCity, translateType, translateCondition, translateTitleStatus, translateAmenity, formatPrice]);
 
