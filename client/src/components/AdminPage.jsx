@@ -217,6 +217,82 @@ const Thumb = ({ images, size = 64 }) => {
 /* ═══════════════════════════════════════════════════════════
    TAB: LISTINGS
 ══════════════════════════════════════════════════════════════ */
+/* ─── Hand a listing over to its owner ────────────────────────────────────────
+   The owner then receives the booking requests and answers them himself.
+   An owner without an account gets one, plus an invitation to set a password. */
+function OwnerAssign({ listing, token, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ email: '', name: '', phone: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+
+  const field = (key) => ({
+    value: form[key],
+    onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })),
+    className: 'w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl px-3 py-2 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46]'
+  });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError(''); setDone('');
+    try {
+      const r = await fetch(`${API}/admin/listings/${listing.id}/owner`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setError(j.error || 'Échec. Réessayez.'); return; }
+      setDone(j.data?.invited
+        ? 'Propriétaire enregistré. Une invitation vient de partir pour qu’il choisisse son mot de passe.'
+        : 'Propriétaire mis à jour : les réservations lui arrivent désormais.');
+      setForm({ email: '', name: '', phone: '' });
+      onDone();
+    } catch (err) {
+      setError('Échec. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+      >
+        <UserCheck className="w-3.5 h-3.5" /> {listing.owner ? 'Changer le propriétaire' : 'Attribuer un propriétaire'}
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl p-3 space-y-2">
+      <p className="text-[11px] font-semibold text-[#55605b]">
+        Adresse e-mail du propriétaire. Il reçoit chaque demande de réservation et peut la confirmer lui-même.
+      </p>
+      <input type="email" required placeholder="proprietaire@exemple.ma" {...field('email')} />
+      <input type="text" placeholder="Nom du propriétaire (si le compte n’existe pas encore)" {...field('name')} />
+      <input type="tel" placeholder="Téléphone (facultatif)" {...field('phone')} />
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Btn has no type, so inside a form it submits it */}
+        <Btn small icon={Check} disabled={busy}>{busy ? 'Envoi…' : 'Enregistrer'}</Btn>
+        <button
+          type="button"
+          onClick={() => { setOpen(false); setError(''); setDone(''); }}
+          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+        >
+          Annuler
+        </button>
+      </div>
+      {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+      {done && <p className="text-xs text-emerald-700">{done}</p>}
+    </form>
+  );
+}
+
 function ListingsTab({ token }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -378,6 +454,7 @@ function ListingsTab({ token }) {
                 </div>
 
                 <ContactBlock person={l.owner} label="PROPRIÉTAIRE DU BIEN" />
+                <OwnerAssign listing={l} token={token} onDone={load} />
               </div>
             </div>
           </motion.div>

@@ -701,6 +701,41 @@ class DataStore {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
 
+  // Bookings on the places this owner owns, newest first
+  getReceivedBookings(sellerId) {
+    const ownedIds = this.data.listings.filter(l => l.sellerId === Number(sellerId)).map(l => l.id);
+    return this.data.bookings
+      .filter(b => ownedIds.includes(b.listingId))
+      .map(b => {
+        const guest = this.findUserById(b.guestId);
+        const listing = this.getListingById(b.listingId);
+        return {
+          ...b,
+          guest: guest ? { id: guest.id, name: guest.name, email: guest.email, phone: guest.phone } : null,
+          listing: listing ? { id: listing.id, title: listing.title, city: listing.city, price: listing.price, images: listing.images?.slice(0, 1) } : null
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  // One booking, only if it is on a place this owner owns
+  findOwnedBooking(id, sellerId) {
+    const booking = this.findBooking(id);
+    if (!booking) return null;
+    const listing = this.getListingById(booking.listingId);
+    return listing && listing.sellerId === Number(sellerId) ? booking : null;
+  }
+
+  // Hands a listing over to its real owner. getListingById returns a copy, so write to the stored record.
+  setListingOwner(listingId, sellerId) {
+    const listing = this.data.listings.find(l => l.id === Number(listingId));
+    if (!listing) return null;
+    listing.sellerId = Number(sellerId);
+    listing.updatedAt = new Date().toISOString();
+    this.save();
+    return this.attachSeller(listing);
+  }
+
   getAdminStats() {
     return {
       totalListings: this.data.listings.length,

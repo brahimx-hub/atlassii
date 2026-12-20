@@ -103,9 +103,24 @@ const ACCOUNT_EMAILS = {
       note: 'هذا الرابط صالح لمدة ساعة واحدة. إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.',
     },
   },
+  invite: {
+    path: 'reset',
+    fr: {
+      subject: 'Votre espace propriétaire Atlassi',
+      body: 'L’équipe Atlassi a ouvert votre espace propriétaire. Choisissez un mot de passe pour voir les demandes de réservation de votre établissement et les confirmer vous-même.',
+      button: 'Choisir mon mot de passe',
+      note: 'Ce lien est valable 7 jours. Une question ? Écrivez-nous sur WhatsApp au 07 60 15 94 54.',
+    },
+    ar: {
+      subject: 'فضاء المالك ديالك ف أطلسي',
+      body: 'فريق أطلسي حلّ ليك فضاء المالك. اختار كلمة مرور باش تشوف طلبات الحجز ديال الإقامة ديالك وتأكدها بنفسك.',
+      button: 'اختيار كلمة المرور',
+      note: 'هاد الرابط صالح لمدة 7 أيام. عندك سؤال؟ راسلنا فواتساب: 07 60 15 94 54.',
+    },
+  },
 };
 
-/** kind: 'verify' | 'reset' */
+/** kind: 'verify' | 'reset' | 'invite' */
 export async function sendAccountEmail(kind, { to, token, lang }) {
   const rtl = lang === 'ar';
   const copy = ACCOUNT_EMAILS[kind][rtl ? 'ar' : 'fr'];
@@ -168,5 +183,90 @@ export async function notifyTeam({ subject, rows, replyTo }) {
     });
   } catch (err) {
     console.error('Team notification failed:', err.message);
+  }
+}
+
+const OWNER_BOOKING = {
+  fr: {
+    subjects: {
+      NEW: 'Nouvelle demande de réservation',
+      CONFIRMED: 'Réservation confirmée',
+      DECLINED: 'Demande refusée',
+      CANCELLED: 'Séjour annulé',
+      PENDING: 'Réservation remise en attente',
+    },
+    intros: {
+      NEW: (b) => `${b.guestName} demande à séjourner à «\u00a0${b.title}\u00a0».`,
+      CONFIRMED: (b) => `L’équipe Atlassi a confirmé le séjour de ${b.guestName} à «\u00a0${b.title}\u00a0».`,
+      DECLINED: (b) => `L’équipe Atlassi a refusé la demande de ${b.guestName} pour «\u00a0${b.title}\u00a0».`,
+      CANCELLED: (b) => `Le séjour de ${b.guestName} à «\u00a0${b.title}\u00a0» a été annulé.`,
+      PENDING: (b) => `La demande de ${b.guestName} pour «\u00a0${b.title}\u00a0» est de nouveau en attente.`,
+    },
+    labels: ['Arrivée', 'Départ', 'Nuits', 'Personnes', 'Total', 'Téléphone', 'E-mail', 'Message'],
+    button: 'Ouvrir mes réservations',
+    notes: {
+      NEW: 'Ouvrez vos réservations sur Atlassi pour confirmer ou refuser. Le client reçoit la réponse par e-mail et les dates confirmées se ferment sur le site.',
+      OTHER: 'Rien à faire de votre côté : le client a déjà été prévenu par e-mail.',
+    },
+  },
+  ar: {
+    subjects: {
+      NEW: 'طلب حجز جديد',
+      CONFIRMED: 'حجز تأكد',
+      DECLINED: 'طلب حجز مرفوض',
+      CANCELLED: 'إقامة تلغات',
+      PENDING: 'حجز رجع للانتظار',
+    },
+    intros: {
+      NEW: (b) => `${b.guestName} طلب يبقى ف«\u00a0${b.title}\u00a0».`,
+      CONFIRMED: (b) => `فريق أطلسي أكّد الإقامة ديال ${b.guestName} ف«\u00a0${b.title}\u00a0».`,
+      DECLINED: (b) => `فريق أطلسي رفض الطلب ديال ${b.guestName} ف«\u00a0${b.title}\u00a0».`,
+      CANCELLED: (b) => `الإقامة ديال ${b.guestName} ف«\u00a0${b.title}\u00a0» تلغات.`,
+      PENDING: (b) => `الطلب ديال ${b.guestName} ف«\u00a0${b.title}\u00a0» رجع للانتظار.`,
+    },
+    labels: ['الوصول', 'المغادرة', 'الليالي', 'الأشخاص', 'المجموع', 'الهاتف', 'الإيمايل', 'رسالة'],
+    button: 'شوف الحجوزات ديالي',
+    notes: {
+      NEW: 'دخل للحجوزات ديالك ف أطلسي باش تأكد ولا ترفض. الكليان كيتوصل بالجواب فالإيمايل، والتواريخ المؤكدة كتتسد فالسيت.',
+      OTHER: 'ماكاين ما دير من جهتك: الكليان ديجا تبلّغ فالإيمايل.',
+    },
+  },
+};
+
+/**
+ * Tells the owner of a stay about a booking on their own place.
+ * kind: NEW (a guest just asked) | CONFIRMED | DECLINED | CANCELLED | PENDING (the team answered).
+ * Never breaks the request that triggered it: a failure here is only logged.
+ */
+export async function sendOwnerBookingEmail({ to, lang, kind = 'NEW', ...details }) {
+  if (!emailEnabled() || !to) return;
+  const copy = OWNER_BOOKING[lang === 'ar' ? 'ar' : 'fr'];
+  const intro = copy.intros[kind];
+  if (!intro) return;
+  const safe = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, escapeHtml(v)]));
+  const values = [safe.from, safe.until, safe.nights, safe.guests, `${safe.total} MAD`, safe.guestPhone, safe.guestEmail, safe.message];
+  const rows = copy.labels
+    .map((label, i) => [label, values[i]])
+    .filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== 'null' && value !== 'undefined');
+  const subject = `${copy.subjects[kind]} : ${details.title || ''}`.replace(/[\r\n]+/g, ' ').trim();
+  try {
+    await send({
+      to,
+      subject,
+      ...(kind === 'NEW' && details.guestEmail ? { replyTo: details.guestEmail } : {}),
+      html: layout({
+        rtl: lang === 'ar',
+        title: escapeHtml(copy.subjects[kind]),
+        body: `<p style="margin:0 0 16px">${intro(safe)}</p>` + rows
+          .map(([label, value]) => `<p style="margin:0 0 10px"><strong style="color:#10211f">${escapeHtml(label)}</strong><br>${String(value).replace(/\n/g, '<br>')}</p>`)
+          .join(''),
+        button: copy.button,
+        href: siteUrl(),
+        note: kind === 'NEW' ? copy.notes.NEW : copy.notes.OTHER,
+      }),
+      text: `${intro(details)}\n\n${rows.map(([label, value]) => `${label} : ${value}`).join('\n')}\n\n${siteUrl()}`,
+    });
+  } catch (err) {
+    console.error('Owner booking email failed:', err.message);
   }
 }

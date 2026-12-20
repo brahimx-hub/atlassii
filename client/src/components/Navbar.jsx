@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Heart, User, LogOut, FileText, ChevronDown, Menu, X, CheckCircle } from 'lucide-react';
+import { Plus, Heart, User, LogOut, FileText, ChevronDown, Menu, X, CheckCircle, CalendarCheck } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { Logo } from './Logo';
@@ -11,6 +11,7 @@ export function Navbar({
   onOpenAuth,
   onOpenCreateListing,
   onOpenCreateRequest,
+  onOpenBookings,
   onLogout,
   onFilterByPurpose,
   onShowFavoritesOnly,
@@ -153,6 +154,15 @@ export function Navbar({
                       <button
                         onClick={() => {
                           setUserDropdownOpen(false);
+                          onOpenBookings();
+                        }}
+                        className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
+                      >
+                        <CalendarCheck className="w-3.5 h-3.5 text-stone-500" /> {t('ownerBookings.menu')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setUserDropdownOpen(false);
                           scrollTo('requests');
                         }}
                         className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
@@ -254,6 +264,17 @@ export function Navbar({
             >
               {t('nav.philosophy')}
             </button>
+            {currentUser && (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenBookings();
+                }}
+                className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer flex items-center gap-2"
+              >
+                <CalendarCheck className="w-4 h-4 text-stone-500" /> {t('ownerBookings.menu')}
+              </button>
+            )}
             <button
               onClick={() => {
                 setMobileMenuOpen(false);

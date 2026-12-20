@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
-import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, notifyTeam } from './email.js';
+import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, sendOwnerBookingEmail, notifyTeam } from './email.js';
 import { previewLink } from './linkPreview.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 
@@ -210,6 +210,17 @@ const requireAuth = async (req, res, next) => {
 
 const VERIFY_MS = 24 * 60 * 60 * 1000;
 const RESET_MS = 60 * 60 * 1000;
+const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
+
+// An invited owner sets a password through the reset link, so both carry a "reset:" token
+const LINK_KINDS = {
+  verify: { tokenKind: 'verify', ms: VERIFY_MS },
+  reset: { tokenKind: 'reset', ms: RESET_MS },
+  invite: { tokenKind: 'reset', ms: INVITE_MS }
+};
+
+/** Language of the emails sent to owners of places. Set OWNER_LANG=fr for French. */
+const OWNER_LANG = process.env.OWNER_LANG === 'fr' ? 'fr' : 'ar';
 
 // "verify:" and "reset:" keep one kind of link from being used as the other
 const storedEmailToken = (kind, raw) => `${kind}:${crypto.createHash('sha256').update(String(raw)).digest('hex')}`;
@@ -219,10 +230,11 @@ const updateUser = (db, id, data) => (db
   : store.updateUser(id, data));
 
 async function mailAccountLink(db, kind, user, lang) {
+  const { tokenKind, ms } = LINK_KINDS[kind] || LINK_KINDS.verify;
   const raw = crypto.randomBytes(32).toString('hex');
   await updateUser(db, user.id, {
-    emailVerifyToken: storedEmailToken(kind, raw),
-    emailVerifyExpiry: new Date(Date.now() + (kind === 'reset' ? RESET_MS : VERIFY_MS))
+    emailVerifyToken: storedEmailToken(tokenKind, raw),
+    emailVerifyExpiry: new Date(Date.now() + ms)
   });
   await sendAccountEmail(kind, { to: user.email, token: raw, lang });
 }
@@ -1173,7 +1185,141 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
       replyTo: req.user.email,
       rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', phone]]
     });
+    await notifyListingOwner(db, listing, booking, {
+      kind: 'NEW',
+      nights,
+      guest: { name: req.user.name, email: req.user.email, phone }
+    });
     return res.status(201).json({ data: { id: booking.id, status: booking.status, nights, total: data.total } });
+  } catch (error) { return next(error); }
+});
+
+/* ─── BOOKINGS: shared by the team's admin page and the owner's own page ──── */
+const BOOKING_STATUSES = new Set(['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED']);
+
+/** The owner of a place, unless the place is still on the team's own account. */
+async function listingOwner(db, listing) {
+  if (!listing?.sellerId) return null;
+  const owner = db
+    ? await db.user.findUnique({ where: { id: listing.sellerId }, select: { id: true, name: true, email: true, role: true } })
+    : store.findUserById(listing.sellerId);
+  // The team already hears about everything through notifyTeam, so no second email
+  return owner && owner.role !== 'ADMIN' && owner.email ? owner : null;
+}
+
+/** Emails the owner of a place about a booking on it. A failure never breaks the request. */
+async function notifyListingOwner(db, listing, booking, { kind, nights, guest }) {
+  try {
+    const owner = await listingOwner(db, listing);
+    if (!owner) return;
+    const span = nights ?? Math.round((new Date(booking.checkOut) - new Date(booking.checkIn)) / DAY);
+    await sendOwnerBookingEmail({
+      to: owner.email,
+      lang: OWNER_LANG,
+      kind,
+      title: listing.title || '',
+      from: dayString(booking.checkIn),
+      until: dayString(booking.checkOut),
+      nights: span,
+      guests: booking.guests,
+      total: booking.total,
+      guestName: guest?.name || '',
+      guestPhone: booking.phone || guest?.phone || '',
+      guestEmail: guest?.email || '',
+      message: booking.message || ''
+    });
+  } catch (err) {
+    console.error('Owner notification failed:', err.message);
+  }
+}
+
+/**
+ * Confirms, declines, cancels or re-opens a booking, and tells the guest.
+ * `by` is 'team' when the admin page did it and 'owner' when the owner did:
+ * the other side is then told, so nobody answers the same request twice.
+ * Returns { conflict: true } when another confirmed stay already holds those nights.
+ */
+async function changeBookingStatus(db, booking, { status, note, noteField, by }) {
+  if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
+    const others = db
+      ? await db.booking.findMany({ where: { listingId: booking.listingId, status: 'CONFIRMED', id: { not: booking.id } } })
+      : store.getBookings(booking.listingId, ['CONFIRMED']).filter((b) => b.id !== booking.id);
+    if (others.some((b) => overlaps(b, booking))) return { conflict: true };
+  }
+
+  const changes = { status, ...(note !== undefined && noteField && { [noteField]: String(note).slice(0, 1000) }) };
+  const updated = db ? await db.booking.update({ where: { id: booking.id }, data: changes }) : store.updateBooking(booking.id, changes);
+
+  const listing = db ? booking.listing : store.getListingById(booking.listingId);
+  const guest = db ? booking.guest : store.findUserById(booking.guestId);
+  const answered = status !== booking.status;
+
+  if (answered && (status === 'CONFIRMED' || status === 'DECLINED')) {
+    await sendBookingEmail(status, {
+      to: guest?.email,
+      lang: booking.lang === 'ar' ? 'ar' : 'fr',
+      title: listing?.title || '',
+      from: dayString(booking.checkIn),
+      until: dayString(booking.checkOut),
+      guests: booking.guests,
+      total: booking.total
+    }).catch(() => {});
+  }
+
+  if (answered && by === 'team') {
+    await notifyListingOwner(db, listing, { ...booking, status }, { kind: status, guest });
+  }
+  if (answered && by === 'owner') {
+    await notifyTeam({
+      subject: `Le propriétaire a répondu : ${listing?.title || ''}`,
+      rows: [
+        ['Réponse', status],
+        ['Bien', listing?.title],
+        ['Arrivée', dayString(booking.checkIn)],
+        ['Départ', dayString(booking.checkOut)],
+        ['Client', guest?.name],
+        ['Téléphone', booking.phone || guest?.phone],
+        ['Note du propriétaire', changes.ownerNote]
+      ]
+    });
+  }
+  return { updated, listing, guest };
+}
+
+// The owner of a place sees the booking requests for their own places
+app.get('/api/me/received-bookings', requireAuth, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    if (!db) return res.json({ data: store.getReceivedBookings(req.user.id) });
+    const bookings = await db.booking.findMany({
+      where: { listing: { sellerId: req.user.id } },
+      include: {
+        guest: { select: { id: true, name: true, email: true, phone: true } },
+        listing: { select: { id: true, title: true, city: true, price: true, images: { take: 1, orderBy: { sortOrder: 'asc' } } } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json({ data: bookings });
+  } catch (error) { return next(error); }
+});
+
+// The owner confirms or declines a booking on their own place, without waiting for the team
+app.patch('/api/bookings/:id/status', requireAuth, async (req, res, next) => {
+  try {
+    const { status, ownerNote } = req.body || {};
+    if (!BOOKING_STATUSES.has(status)) return res.status(400).json({ error: 'Unknown status.' });
+    const id = Number(req.params.id);
+    const db = await getPrisma();
+    const booking = db
+      ? await db.booking.findFirst({ where: { id, listing: { sellerId: req.user.id } }, include: { guest: true, listing: true } })
+      : store.findOwnedBooking(id, req.user.id);
+    if (!booking) return res.status(404).json({ error: 'Booking not found or unauthorized.' });
+
+    const result = await changeBookingStatus(db, booking, { status, note: ownerNote, noteField: 'ownerNote', by: 'owner' });
+    if (result.conflict) {
+      return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
+    }
+    return res.json({ data: result.updated });
   } catch (error) { return next(error); }
 });
 
@@ -1340,6 +1486,79 @@ app.patch('/api/admin/listings/:id/featured', requireAdmin, async (req, res, nex
   } catch (error) { return next(error); }
 });
 
+// Hands a listing over to its real owner, so bookings and offers reach them directly.
+// An owner without an account gets one, plus an invitation to set their own password.
+app.post('/api/admin/listings/:id/owner', requireAdmin, async (req, res, next) => {
+  try {
+    const { name, email, phone, lang } = req.body || {};
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ error: 'Adresse e-mail du propriétaire invalide.' });
+    }
+    if (normalizedEmail === ADMIN_EMAIL) {
+      return res.status(400).json({ error: 'Indiquez l’adresse du propriétaire, pas celle de l’équipe.' });
+    }
+
+    const id = Number(req.params.id);
+    const db = await getPrisma();
+    const listing = db ? await db.listing.findUnique({ where: { id } }) : store.getListingById(id);
+    if (!listing) return res.status(404).json({ error: 'Annonce introuvable.' });
+
+    let owner = db
+      ? await db.user.findUnique({ where: { email: normalizedEmail } })
+      : store.findUserByEmail(normalizedEmail);
+    let invited = false;
+
+    if (!owner) {
+      if (!String(name || '').trim()) {
+        return res.status(400).json({ code: 'NAME_REQUIRED', error: 'Le nom du propriétaire est nécessaire pour ouvrir son compte.' });
+      }
+      if (!emailEnabled()) {
+        return res.status(503).json({ code: 'EMAIL_OFF', error: 'L’invitation passe par e-mail : réglez RESEND_API_KEY ou GMAIL_USER.' });
+      }
+      // A password nobody knows: the owner chooses their own through the invitation link
+      const placeholder = crypto.randomBytes(24).toString('hex');
+      owner = db
+        ? await db.user.create({
+            data: {
+              name: String(name).trim(),
+              email: normalizedEmail,
+              phone: String(phone || '').trim() || null,
+              password: hashPassword(placeholder),
+              emailVerifiedAt: new Date()
+            }
+          })
+        : store.updateUser(
+            store.createUser({ name: String(name).trim(), email: normalizedEmail, phone, password: placeholder }).id,
+            { emailVerifiedAt: new Date().toISOString() }
+          );
+      invited = true;
+    }
+    if (owner.role === 'ADMIN') return res.status(400).json({ error: 'Ce compte est celui de l’équipe.' });
+
+    const updated = db
+      ? await db.listing.update({ where: { id }, data: { sellerId: owner.id } })
+      : store.setListingOwner(id, owner.id);
+    if (!updated) return res.status(404).json({ error: 'Annonce introuvable.' });
+
+    if (invited) {
+      try {
+        await mailAccountLink(db, 'invite', owner, lang === 'fr' ? 'fr' : OWNER_LANG);
+      } catch (err) {
+        console.error('Owner invitation failed:', err.message);
+        return res.status(502).json({
+          code: 'INVITE_EMAIL_FAILED',
+          error: 'Le propriétaire est enregistré, mais l’invitation n’est pas partie. Utilisez « mot de passe oublié » depuis son adresse.'
+        });
+      }
+    }
+
+    return res.json({
+      data: { listingId: id, owner: { id: owner.id, name: owner.name, email: owner.email, phone: owner.phone }, invited }
+    });
+  } catch (error) { return next(error); }
+});
+
 app.delete('/api/admin/listings/:id', requireAdmin, async (req, res, next) => {
   try {
     const db = await getPrisma();
@@ -1479,8 +1698,6 @@ app.get('/api/admin/bookings', requireAdmin, async (_req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-const BOOKING_STATUSES = new Set(['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED']);
-
 app.patch('/api/admin/bookings/:id/status', requireAdmin, async (req, res, next) => {
   try {
     const { status, adminNote } = req.body || {};
@@ -1492,32 +1709,11 @@ app.patch('/api/admin/bookings/:id/status', requireAdmin, async (req, res, next)
       : store.findBooking(id);
     if (!booking) return res.status(404).json({ error: 'Booking not found.' });
 
-    if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
-      const others = db
-        ? await db.booking.findMany({ where: { listingId: booking.listingId, status: 'CONFIRMED', id: { not: id } } })
-        : store.getBookings(booking.listingId, ['CONFIRMED']).filter(b => b.id !== id);
-      if (others.some((b) => overlaps(b, booking))) {
-        return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
-      }
+    const result = await changeBookingStatus(db, booking, { status, note: adminNote, noteField: 'adminNote', by: 'team' });
+    if (result.conflict) {
+      return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
     }
-
-    const changes = { status, ...(adminNote !== undefined && { adminNote: String(adminNote).slice(0, 1000) }) };
-    const updated = db ? await db.booking.update({ where: { id }, data: changes }) : store.updateBooking(id, changes);
-
-    if (status !== booking.status && (status === 'CONFIRMED' || status === 'DECLINED')) {
-      const guest = db ? booking.guest : store.findUserById(booking.guestId);
-      const listing = db ? booking.listing : store.getListingById(booking.listingId);
-      await sendBookingEmail(status, {
-        to: guest?.email,
-        lang: booking.lang === 'ar' ? 'ar' : 'fr',
-        title: listing?.title || '',
-        from: dayString(booking.checkIn),
-        until: dayString(booking.checkOut),
-        guests: booking.guests,
-        total: booking.total
-      }).catch(() => {});
-    }
-    return res.json({ data: updated });
+    return res.json({ data: result.updated });
   } catch (error) { return next(error); }
 });
 
