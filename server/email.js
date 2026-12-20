@@ -107,13 +107,13 @@ const ACCOUNT_EMAILS = {
     path: 'reset',
     fr: {
       subject: 'Votre espace propriétaire Atlassi',
-      body: 'L’équipe Atlassi a ouvert votre espace propriétaire. Choisissez un mot de passe pour voir les demandes de réservation de votre établissement et les confirmer vous-même.',
+      body: 'L’équipe Atlassi a ouvert votre espace propriétaire. Choisissez un mot de passe : vous y verrez les demandes de réservation de votre établissement, vos revenus, votre calendrier et les avis des clients.',
       button: 'Choisir mon mot de passe',
       note: 'Ce lien est valable 7 jours. Une question ? Écrivez-nous sur WhatsApp au 07 60 15 94 54.',
     },
     ar: {
       subject: 'فضاء المالك ديالك ف أطلسي',
-      body: 'فريق أطلسي حلّ ليك فضاء المالك. اختار كلمة مرور باش تشوف طلبات الحجز ديال الإقامة ديالك وتأكدها بنفسك.',
+      body: 'فريق أطلسي حلّ ليك فضاء المالك. اختار كلمة مرور: غادي تلقى فيه طلبات الحجز ديال المؤسسة ديالك، المداخيل، اليومية والآراء ديال الكليان.',
       button: 'اختيار كلمة المرور',
       note: 'هاد الرابط صالح لمدة 7 أيام. عندك سؤال؟ راسلنا فواتساب: 07 60 15 94 54.',
     },
@@ -125,7 +125,8 @@ export async function sendAccountEmail(kind, { to, token, lang }) {
   const rtl = lang === 'ar';
   const copy = ACCOUNT_EMAILS[kind][rtl ? 'ar' : 'fr'];
   // The token sits after #, so it never reaches server logs
-  const href = `${siteUrl()}/#${ACCOUNT_EMAILS[kind].path}=${token}`;
+  // An owner's invitation then opens their owner space
+  const href = `${siteUrl()}/#${ACCOUNT_EMAILS[kind].path}=${token}${kind === 'invite' ? '&next=owner' : ''}`;
   await send({
     to,
     subject: copy.subject,
@@ -203,7 +204,7 @@ const OWNER_BOOKING = {
       PENDING: (b) => `La demande de ${b.guestName} pour «\u00a0${b.title}\u00a0» est de nouveau en attente.`,
     },
     labels: ['Arrivée', 'Départ', 'Nuits', 'Personnes', 'Total', 'Téléphone', 'E-mail', 'Message'],
-    button: 'Ouvrir mes réservations',
+    button: 'Ouvrir mon espace propriétaire',
     notes: {
       NEW: 'Ouvrez vos réservations sur Atlassi pour confirmer ou refuser. Le client reçoit la réponse par e-mail et les dates confirmées se ferment sur le site.',
       OTHER: 'Rien à faire de votre côté : le client a déjà été prévenu par e-mail.',
@@ -225,7 +226,7 @@ const OWNER_BOOKING = {
       PENDING: (b) => `الطلب ديال ${b.guestName} ف«\u00a0${b.title}\u00a0» رجع للانتظار.`,
     },
     labels: ['الوصول', 'المغادرة', 'الليالي', 'الأشخاص', 'المجموع', 'الهاتف', 'الإيمايل', 'رسالة'],
-    button: 'شوف الحجوزات ديالي',
+    button: 'دخل لفضاء المالك',
     notes: {
       NEW: 'دخل للحجوزات ديالك ف أطلسي باش تأكد ولا ترفض. الكليان كيتوصل بالجواب فالإيمايل، والتواريخ المؤكدة كتتسد فالسيت.',
       OTHER: 'ماكاين ما دير من جهتك: الكليان ديجا تبلّغ فالإيمايل.',
@@ -261,10 +262,10 @@ export async function sendOwnerBookingEmail({ to, lang, kind = 'NEW', ...details
           .map(([label, value]) => `<p style="margin:0 0 10px"><strong style="color:#10211f">${escapeHtml(label)}</strong><br>${String(value).replace(/\n/g, '<br>')}</p>`)
           .join(''),
         button: copy.button,
-        href: siteUrl(),
+        href: `${siteUrl()}/espace-proprietaire#bookings`,
         note: kind === 'NEW' ? copy.notes.NEW : copy.notes.OTHER,
       }),
-      text: `${intro(details)}\n\n${rows.map(([label, value]) => `${label} : ${value}`).join('\n')}\n\n${siteUrl()}`,
+      text: `${intro(details)}\n\n${rows.map(([label, value]) => `${label} : ${value}`).join('\n')}\n\n${siteUrl()}/espace-proprietaire#bookings`,
     });
   } catch (err) {
     console.error('Owner booking email failed:', err.message);

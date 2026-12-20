@@ -161,15 +161,17 @@ export function Navbar({
                       >
                         <CalendarCheck className="w-3.5 h-3.5 text-stone-500" /> {t('myStays.menu')}
                       </button>
-                      <button
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          onOpenOwnerSpace();
-                        }}
-                        className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
-                      >
-                        <LayoutDashboard className="w-3.5 h-3.5 text-stone-500" /> {t('owner.menu')}
-                      </button>
+                      {currentUser.ownsStays && (
+                        <button
+                          onClick={() => {
+                            setUserDropdownOpen(false);
+                            onOpenOwnerSpace();
+                          }}
+                          className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-[#0d3d45] font-semibold cursor-pointer"
+                        >
+                          <LayoutDashboard className="w-3.5 h-3.5 text-[#c2412a]" /> {t('owner.menu')}
+                        </button>
+                      )}
                       <button
                         onClick={() => {
                           setUserDropdownOpen(false);
@@ -285,15 +287,17 @@ export function Navbar({
                 >
                   <CalendarCheck className="w-4 h-4 text-stone-500" /> {t('myStays.menu')}
                 </button>
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenOwnerSpace();
-                  }}
-                  className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer flex items-center gap-2"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-stone-500" /> {t('owner.menu')}
-                </button>
+                {currentUser.ownsStays && (
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenOwnerSpace();
+                    }}
+                    className="text-start py-1 text-[#0d3d45] font-semibold hover:text-[#c2412a] cursor-pointer flex items-center gap-2"
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-[#c2412a]" /> {t('owner.menu')}
+                  </button>
+                )}
               </>
             )}
             <button

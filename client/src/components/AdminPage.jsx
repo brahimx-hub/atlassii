@@ -24,7 +24,9 @@ import {
   UserCheck,
   AlertCircle,
   FilePlus2,
-  CalendarCheck
+  CalendarCheck,
+  KeyRound,
+  Loader2
 } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
@@ -889,7 +891,7 @@ function ReviewsAdmin({ token }) {
                 </div>
                 {r.comment && <p className="mt-1.5 text-sm text-[#30403a] whitespace-pre-line" dir="auto">{r.comment}</p>}
                 {r.hasIssue && <p className="mt-1.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2" dir="auto"><strong>Problème signalé (privé) :</strong> {r.issueText}</p>}
-                {r.ownerReply && <p className="mt-1.5 text-xs text-[#30403a] border-l-2 border-[#19221f] pl-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
+                {r.ownerReply && <p className="mt-1.5 text-xs text-[#30403a] border-s-2 border-[#19221f] ps-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
               </div>
               {r.hidden
                 ? <Btn small icon={Check} onClick={() => setHidden(r.id, false)}>Remettre sur le site</Btn>
@@ -905,6 +907,81 @@ function ReviewsAdmin({ token }) {
 /* ═══════════════════════════════════════════════════════════
    TAB: MESSAGES / CONTACTS
 ══════════════════════════════════════════════════════════════ */
+/** Every hotel or residence owner, with this month's numbers per place. Owners are added from « Annonces » (Propriétaire). */
+function OwnersTab({ token }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    fetch(`${API}/admin/owners`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((res) => setData(res.data || []))
+      .catch(() => setError('Impossible de charger les propriétaires.'));
+  }, [token]);
+  const mad = (n) => `${new Intl.NumberFormat('fr-FR').format(n || 0)} MAD`;
+  const owners = (data || []).filter((o) => !o.team);
+  const teamPlaces = (data || []).filter((o) => o.team).flatMap((o) => o.places);
+
+  return (
+    <div dir="ltr">
+      <SectionTitle count={owners.length}>Propriétaires d’hôtels et de résidences</SectionTitle>
+      <p className="text-sm text-[#55605b] mb-5 max-w-2xl">Chaque propriétaire a son propre espace sur <strong>/espace-proprietaire</strong> : réservations, revenus, calendrier et avis de ses établissements seulement. Pour en ajouter un, ouvrez « Annonces », choisissez l’hôtel puis « Propriétaire » : il reçoit un e-mail pour choisir son mot de passe. Chiffres du mois en cours, séjours confirmés comptés à la date d’arrivée.</p>
+      {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
+      {!data && !error && <Loader2 className="w-6 h-6 animate-spin text-[#bd6b46]" />}
+      {data && owners.length === 0 && <p className="text-sm text-[#7d8882] mb-6">Aucun propriétaire pour le moment.</p>}
+      <div className="space-y-4">
+        {owners.map((o) => (
+          <div key={o.id} className="bg-white border border-[#e7e2d8] rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+              <div>
+                <strong className="text-[#19221f]">{o.name}</strong>
+                <p className="text-xs text-[#7d8882]">{o.email}{o.phone ? ` · ${o.phone}` : ''}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-[#f6f3ed] text-[#19221f]"><strong>{mad(o.revenueThisMonth)}</strong> ce mois</span>
+                {o.pending > 0 && <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900">{o.pending} en attente</span>}
+                {o.openProblems > 0 && <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-900">{o.openProblems} problème{o.openProblems > 1 ? 's' : ''} sans réponse</span>}
+              </div>
+            </div>
+            <PlacesTable places={o.places} mad={mad} />
+          </div>
+        ))}
+      </div>
+      {teamPlaces.length > 0 && (
+        <div className="mt-8">
+          <SectionTitle count={teamPlaces.length}>Établissements sans propriétaire</SectionTitle>
+          <p className="text-sm text-[#55605b] mb-3">Gérés par l’équipe Atlassi. Ajoutez un propriétaire depuis « Annonces » pour lui ouvrir son espace.</p>
+          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-4"><PlacesTable places={teamPlaces} mad={mad} /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlacesTable({ places, mad }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs min-w-[520px]">
+        <thead>
+          <tr className="text-[#7d8882] text-start">
+            <th className="font-medium pb-2 text-start">Établissement</th><th className="font-medium pb-2 text-start">Logements</th><th className="font-medium pb-2 text-end">Ce mois</th><th className="font-medium pb-2 text-end">En attente</th><th className="font-medium pb-2 text-end">Avis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {places.map((p) => (
+            <tr key={p.id} className="border-t border-[#efeae1]">
+              <td className="py-2 pe-2 text-[#19221f] font-semibold">{p.title}{p.status !== 'PUBLISHED' && <span className="ms-1.5 font-normal text-[#7d8882]">(hors ligne)</span>}</td>
+              <td className="py-2">{p.rooms || 1}</td>
+              <td className="py-2 text-end">{mad(p.revenueThisMonth)}</td>
+              <td className="py-2 text-end">{p.pending}</td>
+              <td className="py-2 text-end">{p.reviewCount ? `${p.reviewAvg ?? '—'} ★ (${p.reviewCount})` : '—'}{p.openProblems > 0 && <span className="ms-1 text-rose-800">· {p.openProblems} !</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ContactsTab({ token }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1234,6 +1311,7 @@ const TABS = [
   { id: 'listings', label: 'Annonces', icon: Building2 },
   { id: 'requests', label: 'Demandes', icon: ClipboardList },
   { id: 'bookings', label: 'Réservations', icon: CalendarCheck },
+  { id: 'owners', label: 'Propriétaires', icon: KeyRound },
   { id: 'offers', label: 'Offres', icon: MessageSquareQuote },
   { id: 'contacts', label: 'Messages', icon: Mail },
   { id: 'users', label: 'Utilisateurs', icon: Users },
@@ -1398,6 +1476,7 @@ function Dashboard({ token, admin, onLogout }) {
             {tab === 'listings' && <ListingsTab token={token} />}
             {tab === 'requests' && <RequestsTab token={token} />}
             {tab === 'bookings' && <BookingsTab token={token} />}
+            {tab === 'owners' && <OwnersTab token={token} />}
             {tab === 'offers' && <OffersTab token={token} />}
             {tab === 'contacts' && <ContactsTab token={token} />}
             {tab === 'users' && <UsersTab token={token} />}

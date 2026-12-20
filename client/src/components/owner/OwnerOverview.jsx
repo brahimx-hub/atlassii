@@ -88,8 +88,8 @@ function PeopleList({ title, icon: Icon, items }) {
   );
 }
 
-export function OwnerOverview({ scope, onOpenTab }) {
-  const { t } = useLanguage();
+export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
+  const { t, localizeListing } = useLanguage();
   const { money, day, number } = useFormat();
   const [data, setData] = useState(null);
   const [revenue, setRevenue] = useState(null);
@@ -178,6 +178,31 @@ export function OwnerOverview({ scope, onOpenTab }) {
         />
       </div>
       <p className="-mt-2 text-[11px] text-stone-500">{t('owner.revenueNote')}</p>
+
+      {data.places.length > 1 && (
+        <section className={`${CARD} p-4 sm:p-5`}>
+          <SectionTitle aside={<span className="text-xs text-stone-500">{t('owner.placesHint')}</span>}>{t('owner.placesTitle', data.places.length)}</SectionTitle>
+          <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {data.places.map((x) => (
+              <li key={x.listingId}>
+                <button type="button" onClick={() => onPickPlace(x.listingId)} className="w-full h-full text-start p-3.5 rounded-xl border border-[#d9e3e2] hover:border-[#0d3d45] hover:bg-[#f4f7f6] cursor-pointer flex flex-col gap-2">
+                  <span className="flex items-start justify-between gap-2">
+                    <strong className="text-sm text-[#0d3d45] leading-snug">{localizeListing({ title: x.title, i18n: x.i18n }).title}</strong>
+                    {x.openProblems > 0 && <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-900"><AlertTriangle className="w-3 h-3" aria-hidden="true" />{x.openProblems}</span>}
+                  </span>
+                  <span className="text-xl font-bold text-[#0d3d45]">{money(x.revenueThisMonth)}</span>
+                  <span className="grid grid-cols-3 gap-2 text-[11px] text-stone-600">
+                    <span><strong className="block text-sm text-stone-900">{number(x.occupancyPct)} %</strong>{t('owner.occupancy')}</span>
+                    <span><strong className="block text-sm text-stone-900">{number(x.pending)}</strong>{t('owner.pendingShort')}</span>
+                    <span><strong className="block text-sm text-stone-900">{number(x.inHouse)}</strong>{t('owner.inHouse')}</span>
+                  </span>
+                  <span className="text-[11px] text-stone-500">{t('stay.roomsCount', x.rooms)}{x.arrivalsToday ? ` · ${t('owner.arrivals')} ${number(x.arrivalsToday)}` : ''}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={`${CARD} p-4 sm:p-5`}>
         <SectionTitle aside={<span className="text-xs text-stone-500">{day(data.today.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}>{t('owner.today')}</SectionTitle>

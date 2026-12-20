@@ -37,6 +37,7 @@ export function App() {
   const [currentUser, setCurrentUser] = useState(null);
   // A password link from an email opens the sign-in window on the right step
   const [resetToken, setResetToken] = useState(() => emailLinkToken('reset'));
+  const [goToOwnerSpace] = useState(() => emailLinkToken('next') === 'owner');
   const [showAuthModal, setShowAuthModal] = useState(() => Boolean(resetToken));
 
   // State: Data
@@ -576,7 +577,10 @@ export function App() {
           <AuthModal
             resetToken={resetToken}
             onClose={() => { setShowAuthModal(false); setResetToken(null); }}
-            onAuthSuccess={(user) => setCurrentUser(user)}
+            onAuthSuccess={(user) => {
+              setCurrentUser(user);
+              if (goToOwnerSpace && user?.ownsStays) window.location.assign('/espace-proprietaire');
+            }}
             onShowToast={showToast}
           />
         )}

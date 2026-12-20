@@ -34,6 +34,9 @@ export const translations = {
     owner: {
       menu: 'فضاء المالك',
       title: 'فضاء المالك',
+      placesTitle: (n) => `المؤسسات ديالي (${n})`,
+      placesHint: 'كليكي على وحدة باش تشوف غير الأرقام ديالها',
+      pendingShort: 'فالانتظار',
       back: 'رجوع للموقع',
       tabs: { overview: 'نظرة عامة', bookings: 'الحجوزات', calendar: 'اليومية', rooms: 'الشقق ديالي', reviews: 'الآراء' },
       allPlaces: 'كل الإقامات',
@@ -702,6 +705,9 @@ export const translations = {
     owner: {
       menu: 'Espace propriétaire',
       title: 'Espace propriétaire',
+      placesTitle: (n) => `Mes établissements (${n})`,
+      placesHint: 'Touchez-en un pour ne voir que ses chiffres',
+      pendingShort: 'En attente',
       back: 'Retour au site',
       tabs: { overview: 'Aperçu', bookings: 'Réservations', calendar: 'Calendrier', rooms: 'Mes chambres', reviews: 'Avis' },
       allPlaces: 'Tous mes établissements',

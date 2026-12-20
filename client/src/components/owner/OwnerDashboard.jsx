@@ -104,7 +104,7 @@ export function OwnerDashboard() {
   else if (!places.length) body = <p className="max-w-md mx-auto mt-16 p-8 rounded-3xl bg-white border border-[#d9e3e2] text-center text-sm text-stone-700">{t('owner.noPlaces')}</p>;
   else {
     const content = {
-      overview: <OwnerOverview scope={scope} onOpenTab={openTab} />,
+      overview: <OwnerOverview scope={scope} onOpenTab={openTab} onPickPlace={(id) => { setFilter(`l${id}`); window.scrollTo({ top: 0 }); }} />,
       bookings: <OwnerBookings scope={scopeWithListing} onShowToast={showToast} />,
       calendar: <OwnerCalendar places={places} scope={scopeWithListing} />,
       rooms: <OwnerRooms places={places} scope={scopeWithListing} />,

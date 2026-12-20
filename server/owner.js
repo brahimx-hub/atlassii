@@ -99,7 +99,7 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
     const confirmed = { ...base, status: 'CONFIRMED' };
     const range = (a, b) => ({ gte: utc(a), lt: utc(b) });
     const sum = (where) => db.booking.aggregate({ where, _sum: { total: true } }).then((r) => r._sum.total || 0);
-    const [statusRows, pending, thisMonth, lastMonth, period, total, guestAgg, periodRows, nearRows, reviewsThisMonth, reviewAgg, problems] = await Promise.all([
+    const [statusRows, pending, thisMonth, lastMonth, period, total, guestAgg, periodRows, nearRows, reviewsThisMonth, reviewAgg, problems, revenueByListing, pendingByListing] = await Promise.all([
       db.booking.groupBy({ by: ['status'], where: { ...base, checkIn: range(p.from, p.to) }, _count: { _all: true } }),
       db.booking.count({ where: { ...base, status: 'PENDING', checkOut: { gt: utc(p.today) } } }),
       sum({ ...confirmed, checkIn: range(p.monthStart, p.nextMonthStart) }),
@@ -111,9 +111,11 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
       db.booking.findMany({ where: { ...confirmed, checkIn: { lte: utc(p.today) }, checkOut: { gte: utc(addDays(p.today, -INSPECT_DAYS)) } }, select: { ...ROW, guest: { select: { name: true } } } }),
       db.review.count({ where: { ...base, createdAt: range(p.monthStart, p.nextMonthStart) } }),
       db.review.aggregate({ where: { ...base, hiddenAt: null }, _count: { _all: true }, _avg: { rating: true } }),
-      db.review.findMany({ where: { ...base, hasIssue: true, ownerReply: null }, select: { id: true, bookingId: true, listingId: true, unitId: true, rating: true, issueText: true, createdAt: true }, orderBy: { createdAt: 'desc' } })
+      db.review.findMany({ where: { ...base, hasIssue: true, ownerReply: null }, select: { id: true, bookingId: true, listingId: true, unitId: true, rating: true, issueText: true, createdAt: true }, orderBy: { createdAt: 'desc' } }),
+      db.booking.groupBy({ by: ['listingId'], where: { ...confirmed, checkIn: range(p.monthStart, p.nextMonthStart) }, _sum: { total: true } }),
+      db.booking.groupBy({ by: ['listingId'], where: { ...base, status: 'PENDING', checkOut: { gt: utc(p.today) } }, _count: { _all: true } })
     ]);
-    return { statusRows, pending, revenue: { thisMonth, lastMonth, period, total }, guestAgg, periodRows, nearRows, reviewsThisMonth, reviewAgg, problems };
+    return { statusRows, pending, revenue: { thisMonth, lastMonth, period, total }, guestAgg, periodRows, nearRows, reviewsThisMonth, reviewAgg, problems, revenueByListing, pendingByListing };
   }
 
   /** The same numbers from the file store */
@@ -147,7 +149,9 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
         .map((b) => ({ ...b, guest: { name: store.findUserById(b.guestId)?.name } })),
       reviewsThisMonth: reviews.filter((r) => new Date(r.createdAt) >= since && new Date(r.createdAt) < until).length,
       reviewAgg: { _count: { _all: shown.length }, _avg: { rating: shown.length ? shown.reduce((s, r) => s + r.rating, 0) / shown.length : null } },
-      problems: reviews.filter((r) => r.hasIssue && !r.ownerReply).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      problems: reviews.filter((r) => r.hasIssue && !r.ownerReply).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+      revenueByListing: scope.listingIds.map((listingId) => ({ listingId, _sum: { total: sum(confirmed.filter((b) => b.listingId === listingId && startsIn(p.monthStart, p.nextMonthStart)(b))) } })),
+      pendingByListing: scope.listingIds.map((listingId) => ({ listingId, _count: { _all: all.filter((b) => b.listingId === listingId && b.status === 'PENDING' && co(b) > p.today).length } }))
     };
   }
 
@@ -186,8 +190,28 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
     const item = (b) => ({ bookingId: b.id, guestName: b.guest?.name || '', guests: b.guests, room: roomName(scope, b), checkIn: day(b.checkIn), checkOut: day(b.checkOut) });
     const near = raw.nearRows;
     const { thisMonth, lastMonth } = raw.revenue;
+    const isToday = (b) => day(b.checkIn) <= p.today && day(b.checkOut) > p.today;
+
+    // One line per hotel or residence, so an owner of several can compare them
+    const places = scope.listings.map((l) => {
+      const own = rooms.filter((r) => r.listingId === l.id);
+      const booked = own.reduce((s, r) => s + r.bookedNights, 0);
+      return {
+        listingId: l.id,
+        title: l.title,
+        i18n: l.i18n || null,
+        rooms: own.length,
+        revenueThisMonth: raw.revenueByListing.find((x) => x.listingId === l.id)?._sum.total || 0,
+        pending: raw.pendingByListing.find((x) => x.listingId === l.id)?._count._all || 0,
+        occupancyPct: own.length && days ? round((booked / (own.length * days)) * 100) : 0,
+        arrivalsToday: near.filter((b) => b.listingId === l.id && day(b.checkIn) === p.today).length,
+        inHouse: near.filter((b) => b.listingId === l.id && isToday(b)).length,
+        openProblems: raw.problems.filter((r) => r.listingId === l.id).length
+      };
+    });
 
     return {
+      places,
       period: { from: p.from, to: p.to, days },
       revenue: {
         ...raw.revenue,
@@ -240,7 +264,7 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
       if (!p) return res.status(400).json({ code: 'BAD_RANGE', error: 'Invalid dates.' });
       const empty = !scope.listingIds.length;
       const raw = empty
-        ? { statusRows: [], pending: 0, revenue: { thisMonth: 0, lastMonth: 0, period: 0, total: 0 }, guestAgg: { _count: { _all: 0 }, _sum: { guests: 0 } }, periodRows: [], nearRows: [], reviewsThisMonth: 0, reviewAgg: { _count: { _all: 0 }, _avg: { rating: null } }, problems: [] }
+        ? { statusRows: [], pending: 0, revenue: { thisMonth: 0, lastMonth: 0, period: 0, total: 0 }, guestAgg: { _count: { _all: 0 }, _sum: { guests: 0 } }, periodRows: [], nearRows: [], reviewsThisMonth: 0, reviewAgg: { _count: { _all: 0 }, _avg: { rating: null } }, problems: [], revenueByListing: [], pendingByListing: [] }
         : db ? await prismaRaw(db, scope, p) : storeRaw(scope, p);
       return res.json({ data: overview(scope, p, raw) });
     } catch (error) { return next(error); }
@@ -494,6 +518,66 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
         }).catch(() => {});
       }
       return res.status(201).json({ data: { id: review.id, rating, comment: data.comment, hasIssue } });
+    } catch (error) { return next(error); }
+  });
+
+  /* ─── Team: every owner, their hotels and this month's numbers ──────────── */
+  app.get('/api/admin/owners', requireAdmin, async (_req, res, next) => {
+    try {
+      const db = await getPrisma();
+      const p = periodOf({});
+      const listings = db
+        ? await db.listing.findMany({
+            where: { purpose: 'STAY' },
+            select: { id: true, title: true, status: true, seller: { select: { id: true, name: true, email: true, phone: true, role: true } }, _count: { select: { units: true } } },
+            orderBy: { createdAt: 'asc' }
+          })
+        : store.data.listings.filter((l) => l.purpose === 'STAY').map((l) => {
+            const u = store.findUserById(l.sellerId);
+            return { id: l.id, title: l.title, status: l.status, seller: u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role }, _count: { units: store.data.units.filter((x) => x.listingId === l.id).length } };
+          });
+      const ids = listings.map((l) => l.id);
+      const month = { gte: utc(p.monthStart), lt: utc(p.nextMonthStart) };
+      const [revenue, pending, reviews, problems] = db
+        ? await Promise.all([
+            db.booking.groupBy({ by: ['listingId'], where: { listingId: { in: ids }, status: 'CONFIRMED', checkIn: month }, _sum: { total: true } }),
+            db.booking.groupBy({ by: ['listingId'], where: { listingId: { in: ids }, status: 'PENDING', checkOut: { gt: utc(p.today) } }, _count: { _all: true } }),
+            db.review.groupBy({ by: ['listingId'], where: { listingId: { in: ids }, hiddenAt: null }, _count: { _all: true }, _avg: { rating: true } }),
+            db.review.groupBy({ by: ['listingId'], where: { listingId: { in: ids }, hasIssue: true, ownerReply: null }, _count: { _all: true } })
+          ])
+        : (() => {
+            const per = (fn) => ids.map((listingId) => ({ listingId, ...fn(listingId) }));
+            const bookings = store.data.bookings;
+            const shown = (id) => store.data.reviews.filter((r) => r.listingId === id && !r.hiddenAt);
+            return [
+              per((id) => ({ _sum: { total: bookings.filter((b) => b.listingId === id && b.status === 'CONFIRMED' && day(b.checkIn) >= p.monthStart && day(b.checkIn) < p.nextMonthStart).reduce((s, b) => s + (Number(b.total) || 0), 0) } })),
+              per((id) => ({ _count: { _all: bookings.filter((b) => b.listingId === id && b.status === 'PENDING' && day(b.checkOut) > p.today).length } })),
+              per((id) => ({ _count: { _all: shown(id).length }, _avg: { rating: shown(id).length ? shown(id).reduce((s, r) => s + r.rating, 0) / shown(id).length : null } })),
+              per((id) => ({ _count: { _all: store.data.reviews.filter((r) => r.listingId === id && r.hasIssue && !r.ownerReply).length } }))
+            ];
+          })();
+      const pick = (rows, id) => rows.find((r) => r.listingId === id);
+      const owners = new Map();
+      for (const l of listings) {
+        const seller = l.seller || { id: 0, name: '—', email: '', role: 'ADMIN' };
+        if (!owners.has(seller.id)) owners.set(seller.id, { ...seller, team: seller.role === 'ADMIN', places: [] });
+        const rv = pick(reviews, l.id);
+        owners.get(seller.id).places.push({
+          id: l.id, title: l.title, status: l.status, rooms: l._count.units,
+          revenueThisMonth: pick(revenue, l.id)?._sum.total || 0,
+          pending: pick(pending, l.id)?._count._all || 0,
+          reviewCount: rv?._count._all || 0,
+          reviewAvg: rv?._count._all ? round(rv._avg.rating, 2) : null,
+          openProblems: pick(problems, l.id)?._count._all || 0
+        });
+      }
+      const data = [...owners.values()].map((o) => ({
+        ...o,
+        revenueThisMonth: o.places.reduce((s, x) => s + x.revenueThisMonth, 0),
+        pending: o.places.reduce((s, x) => s + x.pending, 0),
+        openProblems: o.places.reduce((s, x) => s + x.openProblems, 0)
+      })).sort((a, b) => Number(a.team) - Number(b.team) || b.revenueThisMonth - a.revenueThisMonth);
+      return res.json({ data, meta: { month: p.monthStart.slice(0, 7) } });
     } catch (error) { return next(error); }
   });
 

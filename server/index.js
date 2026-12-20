@@ -140,6 +140,15 @@ const normalizePropertyType = (raw) => {
 };
 
 // Helpers
+/** The signed-in person, plus whether they own a stay (the menu then shows their owner space) */
+async function userOut(user) {
+  const db = await getPrisma();
+  const stays = db
+    ? await db.listing.count({ where: { sellerId: user.id, purpose: 'STAY' } })
+    : store.data.listings.filter((l) => l.sellerId === user.id && l.purpose === 'STAY').length;
+  return { ...publicUser(user), ownsStays: stays > 0 };
+}
+
 const publicUser = (user) => ({
   id: user.id,
   name: user.name,
@@ -314,7 +323,7 @@ app.post('/api/auth/register', async (req, res, next) => {
 
     // Without an email service, accounts open straight away (local development)
     const token = await createSession(user);
-    return res.status(201).json({ data: { user: publicUser(user), token } });
+    return res.status(201).json({ data: { user: await userOut(user), token } });
   } catch (error) {
     return next(error);
   }
@@ -354,7 +363,7 @@ app.post('/api/auth/login', async (req, res, next) => {
     }
 
     const token = await createSession(user);
-    return res.json({ data: { user: publicUser(user), token } });
+    return res.json({ data: { user: await userOut(user), token } });
   } catch (error) {
     return next(error);
   }
@@ -368,7 +377,7 @@ app.post('/api/auth/verify-email', async (req, res, next) => {
 
     const verified = await updateUser(db, user.id, { emailVerifiedAt: new Date(), emailVerifyToken: null, emailVerifyExpiry: null });
     const token = await createSession(verified);
-    return res.json({ data: { user: publicUser(verified), token } });
+    return res.json({ data: { user: await userOut(verified), token } });
   } catch (error) {
     return next(error);
   }
@@ -420,7 +429,7 @@ app.post('/api/auth/reset-password', async (req, res, next) => {
     else store.deleteUserSessions(user.id);
 
     const token = await createSession(updated);
-    return res.json({ data: { user: publicUser(updated), token } });
+    return res.json({ data: { user: await userOut(updated), token } });
   } catch (error) {
     return next(error);
   }
@@ -434,7 +443,7 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
 
   return res.json({
     data: {
-      user: publicUser(req.user),
+      user: await userOut(req.user),
       favoritesCount: favorites.length
     }
   });
@@ -484,7 +493,7 @@ app.post('/api/auth/verify-phone', requireAuth, async (req, res, next) => {
     }
     return res.json({
       data: {
-        user: publicUser(updatedUser),
+        user: await userOut(updatedUser),
         verification: { status: 'verified' }
       }
     });
@@ -1385,11 +1394,14 @@ async function notifyListingOwner(db, listing, booking, { kind, nights, guest })
     const owner = await listingOwner(db, listing);
     if (!owner) return;
     const span = nights ?? Math.round((new Date(booking.checkOut) - new Date(booking.checkIn)) / DAY);
+    const room = booking.unitId
+      ? (db ? await db.unit.findUnique({ where: { id: booking.unitId }, select: { name: true } }) : store.data.units.find((u) => u.id === booking.unitId))?.name
+      : null;
     await sendOwnerBookingEmail({
       to: owner.email,
       lang: OWNER_LANG,
       kind,
-      title: listing.title || '',
+      title: `${listing.title || ''}${room ? ` · ${room}` : ''}`,
       from: dayString(booking.checkIn),
       until: dayString(booking.checkOut),
       nights: span,
