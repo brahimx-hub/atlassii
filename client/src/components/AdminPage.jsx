@@ -840,6 +840,64 @@ function BookingsTab({ token }) {
           </div>
         )}
       </div>
+      <ReviewsAdmin token={token} />
+    </div>
+  );
+}
+
+/** Guest reviews, newest first. The team takes a review off the site if it breaks the rules, and can put it back. */
+function ReviewsAdmin({ token }) {
+  const [data, setData] = useState([]);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/admin/reviews`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) throw new Error();
+      setData((await r.json()).data || []);
+      setError('');
+    } catch {
+      setError('Impossible de charger les avis.');
+    }
+  }, [token]);
+  useEffect(() => { load(); }, [load]);
+
+  const setHidden = async (id, hidden) => {
+    const r = await fetch(`${API}/admin/reviews/${id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hidden })
+    });
+    if (r.ok) load(); else setError('Échec. Réessayez.');
+  };
+
+  return (
+    <div className="mt-10">
+      <SectionTitle count={data.length}>Avis des voyageurs</SectionTitle>
+      {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
+      {data.length === 0 ? (
+        <p className="text-sm text-[#7d8882]">Aucun avis pour le moment. Un client peut noter un séjour confirmé une fois la date de départ passée. La note moyenne s’affiche sur le site à partir de 3 avis.</p>
+      ) : (
+        <div className="space-y-3">
+          {data.map(r => (
+            <div key={r.id} className={`border border-[#e7e2d8] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-start ${r.hidden ? 'bg-[#f0ede6]' : 'bg-white'}`}>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-bold text-[#bd6b46]" aria-label={`${r.rating} sur 5`}>{'★'.repeat(r.rating)}<span className="text-[#d8d2c6]">{'★'.repeat(5 - r.rating)}</span></span>
+                  <strong className="text-[#19221f]">{r.name}</strong>
+                  <span className="text-xs text-[#7d8882]">{relDate(r.createdAt)} · {r.listingTitle}{r.room ? ` · ${r.room}` : ''}</span>
+                  {r.hidden && <span className="px-2 py-0.5 rounded-full bg-white border border-[#e7e2d8] text-[11px] text-[#55605b]">Retiré du site</span>}
+                </div>
+                {r.comment && <p className="mt-1.5 text-sm text-[#30403a] whitespace-pre-line" dir="auto">{r.comment}</p>}
+                {r.hasIssue && <p className="mt-1.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2" dir="auto"><strong>Problème signalé (privé) :</strong> {r.issueText}</p>}
+                {r.ownerReply && <p className="mt-1.5 text-xs text-[#30403a] border-l-2 border-[#19221f] pl-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
+              </div>
+              {r.hidden
+                ? <Btn small icon={Check} onClick={() => setHidden(r.id, false)}>Remettre sur le site</Btn>
+                : <Btn small danger icon={X} onClick={() => setHidden(r.id, true)}>Retirer du site</Btn>}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

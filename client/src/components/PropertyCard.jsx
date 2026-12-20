@@ -1,4 +1,4 @@
-import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play, Users } from 'lucide-react';
+import { BedDouble, Bath, Maximize2, Heart, Camera, FileCheck, Play, Star, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '../lib/i18n';
 import { listingCover, listingHasVideo, listingVideoSrc, tallCover } from '../lib/listingPhoto';
@@ -64,7 +64,12 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
       <div className="pt-4">
         <div className="flex items-start justify-between gap-3">
           <p className="font-display font-semibold text-xl text-ink tabular-nums">{localized.displayPrice}</p>
-          {property.unitCount > 0 && (
+          {property.reviewAvg != null ? (
+            <span className="mt-1 inline-flex items-center gap-1 text-sm text-ink shrink-0" aria-label={`${property.reviewAvg} / 5 · ${t('stay.reviewsCount', property.reviewCount)}`}>
+              <Star className="w-3.5 h-3.5 fill-ink" aria-hidden="true" />
+              <span dir="ltr">{Number(property.reviewAvg).toFixed(2)}</span><span className="text-muted">({property.reviewCount})</span>
+            </span>
+          ) : property.unitCount > 0 && (
             <span className="mt-1 text-sm text-muted shrink-0">{t('stay.roomsCount', property.unitCount)}</span>
           )}
         </div>

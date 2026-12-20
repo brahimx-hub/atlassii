@@ -21,7 +21,7 @@ import { OfferModal } from './components/OfferModal';
 import { CreateListingModal } from './components/CreateListingModal';
 import { CreateRequestModal } from './components/CreateRequestModal';
 import { AuthModal } from './components/AuthModal';
-import { OwnerBookingsModal } from './components/OwnerBookingsModal';
+import { MyStaysModal } from './components/MyStaysModal';
 import { Toast } from './components/Toast';
 
 function emailLinkToken(kind) {
@@ -78,7 +78,7 @@ export function App() {
   const [offerProperty, setOfferProperty] = useState(null);
   const [showCreateListingModal, setShowCreateListingModal] = useState(false);
   const [showCreateRequestModal, setShowCreateRequestModal] = useState(false);
-  const [showOwnerBookings, setShowOwnerBookings] = useState(false);
+  const [showMyStays, setShowMyStays] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((toastData) => {
@@ -266,7 +266,8 @@ export function App() {
 
   const openCreateListing = () => (currentUser ? setShowCreateListingModal(true) : setShowAuthModal(true));
   const openCreateRequest = () => (currentUser ? setShowCreateRequestModal(true) : setShowAuthModal(true));
-  const openOwnerBookings = () => (currentUser ? setShowOwnerBookings(true) : setShowAuthModal(true));
+  const openOwnerSpace = () => { window.location.href = '/espace-proprietaire'; };
+  const openMyStays = () => (currentUser ? setShowMyStays(true) : setShowAuthModal(true));
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -310,7 +311,8 @@ export function App() {
         onOpenAuth={() => setShowAuthModal(true)}
         onOpenCreateListing={openCreateListing}
         onOpenCreateRequest={openCreateRequest}
-        onOpenBookings={openOwnerBookings}
+        onOpenOwnerSpace={openOwnerSpace}
+        onOpenMyStays={openMyStays}
         onLogout={handleLogout}
         onFilterByPurpose={changePurpose}
         onShowFavoritesOnly={showSavedHomes}
@@ -566,12 +568,7 @@ export function App() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showOwnerBookings && (
-          <OwnerBookingsModal
-            onClose={() => setShowOwnerBookings(false)}
-            onShowToast={showToast}
-          />
-        )}
+        {showMyStays && <MyStaysModal onClose={() => setShowMyStays(false)} />}
       </AnimatePresence>
 
       <AnimatePresence>

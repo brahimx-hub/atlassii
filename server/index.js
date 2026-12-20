@@ -11,6 +11,7 @@ import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
 import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, sendOwnerBookingEmail, notifyTeam } from './email.js';
 import { previewLink } from './linkPreview.js';
+import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 
 dotenv.config();
@@ -541,8 +542,10 @@ app.get('/api/listings', async (req, res, next) => {
         orderBy
       });
 
+      const reviews = await reviewSummary(db, store, listings.filter(l => l.purpose === 'STAY').map(l => l.id));
       const publicListings = listings.map(l => ({
         ...withRooms(l),
+        ...reviews.get(l.id),
         seller: ATLASSI_PUBLIC_SELLER
       }));
 
@@ -550,8 +553,10 @@ app.get('/api/listings', async (req, res, next) => {
     }
 
     const listings = store.getListings(req.query);
+    const reviews = await reviewSummary(null, store, listings.filter(l => l.purpose === 'STAY').map(l => l.id));
     const publicListings = listings.map(l => ({
       ...withRooms({ ...l, units: store.getUnits(l.id, true) }),
+      ...reviews.get(l.id),
       seller: ATLASSI_PUBLIC_SELLER
     }));
     return res.json({ data: publicListings, meta: { total: publicListings.length, mode: 'persistent-store' } });
@@ -570,13 +575,13 @@ app.get('/api/listings/:id', async (req, res, next) => {
         include: PUBLIC_LISTING_INCLUDE
       });
       return listing
-        ? res.json({ data: { ...withRooms(listing), seller: ATLASSI_PUBLIC_SELLER } })
+        ? res.json({ data: { ...withRooms(listing), ...(await reviewSummary(db, store, [listing.id])).get(listing.id), seller: ATLASSI_PUBLIC_SELLER } })
         : res.status(404).json({ error: 'Listing not found' });
     }
 
     const listing = store.getListingById(id);
     return listing
-      ? res.json({ data: { ...withRooms({ ...listing, units: store.getUnits(listing.id, true) }), seller: ATLASSI_PUBLIC_SELLER } })
+      ? res.json({ data: { ...withRooms({ ...listing, units: store.getUnits(listing.id, true) }), ...(await reviewSummary(null, store, [listing.id])).get(listing.id), seller: ATLASSI_PUBLIC_SELLER } })
       : res.status(404).json({ error: 'Listing not found' });
   } catch (error) {
     return next(error);
@@ -1505,6 +1510,9 @@ const requireAdmin = async (req, res, next) => {
     return next(error);
   }
 };
+
+// Owner space, reviews and the room check after a stay (owner.js)
+registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
 
 // ─── ADMIN ROUTES ─────────────────────────────────────────────────────────────
 // All routes under /api/admin require ADMIN role.

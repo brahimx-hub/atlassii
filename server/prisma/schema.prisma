@@ -27,6 +27,7 @@ model User {
   receivedContacts    ContactRequest[]  @relation("ContactRecipient")
   sessions            Session[]
   bookings            Booking[]
+  reviews             Review[]
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 }
@@ -72,6 +73,7 @@ model Listing {
   contacts     ContactRequest[]
   bookings     Booking[]
   units        Unit[]
+  reviews      Review[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -114,6 +116,7 @@ model Unit {
   pricingRule Json?
   images      ListingImage[]
   bookings    Booking[]
+  reviews     Review[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -152,6 +155,9 @@ model Booking {
   status    BookingStatus @default(PENDING)
   adminNote String?
   ownerNote String?
+  // Set when the owner has checked the room after the guest left
+  inspectionDismissedAt DateTime?
+  review    Review?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -292,4 +298,30 @@ enum ContactStatus {
   UNREAD
   READ
   ARCHIVED
+}
+
+// Stars and words from a guest after a confirmed stay, one per booking.
+// The problem report (hasIssue, issueText) is private to the owner and the team.
+model Review {
+  id         Int       @id @default(autoincrement())
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId  Int       @unique
+  listing    Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId  Int
+  unit       Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  unitId     Int?
+  guest      User      @relation(fields: [guestId], references: [id])
+  guestId    Int
+  rating     Int
+  comment    String?
+  hasIssue   Boolean   @default(false)
+  issueText  String?
+  ownerReply String?
+  repliedAt  DateTime?
+  // Set by the team to take a review off the site
+  hiddenAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([listingId, createdAt])
+  @@index([unitId])
 }

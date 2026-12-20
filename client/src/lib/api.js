@@ -83,6 +83,29 @@ export const bookingsApi = {
     api(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, ownerNote }) })
 };
 
+const query = (params = {}) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  return q.toString() ? `?${q}` : '';
+};
+
+// The owner's space: only the stays whose owner is the signed-in person
+export const ownerApi = {
+  overview: (scope) => api(`/me/owner/overview${query(scope)}`),
+  revenue: (scope) => api(`/me/owner/revenue${query({ ...scope, months: 12 })}`),
+  units: () => api('/me/owner/units'),
+  calendar: (params) => api(`/me/owner/calendar${query(params)}`),
+  reviews: (scope) => api(`/me/owner/reviews${query(scope)}`),
+  reply: (reviewId, reply) => api(`/reviews/${reviewId}/reply`, { method: 'POST', body: JSON.stringify({ reply }) }),
+  dismissInspection: (bookingId) => api(`/bookings/${bookingId}/inspection-dismiss`, { method: 'PATCH' })
+};
+
+// The guest's own stays and reviews
+export const reviewsApi = {
+  forListing: (listingId) => api(`/listings/${listingId}/reviews`),
+  myStays: () => api('/me/bookings'),
+  create: (bookingId, data) => api(`/bookings/${bookingId}/review`, { method: 'POST', body: JSON.stringify(data) })
+};
+
 export const inquiriesApi = {
   send: (listingId, message) => api(`/listings/${listingId}/inquire`, { method: 'POST', body: JSON.stringify({ message }) })
 };

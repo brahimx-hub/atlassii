@@ -74,6 +74,7 @@ class DataStore {
         this.data = JSON.parse(content);
         this.data.bookings ||= [];
         this.data.units ||= [];
+        this.data.reviews ||= [];
         return;
       }
     } catch (err) {
@@ -88,7 +89,8 @@ class DataStore {
       favorites: [],
       contacts: [],
       bookings: [],
-      units: []
+      units: [],
+      reviews: []
     };
     this.save();
   }
@@ -637,6 +639,8 @@ class DataStore {
     if (idx === -1) return false;
     this.data.listings.splice(idx, 1);
     this.data.units = this.data.units.filter(u => u.listingId !== Number(listingId));
+    this.data.bookings = this.data.bookings.filter(b => b.listingId !== Number(listingId));
+    this.data.reviews = this.data.reviews.filter(r => r.listingId !== Number(listingId));
     this.save();
     return true;
   }
@@ -743,6 +747,26 @@ class DataStore {
       if (b.listingId === Number(listingId) && b.unitId) counts.set(b.unitId, (counts.get(b.unitId) || 0) + 1);
     }
     return [...counts].map(([unitId, n]) => ({ unitId, _count: { _all: n } }));
+  }
+
+  // Reviews: one per booking, written by the guest after a confirmed stay
+  createReview(data) {
+    const review = {
+      id: this.data.reviews.reduce((max, r) => Math.max(max, r.id), 0) + 1,
+      unitId: null, comment: null, hasIssue: false, issueText: null, ownerReply: null, repliedAt: null, hiddenAt: null,
+      ...data, createdAt: new Date().toISOString()
+    };
+    this.data.reviews.push(review);
+    this.save();
+    return review;
+  }
+
+  updateReview(id, changes) {
+    const review = this.data.reviews.find(r => r.id === Number(id));
+    if (!review) return null;
+    Object.assign(review, changes);
+    this.save();
+    return review;
   }
 
   // Bookings
