@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n';
 import './door.css';
 
-const LENGTH = 4000; // the end of the last animation in door.css
+const LENGTH = 3000; // the end of the last animation in door.css
 const AGAIN = 30 * 86400000;
 const KEY = 'atlassi-door';
 

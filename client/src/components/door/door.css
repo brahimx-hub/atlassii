@@ -1,36 +1,36 @@
 /* The family opens the door of the logo. Times from the start:
-   0-1.3 s they arrive · 1.3-1.95 the key · 1.95-2.6 the doors · 2.45-3.1 they go in · 2.95-4 we follow */
-.fd { position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer; animation: fd-out .3s 3.7s both; }
+   0-1 s they arrive · 1-1.45 the key · 1.45-1.95 the doors · 1.85-2.35 they go in · 2.2-3 we follow */
+.fd { position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer; animation: fd-out .225s 2.775s both; }
 .fd > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.fd-skip { position: absolute; inset-inline-end: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 1.1rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .85rem; font-weight: 600; cursor: pointer; animation: fd-out .3s 2.8s both; }
-.fd-name { font: 600 40px var(--font-display); animation: fd-in .6s .1s both; }
+.fd-skip { position: absolute; inset-inline-end: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 1.1rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .85rem; font-weight: 600; cursor: pointer; animation: fd-out .225s 2.1s both; }
+.fd-name { font: 600 40px var(--font-display); animation: fd-in .45s .075s both; }
 
-.fd-camera { transform-origin: 200px 385px; animation: fd-through 1.05s 2.95s cubic-bezier(.6, 0, .75, .3) both; }
-.fd-arch { animation: fd-in .4s both; }
+.fd-camera { transform-origin: 200px 385px; animation: fd-through .788s 2.213s cubic-bezier(.6, 0, .75, .3) both; }
+.fd-arch { animation: fd-in .3s both; }
 
 /* Walking */
 .fd-enter { transform-origin: 0 0; }
-.fd-father { --in: 158px; animation: fd-arrive 1.25s cubic-bezier(.3, .3, .5, 1) both, fd-go .65s 2.6s ease-in forwards; }
-.fd-mother { --in: 108px; animation: fd-arrive 1.25s cubic-bezier(.3, .3, .5, 1) both, fd-go .65s 2.52s ease-in forwards; }
-.fd-child { --in: 57px; animation: fd-arrive 1.25s cubic-bezier(.3, .3, .5, 1) both, fd-go .6s 2.42s ease-in forwards; }
-.fd-step { transform-origin: 0 0; animation: fd-step .2s 6 alternate ease-in-out, fd-step .16s 2.42s 6 alternate ease-in-out; }
-.fd-child .fd-step { animation-duration: .15s, .12s; animation-iteration-count: 8, 8; }
-.fd-foot { transform-origin: 0 -14px; animation: fd-foot .2s 6 alternate ease-in-out, fd-foot .16s 2.42s 6 alternate ease-in-out; }
+.fd-father { --in: 158px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .488s 1.95s ease-in forwards; }
+.fd-mother { --in: 108px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .488s 1.89s ease-in forwards; }
+.fd-child { --in: 57px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .45s 1.815s ease-in forwards; }
+.fd-step { transform-origin: 0 0; animation: fd-step .15s 6 alternate ease-in-out, fd-step .12s 1.815s 6 alternate ease-in-out; }
+.fd-child .fd-step { animation-duration: .112s, .09s; animation-iteration-count: 8, 8; }
+.fd-foot { transform-origin: 0 -14px; animation: fd-foot .15s 6 alternate ease-in-out, fd-foot .12s 1.815s 6 alternate ease-in-out; }
 .fd-foot-b { animation-direction: alternate-reverse; }
 
 /* The key */
-.fd-arm { transform-origin: 0 0; animation: fd-arm-up .35s 1.25s cubic-bezier(.3, .8, .4, 1) both, fd-arm-down .3s 2.15s ease-in forwards; }
-.fd-key-level { animation: fd-key-level .35s 1.25s cubic-bezier(.3, .8, .4, 1) both; }
-.fd-key { animation: fd-key-turn .25s 1.65s ease-in-out both; }
-.fd-hole { transform-origin: 200px 385px; animation: fd-hole-turn .25s 1.65s ease-in-out both; }
-.fd-lock { animation: fd-lock .4s 1.8s both; }
-.fd-sparks { transform-origin: 200px 385px; animation: fd-sparks .5s 1.85s ease-out both; }
+.fd-arm { transform-origin: 0 0; animation: fd-arm-up .262s .938s cubic-bezier(.3, .8, .4, 1) both, fd-arm-down .225s 1.612s ease-in forwards; }
+.fd-key-level { animation: fd-key-level .262s .938s cubic-bezier(.3, .8, .4, 1) both; }
+.fd-key { animation: fd-key-turn .188s 1.237s ease-in-out both; }
+.fd-hole { transform-origin: 200px 385px; animation: fd-hole-turn .188s 1.237s ease-in-out both; }
+.fd-lock { animation: fd-lock .3s 1.35s both; }
+.fd-sparks { transform-origin: 200px 385px; animation: fd-sparks .375s 1.388s ease-out both; }
 
 /* The doors and the light */
-.fd-leaf { animation: fd-leaf .7s 1.95s cubic-bezier(.5, 0, .3, 1) both; }
-.fd-light { animation: fd-dim .8s 2.95s ease-out both; }
-.fd-halo { transform-origin: 200px 370px; animation: fd-halo .8s 1.95s ease-out both; }
-.fd-floor { animation: fd-in .6s 2.05s both; }
+.fd-leaf { animation: fd-leaf .525s 1.462s cubic-bezier(.5, 0, .3, 1) both; }
+.fd-light { animation: fd-dim .6s 2.213s ease-out both; }
+.fd-halo { transform-origin: 200px 370px; animation: fd-halo .6s 1.462s ease-out both; }
+.fd-floor { animation: fd-in .45s 1.537s both; }
 
 @keyframes fd-in { from { opacity: 0; } }
 @keyframes fd-out { to { opacity: 0; } }
