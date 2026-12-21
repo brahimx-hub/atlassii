@@ -135,6 +135,29 @@ export async function sendAccountEmail(kind, { to, token, lang }) {
   });
 }
 
+const GUEST_WARNING = {
+  fr: { subject: 'Un message de l’équipe Atlassi', body: (name, message) => `Bonjour ${name},<br><br>${message}`, note: 'Une question ? Appelez ou écrivez sur WhatsApp au 07 60 15 94 54.' },
+  ar: { subject: 'رسالة من فريق أطلسي', body: (name, message) => `السلام ${name}،<br><br>${message}`, note: 'عندك سؤال؟ اتصل أو راسلنا فواتساب: 07 60 15 94 54.' },
+};
+
+/** The team's message to a guest about their behaviour. Returns true when it was sent. */
+export async function sendGuestWarning({ to, lang, name, message }) {
+  const copy = GUEST_WARNING[lang === 'ar' ? 'ar' : 'fr'];
+  if (!emailEnabled() || !to) return false;
+  try {
+    await send({
+      to,
+      subject: copy.subject,
+      html: layout({ rtl: lang === 'ar', title: copy.subject, body: copy.body(escapeHtml(name), escapeHtml(message).replace(/\n/g, '<br>')), button: lang === 'ar' ? 'زيارة أطلسي' : 'Voir Atlassi', href: siteUrl(), note: copy.note }),
+      text: `${copy.body(name, message).replace(/<br>/g, '\n')}\n\n${copy.note}`,
+    });
+    return true;
+  } catch (err) {
+    console.error('Guest warning email failed:', err.message);
+    return false;
+  }
+}
+
 const BOOKING_EMAILS = {
   CONFIRMED: {
     fr: { subject: 'Votre réservation est confirmée', body: (b) => `Bonne nouvelle : votre séjour à « ${b.title} » du ${b.from} au ${b.until} (${b.guests} pers.) est confirmé. Total : ${b.total} MAD, à régler directement avec l’équipe Atlassi.`, note: 'Une question ? Appelez ou écrivez sur WhatsApp au 07 60 15 94 54.' },

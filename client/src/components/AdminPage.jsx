@@ -27,6 +27,7 @@ import {
   FilePlus2,
   CalendarCheck,
   CalendarDays,
+  UserX,
   KeyRound,
   Loader2,
   Bell,
@@ -38,6 +39,7 @@ import { DashShell } from './dash/Dash';
 import { DashLanguages } from './dash/DashLanguages';
 import { AdminHome } from './AdminHome';
 import { CalendarBoard } from './board/CalendarBoard';
+import { GuestsTab } from './AdminGuests';
 import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
@@ -1307,6 +1309,7 @@ const TABS = [
   { id: 'requests', label: 'Demandes', icon: ClipboardList },
   { id: 'offers', label: 'Offres', icon: MessageSquareQuote },
   { id: 'owners', label: 'Propriétaires', icon: KeyRound },
+  { id: 'guests', label: 'Clients', icon: UserX },
   { id: 'users', label: 'Utilisateurs', icon: Users },
 ];
 
@@ -1376,6 +1379,7 @@ function Dashboard({ token, admin, onLogout }) {
       {tab === 'requests' && <RequestsTab token={token} />}
       {tab === 'bookings' && <BookingsTab token={token} />}
       {tab === 'calendar' && <CalendarBoard token={token} />}
+      {tab === 'guests' && <GuestsTab token={token} />}
       {tab === 'owners' && <OwnersTab token={token} />}
       {tab === 'offers' && <OffersTab token={token} />}
       {tab === 'contacts' && <ContactsTab token={token} />}

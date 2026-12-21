@@ -9,11 +9,12 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
-import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, sendOwnerBookingEmail, notifyTeam } from './email.js';
+import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, sendGuestWarning, sendOwnerBookingEmail, notifyTeam } from './email.js';
 import { googleClientId, readGoogleToken } from './google.js';
 import { previewLink } from './linkPreview.js';
 import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { createCalendar, daysToStays } from './calendar.js';
+import { createGuests } from './guests.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
 
@@ -21,6 +22,7 @@ dotenv.config();
 
 const app = express();
 const calendar = createCalendar({ store });
+const guests = createGuests({ store });
 if (process.env.VERCEL) app.set('trust proxy', 1); // rate limits count each visitor, not Vercel's proxy
 const PORT = process.env.PORT || 5000;
 const hasDatabase = Boolean(process.env.DATABASE_URL);
@@ -1467,6 +1469,8 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     const listing = await findStay(db, listingId);
     if (!listing) return res.status(404).json({ error: 'Stay not found.' });
 
+    // The team has stopped this account from booking
+    if (req.user.blockedAt) return res.status(403).json({ code: 'ACCOUNT_BLOCKED', error: 'This account cannot book. Contact the Atlassi team.' });
     const body = req.body || {};
     const checkIn = parseDay(body.checkIn);
     const checkOut = parseDay(body.checkOut);
@@ -1635,7 +1639,7 @@ async function changeBookingStatus(db, booking, { status, note, noteField, by })
 app.get('/api/me/received-bookings', requireAuth, async (req, res, next) => {
   try {
     const db = await getPrisma();
-    if (!db) return res.json({ data: store.getReceivedBookings(req.user.id) });
+    if (!db) return res.json({ data: await guests.withScores(db, store.getReceivedBookings(req.user.id)) });
     const bookings = await db.booking.findMany({
       where: { listing: { sellerId: req.user.id } },
       include: {
@@ -1645,7 +1649,7 @@ app.get('/api/me/received-bookings', requireAuth, async (req, res, next) => {
       },
       orderBy: { createdAt: 'desc' }
     });
-    return res.json({ data: bookings });
+    return res.json({ data: await guests.withScores(db, bookings) });
   } catch (error) { return next(error); }
 });
 
@@ -1684,6 +1688,8 @@ const requireAdmin = async (req, res, next) => {
 registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
 // The calendar of every apartment, for the team and the owners (calendar.js)
 calendar.register(app, { getPrisma, requireAuth, requireAdmin, ownStay });
+// What owners think of their guests, and the team's warnings and blocks (guests.js)
+guests.register(app, { getPrisma, requireAuth, requireAdmin, notifyTeam, sendGuestWarning });
 
 // ─── ADMIN ROUTES ─────────────────────────────────────────────────────────────
 // All routes under /api/admin require ADMIN role.

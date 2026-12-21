@@ -3,6 +3,7 @@ import { Check, Download, Mail, Phone, Search } from 'lucide-react';
 import { bookingsApi } from '../../lib/api';
 import { useLanguage } from '../../lib/i18n';
 import { CARD, FIELD, Loading, LoadError, nightsOf, STATUS_STYLE, useFormat } from './shared';
+import { GuestRating, GuestScore } from './GuestRating';
 
 const STATUSES = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
 
@@ -129,6 +130,7 @@ export function OwnerBookings({ scope, onShowToast }) {
               {(b.phone || b.guest?.phone) && <a href={`tel:${b.phone || b.guest.phone}`} className="inline-flex items-center gap-1 text-[#10211f] hover:underline" dir="ltr"><Phone className="w-3.5 h-3.5" />{b.phone || b.guest.phone}</a>}
               {b.guest?.email && <a href={`mailto:${b.guest.email}`} className="inline-flex items-center gap-1 text-[#10211f] hover:underline" dir="ltr"><Mail className="w-3.5 h-3.5" />{b.guest.email}</a>}
             </div>
+            <div className="mb-3" aria-label={t('ownerBookings.guestScore')}><GuestScore score={b.guestScore} /></div>
             <textarea
               value={notes[b.id] !== undefined ? notes[b.id] : (b.ownerNote || '')}
               onChange={(e) => setNotes((n) => ({ ...n, [b.id]: e.target.value }))}
@@ -145,6 +147,7 @@ export function OwnerBookings({ scope, onShowToast }) {
               <button type="button" disabled={busy} onClick={() => update(b, b.status)} className="dx-btn-soft">{t('ownerBookings.saveNote')}</button>
             </div>
             {errors[b.id] && <p role="alert" className="mt-2 text-xs text-rose-700">{errors[b.id]}</p>}
+            <GuestRating key={`${b.id}${b.guestReview?.rating || 0}`} booking={b} onSaved={() => { load(); onShowToast?.({ type: 'success', message: t('guestRate.save') }); }} />
           </article>
         );
       })}

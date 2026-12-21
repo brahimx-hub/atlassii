@@ -24,6 +24,7 @@ import { CreateRequestModal } from './components/CreateRequestModal';
 import { AuthModal } from './components/AuthModal';
 import { MyStaysModal } from './components/MyStaysModal';
 import { Toast } from './components/Toast';
+import { TeamMessage } from './components/TeamMessage';
 
 function emailLinkToken(kind) {
   return new URLSearchParams(window.location.hash.slice(1)).get(kind);
@@ -336,6 +337,7 @@ export function App() {
     <div className="min-h-screen bg-white text-ink flex flex-col font-sans pb-16 md:pb-0">
 
       <Toast toast={toast} onClose={() => setToast(null)} />
+      <TeamMessage user={currentUser} />
 
       <Navbar
         currentUser={currentUser}

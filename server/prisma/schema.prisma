@@ -19,6 +19,10 @@ model User {
   emailVerifyToken    String?           @unique
   emailVerifyExpiry   DateTime?
   googleId            String? // Google's own number for this person, once they signed in with Google
+  // Set by the team: the guest can still sign in but sends no booking request
+  blockedAt           DateTime?
+  blockNote           String?
+  warnings            GuestWarning[]
   role                Role              @default(USER)
   listings            Listing[]
   offers              Offer[]
@@ -148,6 +152,35 @@ enum UnitStatus {
   PAUSED
 }
 
+// What the owner thought of the guest, after the stay. Every owner sees the guest's score; only the team reads the comments.
+model GuestReview {
+  id        Int      @id @default(autoincrement())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId Int      @unique
+  guestId   Int
+  authorId  Int
+  listingId Int
+  rating    Int
+  problems  String[]
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([guestId])
+}
+
+// A message from the team to a guest about their behaviour, sent by e-mail and shown on the site until read
+model GuestWarning {
+  id        Int       @id @default(autoincrement())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  message   String
+  seenAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // A night that cannot be booked: closed by hand, or taken on another site (feedId).
 // In the four models below, unitId is empty for a place booked as a whole.
 model ClosedNight {
@@ -231,6 +264,7 @@ model Booking {
   // Set when the owner has checked the room after the guest left
   inspectionDismissedAt DateTime?
   review    Review?
+  guestReview GuestReview?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
