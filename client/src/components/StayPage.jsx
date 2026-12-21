@@ -70,7 +70,7 @@ function UnitCard({ unit, fallback, onPhotos, onChoose }) {
         {photos.length > 1 && <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-[11px]"><Images className="w-3.5 h-3.5" aria-hidden="true" />{photos.length}</span>}
       </button>
       <div className="p-4 flex flex-col gap-1.5 flex-1">
-        <h3 className="font-bold text-[#0d3d45]">{t('stayPage.unitName', unit.name)}</h3>
+        <h3 className="font-bold text-[#0d3d45]">{t('stayPage.unitName', '').trim()} <bdi>{unit.name}</bdi></h3>
         <p className="text-xs text-stone-600">
           {[t(`stay.unitKind.${unit.kind}`), t('stay.roomGuests', unit.maxGuests), unit.bedrooms ? t('stay.roomBedrooms', unit.bedrooms) : null].filter(Boolean).join(' · ')}
         </p>
@@ -118,9 +118,12 @@ function PriceCompare({ rows, units, fromPrice }) {
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(r);
     }
+    // "101, 102, 103" compares several apartments with the same price at once
     return [...map].map(([room, list]) => {
-      const unit = room ? units.find((u) => u.name.toLowerCase() === room.toLowerCase()) : null;
-      return { room, ours: unit ? unit.basePrice : fromPrice, list };
+      const names = room.split(',').map((x) => x.trim()).filter(Boolean);
+      const found = units.filter((u) => names.some((n) => n.toLowerCase() === u.name.toLowerCase()) && u.basePrice > 0);
+      const ours = names.length ? (found.length ? Math.min(...found.map((u) => u.basePrice)) : 0) : fromPrice;
+      return { room, names, ours, list };
     }).filter((g) => g.ours > 0);
   }, [rows, units, fromPrice]);
   if (!groups.length) return null;
@@ -139,7 +142,7 @@ function PriceCompare({ rows, units, fromPrice }) {
           <tbody>
             {groups.map((g) => [
               <tr key={`${g.room}-head`} className="border-t border-[#d9e3e2] bg-[#fbfcfc]">
-                <th scope="colgroup" colSpan={2} className="text-start px-3 pt-3 pb-1 text-xs font-bold text-[#0d3d45]">{g.room ? t('stayPage.unitName', g.room) : t('stayPage.compareAll')}</th>
+                <th scope="colgroup" colSpan={2} className="text-start px-3 pt-3 pb-1 text-xs font-bold text-[#0d3d45]">{g.names.length ? <>{t(g.names.length > 1 ? 'stayPage.unitsNames' : 'stayPage.unitName', '').trim()} <bdi>{g.names.join(', ')}</bdi></> : t('stayPage.compareAll')}</th>
               </tr>,
               <tr key={`${g.room}-us`}>
                 <td className="p-3 font-bold text-[#0d3d45]">Atlassi</td>
@@ -147,7 +150,8 @@ function PriceCompare({ rows, units, fromPrice }) {
               </tr>,
               ...g.list.map((r, i) => (
                 <tr key={`${g.room}-${i}`} className="border-t border-[#eef3f2]">
-                  <td className="p-3 text-stone-700">{r.site}<span className="block text-[11px] text-stone-500">{t('stayPage.checkedOn', fmtDay(r.checkedOn))}</span></td>
+                  {/* Other sites' names stay blurred: compared, never advertised */}
+                  <td className="p-3 text-stone-700"><span className="sr-only">{t('stayPage.otherSite')}</span><span aria-hidden="true" className="inline-block blur-[4px] select-none pointer-events-none">{r.site}</span><span className="block text-[11px] text-stone-500">{t('stayPage.checkedOn', fmtDay(r.checkedOn))}</span></td>
                   <td className="p-3 text-end tabular-nums text-stone-700">
                     {formatPrice(r.price)}
                     {r.price > g.ours && <span className="block text-[11px] font-semibold text-emerald-800">{t('stayPage.youSave', formatPrice(r.price - g.ours))}</span>}

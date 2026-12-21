@@ -80,7 +80,7 @@ export function StayEditor({ listing, token, onSaved }) {
 
       <fieldset className="p-3 rounded-xl bg-[#fcfaf7] border border-[#efeae1] flex flex-col gap-2">
         <legend className="px-1 text-xs font-semibold text-[#55605b]">Comparaison des prix (affichée sur la page)</legend>
-        <p className="text-[11px] text-[#7d8882]">Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement vide = toute la résidence.</p>
+        <p className="text-[11px] text-[#7d8882]">Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement : un nom (401) ou plusieurs séparés par des virgules (101, 102, 103) ; vide = toute la résidence. Le nom du site s’affiche flouté sur la page.</p>
         {compare.map((r, i) => {
           const setRow = (key) => (e) => setCompare(list => list.map((x, j) => (j === i ? { ...x, [key]: e.target.value } : x)));
           return (
