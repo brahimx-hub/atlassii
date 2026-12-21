@@ -34,6 +34,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
 import { ListingEditor } from './AdminListingEdit';
+import { SableRougeUpdate, needsSableRougeUpdate } from './SableRougeUpdate';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -466,6 +467,7 @@ function ListingsTab({ token }) {
                     </Btn>
                   )}
                 </div>
+                {needsSableRougeUpdate(l) && <SableRougeUpdate listing={l} token={token} onDone={load} />}
                 {editing === `edit-${l.id}` && <ListingEditor key={l.id} listing={l} token={token} onSaved={load} onClose={() => setEditing(null)} />}
                 {editing === `stay-${l.id}` && <StayEditor listing={l} token={token} onSaved={load} />}
 

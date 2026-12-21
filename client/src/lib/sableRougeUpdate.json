@@ -1,0 +1,177 @@
+{
+ "rooms": {
+  "101": {
+   "images": [
+    "/media/homes/sr-337af3f6.jpg",
+    "/media/homes/sr-87995324.jpg",
+    "/media/homes/sr-6fe0fe94.jpg",
+    "/media/homes/sr-0b7ff21b.jpg",
+    "/media/homes/sr-3610cfb0.jpg",
+    "/media/homes/sr-29ebcb99.jpg",
+    "/media/homes/sr-b39bc2bd.jpg",
+    "/media/homes/sr-c8b3cb80.jpg",
+    "/media/homes/sr-b8a8421b.jpg",
+    "/media/homes/sr-8bec1e34.jpg"
+   ]
+  },
+  "102": {
+   "images": [
+    "/media/homes/sr-6fe0fe94.jpg",
+    "/media/homes/sr-337af3f6.jpg",
+    "/media/homes/sr-87995324.jpg",
+    "/media/homes/sr-0b7ff21b.jpg",
+    "/media/homes/sr-fd697664.jpg",
+    "/media/homes/sr-23f2584a.jpg",
+    "/media/homes/sr-b39bc2bd.jpg"
+   ]
+  },
+  "103": {
+   "images": [
+    "/media/homes/sr-87995324.jpg",
+    "/media/homes/sr-337af3f6.jpg",
+    "/media/homes/sr-6fe0fe94.jpg",
+    "/media/homes/sr-d6973a33.jpg",
+    "/media/homes/sr-33d3184a.jpg",
+    "/media/homes/sr-b39bc2bd.jpg",
+    "/media/homes/sr-c15c68e4.jpg",
+    "/media/homes/sr-522a2a8e.jpg",
+    "/media/homes/sr-181dda1f.jpg"
+   ]
+  },
+  "201": {
+   "images": [
+    "/media/homes/sr-0b7ff21b.jpg",
+    "/media/homes/sr-337af3f6.jpg",
+    "/media/homes/sr-87995324.jpg",
+    "/media/homes/sr-6fe0fe94.jpg",
+    "/media/homes/sr-b39bc2bd.jpg",
+    "/media/homes/sr-c15c68e4.jpg",
+    "/media/homes/sr-522a2a8e.jpg",
+    "/media/homes/sr-7dd3bde6.jpg"
+   ]
+  },
+  "401": {
+   "bathrooms": 1,
+   "images": [
+    "/media/homes/sr-4b844974.jpg",
+    "/media/homes/sr-955c7965.jpg",
+    "/media/homes/sr-169398e8.jpg",
+    "/media/homes/sr-43477c2d.jpg",
+    "/media/homes/sr-fa3b96fc.jpg",
+    "/media/homes/sr-89c7edc8.jpg",
+    "/media/homes/sr-2afbdf05.jpg",
+    "/media/homes/sr-79fa1e9d.jpg",
+    "/media/homes/sr-ff93b1b8.jpg",
+    "/media/homes/sr-04d88b37.jpg",
+    "/media/homes/sr-037fdab8.jpg",
+    "/media/homes/sr-da20aeab.jpg",
+    "/media/homes/sr-b8b399a8.jpg",
+    "/media/homes/sr-10498fb6.jpg",
+    "/media/homes/sr-c0f248c5.jpg",
+    "/media/homes/sr-e2976028.jpg",
+    "/media/homes/sr-7c6b58d4.jpg",
+    "/media/homes/sr-44c38d83.jpg"
+   ]
+  },
+  "402": {
+   "images": [
+    "/media/homes/sr-fa57c97f.jpg",
+    "/media/homes/sr-deb36782.jpg",
+    "/media/homes/sr-75ba709d.jpg",
+    "/media/homes/sr-e2436366.jpg",
+    "/media/homes/sr-532a840d.jpg",
+    "/media/homes/sr-9bcd6588.jpg",
+    "/media/homes/sr-9eea8426.jpg",
+    "/media/homes/sr-3f7ba506.jpg",
+    "/media/homes/sr-c201fb72.jpg",
+    "/media/homes/sr-4f514e9e.jpg",
+    "/media/homes/sr-d1b4be20.jpg"
+   ]
+  },
+  "403": {
+   "images": [
+    "/media/homes/sr-538568a6.jpg",
+    "/media/homes/sr-b38af4eb.jpg",
+    "/media/homes/sr-a93d88ae.jpg",
+    "/media/homes/sr-e1ea28ee.jpg",
+    "/media/homes/sr-5dd0bc95.jpg",
+    "/media/homes/sr-a11b07d3.jpg",
+    "/media/homes/sr-98cf7b75.jpg",
+    "/media/homes/sr-9bd3a05e.jpg",
+    "/media/homes/sr-a47898b3.jpg",
+    "/media/homes/sr-f527cd64.jpg",
+    "/media/homes/sr-d46e457f.jpg",
+    "/media/homes/sr-73d7aa41.jpg",
+    "/media/homes/sr-40d4c1f4.jpg",
+    "/media/homes/sr-da1468b3.jpg"
+   ]
+  },
+  "601 VIP": {
+   "addAmenities": [
+    "elevator",
+    "balcony"
+   ],
+   "images": [
+    "/media/homes/sr-41af9ccd.jpg",
+    "/media/homes/sr-eaad59c0.jpg",
+    "/media/homes/sr-3be23260.jpg",
+    "/media/homes/sr-3aeb918f.jpg",
+    "/media/homes/sr-7030aabd.jpg",
+    "/media/homes/sr-ffb90b5e.jpg",
+    "/media/homes/sr-a3a7a1fb.jpg",
+    "/media/homes/sr-1f3e9eae.jpg",
+    "/media/homes/sr-75fcbff3.jpg",
+    "/media/homes/sr-afbc3ae0.jpg",
+    "/media/homes/sr-59f41fea.jpg",
+    "/media/homes/sr-fe90ef27.jpg",
+    "/media/homes/sr-ebea08db.jpg",
+    "/media/homes/sr-0d31b0ac.jpg",
+    "/media/homes/sr-24df5638.jpg",
+    "/media/homes/sr-20a1b2a4.jpg",
+    "/media/homes/sr-49b0f164.jpg",
+    "/media/homes/sr-caaa010d.jpg",
+    "/media/homes/sr-9590030b.jpg",
+    "/media/homes/sr-1ae8e5a2.jpg"
+   ]
+  }
+ },
+ "residence": [
+  "/media/homes/sr-ad0c1021.jpg",
+  "/media/homes/sr-428526ba.jpg",
+  "/media/homes/sr-94cae210.jpg",
+  "/media/homes/sr-918bf02a.jpg",
+  "/media/homes/sr-062e6767.jpg",
+  "/media/homes/sr-e499a914.jpg",
+  "/media/homes/sr-337af3f6.jpg",
+  "/media/homes/sr-0b7ff21b.jpg",
+  "/media/homes/sr-4b844974.jpg",
+  "/media/homes/sr-b8b399a8.jpg",
+  "/media/homes/sr-41af9ccd.jpg",
+  "/media/homes/sr-ffb90b5e.jpg"
+ ],
+ "stay": {
+  "checkInTime": "14:00",
+  "checkOutTime": "11:00",
+  "houseRules": "Non-fumeur (cigarette électronique comprise).\nPas de fêtes ni d’événements.\nAnimaux non admis dans les appartements 101, 102, 103 et 401.\nممنوع التدخين والحفلات"
+ },
+ "compare": [
+  {
+   "site": "Airbnb",
+   "room": "401",
+   "price": 900,
+   "checkedOn": "2026-12-21"
+  },
+  {
+   "site": "Airbnb",
+   "room": "402",
+   "price": 994,
+   "checkedOn": "2026-12-21"
+  },
+  {
+   "site": "Airbnb",
+   "room": "403",
+   "price": 829,
+   "checkedOn": "2026-12-21"
+  }
+ ]
+}
