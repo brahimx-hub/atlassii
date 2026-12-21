@@ -710,13 +710,19 @@ class DataStore {
   }
 
   /** A residence photo with the same address moves to the room; photos the room drops go back to the residence */
+  /** True when the residence or another room also shows this photo */
+  photoShownElsewhere(listing, unit, url) {
+    return (listing.images || []).some(i => i.url === url)
+      || this.data.units.some(u => u.listingId === listing.id && u.id !== unit.id && (u.images || []).some(i => i.url === url));
+  }
+
   setUnitImages(listingId, unitId, urls) {
     const listing = this.data.listings.find(l => l.id === Number(listingId));
     const unit = this.data.units.find(u => u.id === Number(unitId));
     if (!listing || !unit) return null;
     listing.images ||= [];
     const dropped = (unit.images || []).filter(i => !urls.includes(i.url));
-    listing.images.push(...dropped.map(i => ({ ...i, sortOrder: listing.images.length, isPrimary: false })));
+    listing.images.push(...dropped.filter(i => !this.photoShownElsewhere(listing, unit, i.url)).map(i => ({ ...i, sortOrder: listing.images.length, isPrimary: false })));
     const kept = new Map((unit.images || []).map(i => [i.url, i]));
     unit.images = urls.map((url, sortOrder) => {
       const own = kept.get(url);
@@ -735,7 +741,7 @@ class DataStore {
     if (idx === -1) return false;
     const [unit] = this.data.units.splice(idx, 1);
     const listing = this.data.listings.find(l => l.id === unit.listingId);
-    if (listing) listing.images = [...(listing.images || []), ...(unit.images || [])];
+    if (listing) listing.images = [...(listing.images || []), ...(unit.images || []).filter(i => !this.photoShownElsewhere(listing, unit, i.url))];
     this.save();
     return true;
   }

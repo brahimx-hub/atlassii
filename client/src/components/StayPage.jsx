@@ -65,7 +65,7 @@ function UnitCard({ unit, fallback, onPhotos, onChoose }) {
     <article className="rounded-2xl bg-white border border-[#d9e3e2] overflow-hidden flex flex-col">
       <button type="button" onClick={() => photos.length && onPhotos(photos)} className="relative block aspect-[4/3] bg-[#f4f8f8] cursor-pointer" aria-label={`${unit.name} · ${t('stayPage.photos')}`}>
         {photos[0]
-          ? <img src={resolveMediaUrl(photos[0])} alt="" loading="lazy" className="w-full h-full object-cover" />
+          ? <img src={resolveMediaUrl(photos[0])} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
           : <BedDouble className="w-10 h-10 m-auto text-[#0d3d45]/30" aria-hidden="true" />}
         {photos.length > 1 && <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-[11px]"><Images className="w-3.5 h-3.5" aria-hidden="true" />{photos.length}</span>}
       </button>

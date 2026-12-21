@@ -1765,14 +1765,26 @@ app.patch('/api/admin/listings/:id/stay', requireAdmin, async (req, res, next) =
 });
 
 // ─── ADMIN: rooms of a residence ─────────────────────────────────────────────
+/** Takes photos off a room (all but those in keep). One that is still shown elsewhere is dropped, the others go back to the residence. */
+async function releaseUnitImages(db, listingId, unitId, keep = []) {
+  const gone = await db.listingImage.findMany({ where: { unitId, url: { notIn: keep } }, select: { id: true, url: true } });
+  for (const { id, url } of gone) {
+    const elsewhere = await db.listingImage.findFirst({ where: { listingId, url, id: { not: id } }, select: { id: true } });
+    if (elsewhere) await db.listingImage.delete({ where: { id } });
+    else await db.listingImage.update({ where: { id }, data: { unitId: null } });
+  }
+}
+
 /** Puts these photos on a room: a residence photo with the same address moves to the room; a new address is added. */
 async function setUnitImages(db, listingId, unitId, urls) {
   const clean = [...new Set(urls.map(u => cleanMediaUrl(u?.url ?? u)).filter(Boolean))].slice(0, 30);
   if (!db) return store.setUnitImages(listingId, unitId, clean);
-  // Photos the room no longer uses go back to the residence, so nothing is lost
-  await db.listingImage.updateMany({ where: { unitId, url: { notIn: clean } }, data: { unitId: null } });
+  // Photos the room no longer uses go back to the residence, unless it already shows them
+  await releaseUnitImages(db, listingId, unitId, clean);
   for (const [sortOrder, url] of clean.entries()) {
-    const found = await db.listingImage.findFirst({ where: { listingId, url, OR: [{ unitId: null }, { unitId }] }, select: { id: true } });
+    // Its own copy first: the same photo may also be on the residence or on another room
+    const found = await db.listingImage.findFirst({ where: { listingId, url, unitId }, select: { id: true } })
+      || await db.listingImage.findFirst({ where: { listingId, url, unitId: null }, select: { id: true } });
     if (found) await db.listingImage.update({ where: { id: found.id }, data: { unitId, sortOrder, isPrimary: false } });
     else await db.listingImage.create({ data: { listingId, unitId, url, sortOrder } });
   }
@@ -1845,7 +1857,10 @@ app.delete('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, re
     if (!rooms.some(u => u.id === unitId)) return res.status(404).json({ error: 'Chambre introuvable.' });
     const used = db ? await db.booking.count({ where: { unitId } }) : store.unitBookingCounts(id).find(c => c.unitId === unitId)?._count._all || 0;
     if (used) return res.status(409).json({ code: 'UNIT_HAS_BOOKINGS', error: 'Cette chambre a des réservations : mettez-la en pause au lieu de la supprimer.' });
-    if (db) await db.unit.delete({ where: { id: unitId } }); // its photos go back to the residence
+    if (db) {
+      await releaseUnitImages(db, id, unitId);
+      await db.unit.delete({ where: { id: unitId } });
+    }
     else store.deleteUnit(unitId);
     return res.json({ data: { id: unitId } });
   } catch (error) { return next(error); }
