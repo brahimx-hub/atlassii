@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 
-/** Public "Client ID" of the site at Google (not a secret). Google sign-in stays hidden until it is set. */
-export const googleClientId = () => (process.env.GOOGLE_CLIENT_ID || '').trim();
+/** Public "Client ID" of the site at Google (not a secret). An empty GOOGLE_CLIENT_ID hides Google sign-in. */
+const SITE_CLIENT_ID = '1025967065293-6hck4c18mj1eo219q1etrlopj39rj23q.apps.googleusercontent.com';
+export const googleClientId = () => (process.env.GOOGLE_CLIENT_ID ?? SITE_CLIENT_ID).trim();
 
 const KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
