@@ -11,8 +11,8 @@ export const STATUS_STYLE = {
   CANCELLED: 'bg-stone-100 text-stone-600 border-stone-200'
 };
 
-export const CARD = 'lx-card';
-export const FIELD = 'lx-field border rounded-xl px-3 py-2 min-h-10 text-sm';
+export const CARD = 'dx-card';
+export const FIELD = 'border rounded-xl px-3 py-2 min-h-10 text-sm';
 
 /** Dates and money in the reader's language */
 export function useFormat() {

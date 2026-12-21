@@ -16,7 +16,7 @@ export function roomChoices(places, scope) {
       : [{ key: `l${p.id}`, listingId: p.id, label: p.title }]));
 }
 
-/** A month of one room: confirmed nights in leather brown, pending ones in amber */
+/** A month of one room: confirmed nights in teal, pending ones in amber */
 export function OwnerCalendar({ places, scope }) {
   const { t, isRtl } = useLanguage();
   const { day, monthName } = useFormat();
@@ -66,7 +66,7 @@ export function OwnerCalendar({ places, scope }) {
         </label>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => setMonth((m) => addMonths(m, -1))} aria-label={t('owner.prevMonth')} className="p-2 rounded-full hover:bg-white cursor-pointer"><Prev className="w-5 h-5" /></button>
-          <strong className="min-w-36 text-center text-sm text-[#2a211c] capitalize">{monthName(month)}</strong>
+          <strong className="min-w-36 text-center text-sm text-[#10211f] capitalize">{monthName(month)}</strong>
           <button type="button" onClick={() => setMonth((m) => addMonths(m, 1))} aria-label={t('owner.nextMonth')} className="p-2 rounded-full hover:bg-white cursor-pointer"><Next className="w-5 h-5" /></button>
         </div>
       </div>
@@ -84,10 +84,10 @@ export function OwnerCalendar({ places, scope }) {
                 if (!d) return <span key={`x${i}`} />;
                 const stay = stayOn(d);
                 const starts = stay && stay.checkIn === d;
-                const tone = !stay ? 'bg-[#f3ece2] text-stone-600' : stay.status === 'CONFIRMED' ? 'bg-[#8c4824] text-white' : 'bg-amber-200 text-amber-950';
+                const tone = !stay ? 'bg-[#eef5f4] text-stone-600' : stay.status === 'CONFIRMED' ? 'bg-[#0d3d45] text-white' : 'bg-amber-200 text-amber-950';
                 return (
                   <div key={d} title={stay ? `${stay.guestName} · ${t(`ownerBookings.status${stay.status}`)}` : undefined}
-                    className={`min-h-12 sm:min-h-16 rounded-lg p-1 text-start flex flex-col ${tone} ${d === today ? 'ring-2 ring-[#9a4f28]' : ''}`}>
+                    className={`min-h-12 sm:min-h-16 rounded-lg p-1 text-start flex flex-col ${tone} ${d === today ? 'ring-2 ring-[#c2412a]' : ''}`}>
                     <span className="text-[11px] font-bold tabular-nums">{Number(d.slice(8))}</span>
                     {starts && <span className="text-[10px] leading-tight truncate">{stay.guestName.split(' ')[0]}</span>}
                   </div>
@@ -95,7 +95,7 @@ export function OwnerCalendar({ places, scope }) {
               })}
             </div>
             <div className="flex gap-4 mt-3 text-[11px] text-stone-600">
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#8c4824]" aria-hidden="true" />{t('owner.legendConfirmed')}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#0d3d45]" aria-hidden="true" />{t('owner.legendConfirmed')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-200" aria-hidden="true" />{t('owner.legendPending')}</span>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function OwnerCalendar({ places, scope }) {
                 {data.bookings.map((b) => (
                   <li key={b.id} className={`${CARD} p-3 flex flex-wrap items-center gap-2 text-xs`}>
                     <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${STATUS_STYLE[b.status]}`}>{t(`ownerBookings.status${b.status}`)}</span>
-                    <strong className="text-[#2a211c]">{b.guestName}</strong>
+                    <strong className="text-[#10211f]">{b.guestName}</strong>
                     <span className="text-stone-600">{day(b.checkIn)} → {day(b.checkOut)} · {nightsOf(b)} {t('ownerBookings.nights')} · {b.guests} {t('ownerBookings.guests')}</span>
                     {room.listingId && b.room && b.room !== room.label && <span className="text-stone-500">· {b.room}</span>}
                   </li>

@@ -22,9 +22,9 @@ const TYPES = [
 const SMALL_VIDEO = 2.5 * 1024 * 1024;
 const LARGE_VIDEO = 300 * 1024 * 1024;
 
-const FIELD = 'w-full px-4 py-3 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl text-base sm:text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28] focus:ring-2 focus:ring-[#9a4f28]/20';
-const LABEL = 'block text-sm font-semibold text-[#2a211c] mb-1.5';
-const PICK = 'cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#9a4f28]';
+const FIELD = 'w-full px-4 py-3 bg-[#f6faf9] border border-[#d9e3e2] rounded-xl text-base sm:text-sm text-[#10211f] focus:outline-none focus:border-[#c2412a] focus:ring-2 focus:ring-[#c2412a]/20';
+const LABEL = 'block text-sm font-semibold text-[#10211f] mb-1.5';
+const PICK = 'cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#c2412a]';
 
 /** Shrinks a photo to a size that uploads quickly. Returns null when the browser cannot read it. */
 export function shrinkPhoto(file) {
@@ -225,10 +225,10 @@ export function PublishTab({ token }) {
   };
 
   return (
-    <form onSubmit={submit} dir="ltr" lang="fr" className="bg-white rounded-2xl border border-[#e5e0d8] p-5 sm:p-8 max-w-3xl mx-auto space-y-8">
+    <form onSubmit={submit} dir="ltr" lang="fr" className="bg-white rounded-2xl border border-[#d9e3e2] p-5 sm:p-8 max-w-3xl mx-auto space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-[#2a211c]">Publier un bien</h2>
-        <p className="mt-1 text-sm text-[#5c4f45]">Un lien, une photo ou une vidéo suffit.</p>
+        <h2 className="text-xl font-bold text-[#10211f]">Publier un bien</h2>
+        <p className="mt-1 text-sm text-[#4a5f5c]">Un lien, une photo ou une vidéo suffit.</p>
       </div>
 
       {published && (
@@ -241,24 +241,24 @@ export function PublishTab({ token }) {
       <section>
         <p className={LABEL}>Photos et vidéos de votre téléphone</p>
         <div className="flex flex-wrap gap-3">
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#9a4f28] text-[#2a211c]`}>
-            <ImagePlus className="w-4 h-4 text-[#9a4f28]" aria-hidden="true" />
+          <label className={`${PICK} border border-[#cfdcdb] hover:border-[#c2412a] text-[#10211f]`}>
+            <ImagePlus className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />
             Ajouter des photos
             <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
           </label>
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#9a4f28] text-[#2a211c]`}>
-            <Video className="w-4 h-4 text-[#9a4f28]" aria-hidden="true" />
+          <label className={`${PICK} border border-[#cfdcdb] hover:border-[#c2412a] text-[#10211f]`}>
+            <Video className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />
             Ajouter des vidéos
             <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v" multiple onChange={addVideos} className="sr-only" />
           </label>
         </div>
-        <p className="mt-2 text-sm text-[#5c4f45]">
+        <p className="mt-2 text-sm text-[#4a5f5c]">
           Les vidéos ajoutées ici démarrent toutes seules sur le site. La première photo sert de couverture. {directUpload ? 'Vidéos jusqu’à 300 Mo.' : 'Vidéos jusqu’à 2,5 Mo pour le moment.'}
         </p>
         {(photos.length > 0 || videos.length > 0) && (
           <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
             {[...photos.map((item) => [item, setPhotos]), ...videos.map((item) => [item, setVideos, true])].map(([item, setList, isVideo], i) => (
-              <li key={item.id} className="relative aspect-square rounded-xl overflow-hidden bg-[#f0ede6]">
+              <li key={item.id} className="relative aspect-square rounded-xl overflow-hidden bg-[#edf3f2]">
                 {isVideo
                   ? <video src={`${item.preview}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
                   : <img src={item.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />}
@@ -285,12 +285,12 @@ export function PublishTab({ token }) {
             placeholder="https://www.instagram.com/reel/…"
             className={FIELD}
           />
-          <button type="button" onClick={() => addLink()} disabled={Boolean(busy) || !linkText.trim()} className={`lx-btn shrink-0 !min-h-11`}>
+          <button type="button" onClick={() => addLink()} disabled={Boolean(busy) || !linkText.trim()} className={`dx-btn shrink-0 !min-h-11`}>
             <Link2 className="w-4 h-4" aria-hidden="true" />
             Ajouter le lien
           </button>
         </div>
-        <p className="mt-2 text-sm text-[#5c4f45]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
+        <p className="mt-2 text-sm text-[#4a5f5c]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
         {videos.length === 0 && links.some((l) => l.provider !== 'youtube') && (
           <p className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
             Instagram, TikTok et Facebook peuvent afficher leur propre bouton au lieu de lancer la vidéo. Pour une lecture automatique, ajoutez aussi le fichier de la vidéo.
@@ -300,9 +300,9 @@ export function PublishTab({ token }) {
         {links.length > 0 && (
           <ul className="mt-4 grid sm:grid-cols-2 gap-4">
             {links.map((link) => (
-              <li key={link.url} className="rounded-xl border border-[#e5e0d8] overflow-hidden">
+              <li key={link.url} className="rounded-xl border border-[#d9e3e2] overflow-hidden">
                 <div className={link.vertical ? 'h-96' : 'h-56'}><VideoEmbed value={link.url} /></div>
-                <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[#2a211c]">
+                <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[#10211f]">
                   {PROVIDER_LABELS[link.provider]}
                   <button type="button" onClick={() => setLinks((prev) => prev.filter((l) => l.url !== link.url))} className="p-2 text-rose-700 hover:text-rose-900 cursor-pointer" aria-label={`Retirer le lien ${PROVIDER_LABELS[link.provider]}`}>
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -351,8 +351,8 @@ export function PublishTab({ token }) {
 
       {form.status === 'for_stay' && <StayFields value={stay} onChange={setStay} fieldClass={FIELD} />}
 
-      <details className="group border-t border-[#e5e0d8] pt-5">
-        <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#2a211c] list-none">
+      <details className="group border-t border-[#d9e3e2] pt-5">
+        <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#10211f] list-none">
           Plus de détails (facultatif)
           <ChevronDown className="w-5 h-5 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
@@ -388,14 +388,14 @@ export function PublishTab({ token }) {
         </div>
       </details>
 
-      <div className="border-t border-[#e5e0d8] pt-5 space-y-4">
+      <div className="border-t border-[#d9e3e2] pt-5 space-y-4">
         {error && (
           <p role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2">
             <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </p>
         )}
-        <button type="submit" disabled={Boolean(busy)} className="w-full sm:w-auto px-8 py-3.5 bg-[#a55a38] hover:bg-[#8d4a2c] text-white text-sm font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70">
+        <button type="submit" disabled={Boolean(busy)} className="w-full sm:w-auto px-8 py-3.5 bg-[#a33421] hover:bg-[#a33421] text-white text-sm font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70">
           {busy ? <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePlus2 className="w-4 h-4" aria-hidden="true" />}
           <span aria-live="polite">{busy || 'Publier le bien'}</span>
         </button>

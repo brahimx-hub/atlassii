@@ -59,7 +59,7 @@ export function OwnerReviews({ scope }) {
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <Stars value={r.rating} />
             <span className="sr-only">{t('stay.rateStars', r.rating)}</span>
-            <strong className="text-sm text-[#2a211c]">{r.name}</strong>
+            <strong className="text-sm text-[#10211f]">{r.name}</strong>
             <span className="text-xs text-stone-500"><bdi>{localizeListing({ title: r.listingTitle, i18n: r.listingI18n }).title}{r.room ? ` · ${r.room}` : ''}</bdi>{r.checkIn && <> · <bdi>{day(r.checkIn)} → {day(r.checkOut)}</bdi></>}</span>
           </div>
           {r.hidden && <p className="inline-flex items-center gap-1 text-[11px] text-stone-500 mb-1"><EyeOff className="w-3 h-3" aria-hidden="true" />{t('owner.hiddenByTeam')}</p>}
@@ -71,8 +71,8 @@ export function OwnerReviews({ scope }) {
             </div>
           )}
           {r.ownerReply ? (
-            <div className="mt-3 ps-3 border-s-2 border-[#2a211c] text-sm">
-              <strong className="block text-xs text-[#2a211c] mb-0.5">{t('owner.yourReply')}</strong>
+            <div className="mt-3 ps-3 border-s-2 border-[#10211f] text-sm">
+              <strong className="block text-xs text-[#10211f] mb-0.5">{t('owner.yourReply')}</strong>
               <p className="text-stone-700 whitespace-pre-line" dir="auto">{r.ownerReply}</p>
             </div>
           ) : (
@@ -80,7 +80,7 @@ export function OwnerReviews({ scope }) {
               <textarea rows={2} maxLength={1000} value={drafts[r.id] || ''} onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}
                 placeholder={t('owner.replyPlaceholder')} aria-label={t('owner.replyPlaceholder')} className={`${FIELD} w-full`} />
               {failed[r.id] && <p role="alert" className="text-xs text-rose-700">{t('owner.replyFailed')}</p>}
-              <button type="submit" disabled={busy === r.id || !(drafts[r.id] || '').trim()} className="self-start lx-btn">
+              <button type="submit" disabled={busy === r.id || !(drafts[r.id] || '').trim()} className="self-start dx-btn">
                 {t('owner.replySend')}
               </button>
             </form>
