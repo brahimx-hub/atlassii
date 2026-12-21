@@ -538,6 +538,7 @@ export function App() {
             <button type="button" onClick={() => { changePurpose('RENT'); scrollToListings(); }} className="hover:underline cursor-pointer">{t('nav.rent')}</button>
             <a href="#stays" className="hover:underline">{t('stay.navLabel')}</a>
             <a href="#about" className="hover:underline">{t('home.navAbout')}</a>
+            <a href="/confidentialite" className="hover:underline">{t('footer.privacy')}</a>
             <a href="/admin" className="hover:underline">Admin</a>
             <a href="#top" className="hover:underline">{t('footer.top')}</a>
           </nav>

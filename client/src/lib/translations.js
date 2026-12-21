@@ -334,6 +334,7 @@ export const translations = {
 
     // Footer
     footer: {
+      privacy: 'الخصوصية',
       copyright: `© ${new Date().getFullYear()} عقارات أطلسي · المملكة المغربية`,
       top: 'إلى الأعلى',
     },
@@ -1067,6 +1068,7 @@ export const translations = {
 
     // Footer
     footer: {
+      privacy: 'Confidentialité',
       copyright: `© ${new Date().getFullYear()} Atlassi Immobilier · Maroc`,
       top: 'Haut de page',
     },

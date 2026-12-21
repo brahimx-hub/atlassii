@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { LanguageProvider } from './lib/i18n.jsx';
 import AdminPage from './components/AdminPage.jsx';
 import { OwnerDashboard, OWNER_PATH } from './components/owner/OwnerDashboard.jsx';
+import { PrivacyPage, PRIVACY_PATH } from './components/PrivacyPage.jsx';
 
 const path = window.location.pathname.toLowerCase();
 const isAdmin = path.startsWith('/admin');
@@ -13,7 +14,7 @@ const isOwner = path.startsWith(OWNER_PATH);
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <LanguageProvider>
-      {isAdmin ? <AdminPage /> : isOwner ? <OwnerDashboard /> : <App />}
+      {isAdmin ? <AdminPage /> : isOwner ? <OwnerDashboard /> : path.startsWith(PRIVACY_PATH) ? <PrivacyPage /> : <App />}
     </LanguageProvider>
   </StrictMode>,
 );
