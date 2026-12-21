@@ -19,6 +19,8 @@ export const ADMIN_WORDS = {
   'Annonces': ['الإعلانات', 'Listings'],
   'Réservations': ['الحجوزات', 'Bookings'],
   'Séjours': ['الحجوزات', 'Bookings'],
+  'Calendrier': ['اليومية', 'Calendar'],
+  'Ces dates sont fermées dans le calendrier. Ouvrez-les d’abord.': ['هاد التواريخ مسدودين فاليومية. حلهم هوما الأولين.', 'These dates are closed in the calendar. Open them first.'],
   'Publier un bien': ['نشر عقار', 'Publish a property'],
   'Publier': ['نشر', 'Publish'],
   'Messages': ['الرسائل', 'Messages'],

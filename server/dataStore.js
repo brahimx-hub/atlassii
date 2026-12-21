@@ -645,6 +645,7 @@ class DataStore {
     this.data.units = this.data.units.filter(u => u.listingId !== Number(listingId));
     this.data.bookings = this.data.bookings.filter(b => b.listingId !== Number(listingId));
     this.data.reviews = this.data.reviews.filter(r => r.listingId !== Number(listingId));
+    this.clearCalendar(r => r.listingId === Number(listingId));
     this.save();
     return true;
   }
@@ -746,8 +747,40 @@ class DataStore {
     const [unit] = this.data.units.splice(idx, 1);
     const listing = this.data.listings.find(l => l.id === unit.listingId);
     if (listing) listing.images = [...(listing.images || []), ...(unit.images || []).filter(i => !this.photoShownElsewhere(listing, unit, i.url))];
+    this.clearCalendar(r => r.unitId === unit.id);
     this.save();
     return true;
+  }
+
+  // Closed nights, day prices and shared calendars: the few Prisma calls server/calendar.js makes, on the file store
+  table(name) {
+    const rows = this.data[name] ||= [];
+    const same = (value, want) => {
+      if (want instanceof Date) return Date.parse(value) === want.getTime();
+      if (want === null || typeof want !== 'object') return (value ?? null) === want;
+      if (want.in) return want.in.includes(value);
+      const time = Date.parse(value);
+      return (!want.gte || time >= want.gte.getTime()) && (!want.lt || time < want.lt.getTime());
+    };
+    const matches = (where) => (row) => Object.entries(where).every(([key, want]) => same(row[key], want));
+    const plain = (data) => JSON.parse(JSON.stringify(data)); // dates become text, as in the file
+    const add = (data) => {
+      const row = { id: rows.reduce((max, r) => Math.max(max, r.id), 0) + 1, ...plain(data) };
+      rows.push(row);
+      return row;
+    };
+    const change = (list, edit) => { list.forEach(edit); this.save(); return { count: list.length }; };
+    return {
+      findMany: async ({ where }) => rows.filter(matches(where)).map((r) => ({ ...r })),
+      create: async ({ data }) => { const row = add(data); this.save(); return { ...row }; },
+      createMany: async ({ data }) => change(data, add),
+      updateMany: async ({ where, data }) => change(rows.filter(matches(where)), (r) => Object.assign(r, plain(data))),
+      deleteMany: async ({ where }) => change(rows.filter(matches(where)), (r) => rows.splice(rows.indexOf(r), 1))
+    };
+  }
+
+  clearCalendar(test) {
+    for (const name of ['closedNight', 'dayPrice', 'calendarFeed', 'calendarShare']) this.data[name] = (this.data[name] || []).filter(r => !test(r));
   }
 
   /** Bookings per room, shaped like Prisma's groupBy */

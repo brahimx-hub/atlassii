@@ -62,7 +62,7 @@ export function OwnerBookings({ scope, onShowToast }) {
       await load();
       if (next !== booking.status) onShowToast?.({ type: 'success', message: t(`ownerBookings.status${next}`) });
     } catch (err) {
-      setErrors((e) => ({ ...e, [booking.id]: err?.code === 'DATES_TAKEN' ? t('ownerBookings.datesTaken') : t('ownerBookings.failed') }));
+      setErrors((e) => ({ ...e, [booking.id]: err?.code === 'DATES_TAKEN' ? t('ownerBookings.datesTaken') : err?.code === 'DATES_CLOSED' ? t('ownerBookings.datesClosed') : t('ownerBookings.failed') }));
     } finally {
       setBusyId(null);
     }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BedDouble, CheckCircle2, Phone, Users } from 'lucide-react';
 import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
-import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween } from '../lib/stayPrice';
+import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween, nightsByPrice, priceForStay } from '../lib/stayPrice';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 import { StayCalendar } from './StayCalendar';
 
@@ -37,7 +37,8 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   useEffect(() => { if (preferredUnit?.id) setUnitId(preferredUnit.id); }, [preferredUnit]);
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [message, setMessage] = useState('');
-  const [booked, setBooked] = useState([]);
+  // The nights taken and the days with their own price, of the room they were asked for
+  const [taken, setTaken] = useState({ unitId: undefined, booked: [], prices: {} });
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(null);
@@ -46,8 +47,13 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
   // The nights already taken: of the whole place, or of the room picked in a residence
   useEffect(() => {
-    if (isResidence && !unitId) { setBooked([]); return; }
-    bookingsApi.booked(property.id, unitId).then((res) => setBooked(res.data || [])).catch(() => {});
+    if (isResidence && !unitId) return undefined;
+    let live = true;
+    bookingsApi.booked(property.id, unitId).then((res) => {
+      if (!live) return;
+      setTaken({ unitId, booked: res.data || [], prices: res.prices || {} });
+    }).catch(() => {});
+    return () => { live = false; };
   }, [property.id, isResidence, unitId]);
 
   // The rooms; with full dates, only those free on every night
@@ -69,6 +75,9 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   }, [property.id, isResidence, checkIn, checkOut, nights]);
 
   const room = rooms.find((u) => u.id === unitId) || null;
+  const current = taken.unitId === unitId && (!isResidence || unitId);
+  const booked = useMemo(() => (current ? taken.booked : []), [current, taken]);
+  const dayPrices = current ? taken.prices : {};
   const priced = isResidence ? room : { basePrice: property.price };
   const nightly = nightlyPriceFor(priced, nights);
   const callOnly = nights > 0 && needsCall(priced, nights);
@@ -79,7 +88,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   const maxGuests = (isResidence ? room?.maxGuests : property.maxGuests) || property.maxGuests || 10;
   useEffect(() => { setGuests((g) => String(Math.min(Number(g) || 1, maxGuests))); }, [maxGuests]);
 
-  const total = nights * nightly;
+  const total = priced && nights > 0 ? priceForStay(priced, checkIn, nights, dayPrices) : 0;
   const pickDates = ({ checkIn: from, checkOut: to }) => {
     setCheckIn(from);
     setCheckOut(to);
@@ -190,7 +199,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
         <textarea rows={2} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} className={`${FIELD} mt-1`} />
       </label>
 
-      {nights > 0 && !clash && !callOnly && (!isResidence || room) && !(nightly > 0) && (
+      {nights > 0 && !clash && !callOnly && (!isResidence || room) && !(total > 0) && (
         <p className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.nights', nights)} • {t('stay.priceOnRequest')}</p>
       )}
       {callOnly && !clash && (
@@ -202,12 +211,14 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
           </div>
         </div>
       )}
-      {nights > 0 && !clash && !callOnly && nightly > 0 && (
+      {nights > 0 && !clash && !callOnly && total > 0 && (
         <dl className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45] flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <dt>{formatPrice(nightly)} × {t('stay.nights', nights)}{priced?.basePrice && nightly < priced.basePrice ? <span className="block text-[11px] text-emerald-800">{t('stay.longStayApplied')}</span> : null}</dt>
-            <dd className="font-mono">{formatPrice(total)}</dd>
-          </div>
+          {nightsByPrice(priced, checkIn, nights, dayPrices).map((g) => (
+            <div key={g.price} className="flex items-center justify-between gap-3">
+              <dt>{formatPrice(g.price)} × {t('stay.nights', g.nights)}{g.price === nightly && nightly < priced.basePrice ? <span className="block text-[11px] text-emerald-800">{t('stay.longStayApplied')}</span> : null}</dt>
+              <dd className="font-mono">{formatPrice(g.price * g.nights)}</dd>
+            </div>
+          ))}
           <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#d9e3e2] font-bold">
             <dt>{t('stay.total')}</dt>
             <dd className="font-mono">{formatPrice(total)}</dd>

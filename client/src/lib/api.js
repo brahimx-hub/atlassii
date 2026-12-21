@@ -100,10 +100,24 @@ export const ownerApi = {
   revenue: (scope) => api(`/me/owner/revenue${query({ ...scope, months: 12 })}`),
   units: () => api('/me/owner/units'),
   place: (id) => api(`/me/owner/listings/${id}`),
-  calendar: (params) => api(`/me/owner/calendar${query(params)}`),
   reviews: (scope) => api(`/me/owner/reviews${query(scope)}`),
   reply: (reviewId, reply) => api(`/reviews/${reviewId}/reply`, { method: 'POST', body: JSON.stringify({ reply }) }),
   dismissInspection: (bookingId) => api(`/bookings/${bookingId}/inspection-dismiss`, { method: 'PATCH' })
+};
+
+/** The calendar of every apartment: `owner` for their own stays, otherwise the team with its admin token */
+export const boardApi = (owner, token) => {
+  const call = (path, method = 'GET', body) => api(path, { method, ...(body && { body: JSON.stringify(body) }), ...(token && { headers: { Authorization: `Bearer ${token}` } }) });
+  const at = (listingId, path) => `${editPath(listingId, owner)}${path}`;
+  return {
+    load: () => call(owner ? '/me/owner/board' : '/admin/board'),
+    nights: (listingId, change) => call(at(listingId, '/nights'), 'POST', change),
+    calendars: (listingId, unitId) => call(at(listingId, `/calendars${query({ unitId })}`)),
+    addCalendar: (listingId, data) => call(at(listingId, '/calendars'), 'POST', data),
+    syncCalendar: (listingId, id) => call(at(listingId, `/calendars/${id}/sync`), 'POST'),
+    removeCalendar: (listingId, id) => call(at(listingId, `/calendars/${id}`), 'DELETE'),
+    status: (bookingId, status) => call(`${owner ? '' : '/admin'}/bookings/${bookingId}/status`, 'PATCH', { status })
+  };
 };
 
 // The guest's own stays and reviews

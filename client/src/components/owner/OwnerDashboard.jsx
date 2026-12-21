@@ -9,7 +9,7 @@ import { DashShell } from '../dash/Dash';
 import { FIELD, LoadError, useFormat } from './shared';
 import { OwnerOverview } from './OwnerOverview';
 import { OwnerBookings } from './OwnerBookings';
-import { OwnerCalendar } from './OwnerCalendar';
+import { CalendarBoard } from '../board/CalendarBoard';
 import { OwnerRooms } from './OwnerRooms';
 import { OwnerReviews } from './OwnerReviews';
 
@@ -100,7 +100,7 @@ export function OwnerDashboard() {
   const content = {
     overview: <OwnerOverview scope={scope} onOpenTab={openTab} onPickPlace={(id) => { setFilter(`l${id}`); window.scrollTo({ top: 0 }); }} />,
     bookings: <OwnerBookings scope={scopeWithListing} onShowToast={showToast} />,
-    calendar: <OwnerCalendar places={places} scope={scopeWithListing} />,
+    calendar: <CalendarBoard owner scope={scopeWithListing} />,
     rooms: <OwnerRooms places={places} scope={scopeWithListing} onChanged={loadPlaces} />,
     reviews: <OwnerReviews scope={scope} />
   }[tab];

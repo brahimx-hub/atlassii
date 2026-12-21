@@ -77,6 +77,10 @@ model Listing {
   bookings     Booking[]
   units        Unit[]
   reviews      Review[]
+  closedNights ClosedNight[]
+  dayPrices    DayPrice[]
+  feeds        CalendarFeed[]
+  shares       CalendarShare[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -122,6 +126,10 @@ model Unit {
   images      ListingImage[]
   bookings    Booking[]
   reviews     Review[]
+  closedNights ClosedNight[]
+  dayPrices   DayPrice[]
+  feeds       CalendarFeed[]
+  shares      CalendarShare[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -138,6 +146,66 @@ enum UnitKind {
 enum UnitStatus {
   ACTIVE
   PAUSED
+}
+
+// A night that cannot be booked: closed by hand, or taken on another site (feedId).
+// In the four models below, unitId is empty for a place booked as a whole.
+model ClosedNight {
+  id        Int           @id @default(autoincrement())
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  unit      Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId    Int?
+  day       DateTime
+  note      String?
+  feed      CalendarFeed? @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  feedId    Int?
+
+  @@index([listingId, unitId, day])
+  @@index([feedId])
+}
+
+// The price of one night, when the team gives it its own
+model DayPrice {
+  id        Int      @id @default(autoincrement())
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId    Int?
+  day       DateTime
+  price     Float
+
+  @@index([listingId, unitId, day])
+}
+
+// The calendar of the same apartment on another booking site (iCalendar link)
+model CalendarFeed {
+  id        Int           @id @default(autoincrement())
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  unit      Unit?         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId    Int?
+  name      String
+  url       String
+  triedAt   DateTime?
+  syncedAt  DateTime?
+  error     String?
+  nights    ClosedNight[]
+  createdAt DateTime      @default(now())
+
+  @@index([listingId, unitId])
+}
+
+// The secret address where other sites read the nights booked on Atlassi
+model CalendarShare {
+  token     String   @id
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId    Int?
+  createdAt DateTime @default(now())
+
+  @@index([listingId, unitId])
 }
 
 // A request to stay in a place for some nights. The team confirms it by hand.

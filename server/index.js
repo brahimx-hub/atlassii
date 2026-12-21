@@ -13,12 +13,14 @@ import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendB
 import { googleClientId, readGoogleToken } from './google.js';
 import { previewLink } from './linkPreview.js';
 import { registerOwnerRoutes, reviewSummary } from './owner.js';
+import { createCalendar, daysToStays } from './calendar.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
 
 dotenv.config();
 
 const app = express();
+const calendar = createCalendar({ store });
 if (process.env.VERCEL) app.set('trust proxy', 1); // rate limits count each visitor, not Vercel's proxy
 const PORT = process.env.PORT || 5000;
 const hasDatabase = Boolean(process.env.DATABASE_URL);
@@ -1358,12 +1360,13 @@ async function unitsOf(db, listingId, activeOnly = false) {
     : store.getUnits(listingId, activeOnly);
 }
 
-/** Room ids of this residence that have a confirmed stay on some of these nights */
+/** Room ids of this residence that are booked or closed on some of these nights */
 async function busyUnitIds(db, listingId, checkIn, checkOut) {
   const rows = db
     ? await db.booking.findMany({ where: { listingId, unitId: { not: null }, status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { unitId: true } })
     : store.getBookings(listingId, ['CONFIRMED']).filter(b => b.unitId && overlaps(b, { checkIn, checkOut }));
-  return new Set(rows.map(b => b.unitId));
+  const closed = await calendar.closedNights(db, { listingId, from: checkIn, to: checkOut });
+  return new Set([...rows, ...closed].map(b => b.unitId).filter(Boolean));
 }
 
 /** What a guest may see of a room */
@@ -1380,15 +1383,16 @@ async function findStay(db, id) {
   return listing?.purpose === 'STAY' ? listing : null;
 }
 
-/** Confirmed stays of a place, or of one room when unitId is given, without anything about the guests */
-async function confirmedStays(db, listingId, unitId) {
+/** Nights taken in a place, or in one room when unitId is given: confirmed stays and closed nights, without anything about the guests */
+async function takenStays(db, listingId, unitId) {
   const rows = db
     ? await db.booking.findMany({ where: { listingId, ...(unitId && { unitId }), status: 'CONFIRMED', checkOut: { gt: new Date() } }, select: { checkIn: true, checkOut: true }, orderBy: { checkIn: 'asc' } })
     : store.getBookings(listingId, ['CONFIRMED']).filter(b => (!unitId || b.unitId === unitId) && new Date(b.checkOut) > new Date());
-  return rows.map(b => ({ checkIn: dayString(b.checkIn), checkOut: dayString(b.checkOut) }));
+  const closed = await calendar.closedNights(db, { listingId, unitId: unitId ?? null, from: parseDay(dayString(new Date())) });
+  return [...rows.map(b => ({ checkIn: dayString(b.checkIn), checkOut: dayString(b.checkOut) })), ...daysToStays(closed.map(c => dayString(c.day)))];
 }
 
-// Stays that already have a confirmed booking on some of these nights
+// Stays that are already booked or closed on some of these nights
 app.get('/api/stays/busy', async (req, res, next) => {
   try {
     const checkIn = parseDay(req.query.checkIn);
@@ -1398,8 +1402,9 @@ app.get('/api/stays/busy', async (req, res, next) => {
     const rows = db
       ? await db.booking.findMany({ where: { status: 'CONFIRMED', checkIn: { lt: checkOut }, checkOut: { gt: checkIn } }, select: { listingId: true, unitId: true } })
       : store.data.bookings.filter(b => b.status === 'CONFIRMED' && overlaps(b, { checkIn, checkOut }));
+    const closed = await calendar.closedNights(db, { from: checkIn, to: checkOut });
     const taken = new Map(); // listingId -> ids of its rooms taken those nights
-    for (const b of rows) {
+    for (const b of [...rows, ...closed]) {
       if (!taken.has(b.listingId)) taken.set(b.listingId, new Set());
       if (b.unitId) taken.get(b.listingId).add(b.unitId);
     }
@@ -1424,11 +1429,15 @@ app.get('/api/listings/:id/booked', async (req, res, next) => {
     const id = Number(req.params.id);
     if (!await findStay(db, id)) return res.status(404).json({ error: 'Stay not found.' });
     const rooms = await unitsOf(db, id);
-    if (!rooms.length) return res.json({ data: await confirmedStays(db, id) });
+    const answer = async (unitId) => {
+      await calendar.refresh(db, { listingIds: [id], unitId: unitId ?? null, minutes: 10 });
+      return res.json({ data: await takenStays(db, id, unitId), prices: await calendar.dayPrices(db, id, unitId, parseDay(dayString(new Date()))) });
+    };
+    if (!rooms.length) return await answer();
     // A residence: the nights of one room, chosen with ?unitId=
     const unitId = Number(req.query.unitId);
     if (!rooms.some(u => u.id === unitId)) return res.json({ data: [] });
-    return res.json({ data: await confirmedStays(db, id, unitId) });
+    return await answer(unitId);
   } catch (error) { return next(error); }
 });
 
@@ -1443,6 +1452,7 @@ app.get('/api/listings/:id/units', async (req, res, next) => {
       const checkIn = parseDay(req.query.checkIn);
       const checkOut = parseDay(req.query.checkOut);
       if (!checkIn || !checkOut || checkOut <= checkIn) return res.status(400).json({ error: 'Invalid dates.', code: 'BAD_DATES' });
+      await calendar.refresh(db, { listingIds: [id], minutes: 10 });
       const busy = await busyUnitIds(db, id, checkIn, checkOut);
       rooms = rooms.filter(u => !busy.has(u.id));
     }
@@ -1487,7 +1497,8 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     }
     const message = String(body.message || '').trim().slice(0, 1000) || null;
     const stay = { checkIn, checkOut };
-    if ((await confirmedStays(db, listingId, unit?.id)).some((b) => overlaps(b, stay))) {
+    await calendar.refresh(db, { listingIds: [listingId], unitId: unit?.id ?? null, minutes: 2 });
+    if ((await takenStays(db, listingId, unit?.id)).some((b) => overlaps(b, stay))) {
       return res.status(409).json({ code: 'DATES_TAKEN', error: 'These dates are already booked.' });
     }
 
@@ -1496,7 +1507,7 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
       return res.status(400).json({ code: 'CALL_TO_BOOK', error: 'For a stay this long, call us to agree on the price.' });
     }
     const lang = body.lang === 'ar' ? 'ar' : 'fr'; // emails to the guest use the language they booked in
-    const total = priceForStay(priced, nights);
+    const total = priceForStay(priced, dayString(checkIn), nights, await calendar.dayPrices(db, listingId, unit?.id, checkIn, checkOut));
     const data = { listingId, unitId: unit?.id ?? null, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total };
     const booking = db
       ? await db.booking.create({ data })
@@ -1517,6 +1528,10 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
 
 /* ─── BOOKINGS: shared by the team's admin page and the owner's own page ──── */
 const BOOKING_STATUSES = new Set(['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED']);
+const CONFLICT = {
+  booked: { code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' },
+  closed: { code: 'DATES_CLOSED', error: 'Ces dates sont fermées dans le calendrier. Ouvrez-les d’abord.' }
+};
 
 /** The owner of a place, unless the place is still on the team's own account. */
 async function listingOwner(db, listing) {
@@ -1561,7 +1576,8 @@ async function notifyListingOwner(db, listing, booking, { kind, nights, guest })
  * Confirms, declines, cancels or re-opens a booking, and tells the guest.
  * `by` is 'team' when the admin page did it and 'owner' when the owner did:
  * the other side is then told, so nobody answers the same request twice.
- * Returns { conflict: true } when another confirmed stay already holds those nights.
+ * Returns { conflict: true } when another confirmed stay already holds those nights,
+ * and { conflict: true, closed: true } when they are closed in the calendar.
  */
 async function changeBookingStatus(db, booking, { status, note, noteField, by }) {
   if (status === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
@@ -1571,6 +1587,9 @@ async function changeBookingStatus(db, booking, { status, note, noteField, by })
       ? await db.booking.findMany({ where: { listingId: booking.listingId, ...sameRoom, status: 'CONFIRMED', id: { not: booking.id } } })
       : store.getBookings(booking.listingId, ['CONFIRMED']).filter((b) => b.id !== booking.id && (!booking.unitId || b.unitId === booking.unitId));
     if (others.some((b) => overlaps(b, booking))) return { conflict: true };
+    await calendar.refresh(db, { listingIds: [booking.listingId], unitId: booking.unitId ?? null, minutes: 2 });
+    const closed = await calendar.closedNights(db, { listingId: booking.listingId, unitId: booking.unitId ?? null, from: booking.checkIn, to: booking.checkOut });
+    if (closed.length) return { conflict: true, closed: true };
   }
 
   const changes = { status, ...(note !== undefined && noteField && { [noteField]: String(note).slice(0, 1000) }) };
@@ -1643,9 +1662,7 @@ app.patch('/api/bookings/:id/status', requireAuth, async (req, res, next) => {
     if (!booking) return res.status(404).json({ error: 'Booking not found or unauthorized.' });
 
     const result = await changeBookingStatus(db, booking, { status, note: ownerNote, noteField: 'ownerNote', by: 'owner' });
-    if (result.conflict) {
-      return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
-    }
+    if (result.conflict) return res.status(409).json(CONFLICT[result.closed ? 'closed' : 'booked']);
     return res.json({ data: result.updated });
   } catch (error) { return next(error); }
 });
@@ -1665,6 +1682,8 @@ const requireAdmin = async (req, res, next) => {
 
 // Owner space, reviews and the room check after a stay (owner.js)
 registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
+// The calendar of every apartment, for the team and the owners (calendar.js)
+calendar.register(app, { getPrisma, requireAuth, requireAdmin, ownStay });
 
 // ─── ADMIN ROUTES ─────────────────────────────────────────────────────────────
 // All routes under /api/admin require ADMIN role.
@@ -2263,9 +2282,7 @@ app.patch('/api/admin/bookings/:id/status', requireAdmin, async (req, res, next)
     if (!booking) return res.status(404).json({ error: 'Booking not found.' });
 
     const result = await changeBookingStatus(db, booking, { status, note: adminNote, noteField: 'adminNote', by: 'team' });
-    if (result.conflict) {
-      return res.status(409).json({ code: 'DATES_TAKEN', error: 'Ces dates sont déjà confirmées pour un autre client.' });
-    }
+    if (result.conflict) return res.status(409).json(CONFLICT[result.closed ? 'closed' : 'booked']);
     return res.json({ data: result.updated });
   } catch (error) { return next(error); }
 });

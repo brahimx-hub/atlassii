@@ -35,7 +35,23 @@ export function needsCall(unit, nights) {
   return Boolean(rule?.callFromNights && nights >= rule.callFromNights);
 }
 
-/** Nights × the nightly price for that length */
-export function priceForStay(unit, nights) {
-  return nights * nightlyPriceFor(unit, nights);
+/**
+ * The nights of a stay grouped by price: [{ price, nights }], in order of the first night.
+ * `dayPrices` ({ '2026-12-31': 900 }) are days with their own price: it wins over the usual and long-stay prices.
+ */
+export function nightsByPrice(unit, checkIn, nights, dayPrices = {}) {
+  const usual = nightlyPriceFor(unit, nights);
+  const groups = new Map();
+  for (let i = 0; i < nights; i++) {
+    const day = new Date(Date.parse(`${checkIn}T00:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
+    const price = Number(dayPrices[day]) || usual;
+    groups.set(price, (groups.get(price) || 0) + 1);
+  }
+  return [...groups].map(([price, count]) => ({ price, nights: count }));
+}
+
+/** The whole stay; 0 (price on request) when a night has no price */
+export function priceForStay(unit, checkIn, nights, dayPrices) {
+  const groups = nightsByPrice(unit, checkIn, nights, dayPrices);
+  return groups.every((g) => g.price > 0) ? groups.reduce((sum, g) => sum + g.price * g.nights, 0) : 0;
 }

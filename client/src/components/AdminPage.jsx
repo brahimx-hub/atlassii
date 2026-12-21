@@ -26,6 +26,7 @@ import {
   AlertCircle,
   FilePlus2,
   CalendarCheck,
+  CalendarDays,
   KeyRound,
   Loader2,
   Bell,
@@ -36,6 +37,7 @@ import {
 import { DashShell } from './dash/Dash';
 import { DashLanguages } from './dash/DashLanguages';
 import { AdminHome } from './AdminHome';
+import { CalendarBoard } from './board/CalendarBoard';
 import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
@@ -1299,6 +1301,7 @@ const TABS = [
   { id: 'home', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard },
   { id: 'listings', label: 'Annonces', icon: Building2 },
   { id: 'bookings', label: 'Réservations', short: 'Séjours', icon: CalendarCheck },
+  { id: 'calendar', label: 'Calendrier', icon: CalendarDays },
   { id: 'publish', label: 'Publier un bien', short: 'Publier', icon: FilePlus2 },
   { id: 'contacts', label: 'Messages', icon: Mail },
   { id: 'requests', label: 'Demandes', icon: ClipboardList },
@@ -1351,7 +1354,7 @@ function Dashboard({ token, admin, onLogout }) {
       homeLabel={tr('Voir le site')}
       menuLabel={tr('Menu')}
       closeLabel={tr('Fermer le menu')}
-      barItems={['home', 'listings', 'bookings', 'publish']}
+      barItems={['home', 'listings', 'bookings', 'calendar']}
       user={{ name: admin.name, role: tr('Administrateur') }}
       utils={[{ label: tr('Voir le site'), icon: Home, href: '/' }, { label: tr('Déconnexion'), icon: LogOut, onClick: onLogout }]}
       extra={<DashLanguages />}
@@ -1372,6 +1375,7 @@ function Dashboard({ token, admin, onLogout }) {
       {tab === 'listings' && <ListingsTab token={token} />}
       {tab === 'requests' && <RequestsTab token={token} />}
       {tab === 'bookings' && <BookingsTab token={token} />}
+      {tab === 'calendar' && <CalendarBoard token={token} />}
       {tab === 'owners' && <OwnersTab token={token} />}
       {tab === 'offers' && <OffersTab token={token} />}
       {tab === 'contacts' && <ContactsTab token={token} />}
