@@ -153,3 +153,6 @@ button[aria-pressed='true'] > .dx-pill > i { background: linear-gradient(180deg,
 @keyframes dx-roll { from { transform: none; } }
 .dx-ticks > i[data-on='true'] { animation: dx-in .3s calc(.25s + var(--i) * 20ms) backwards; }
 .dx-pill > i { animation-delay: calc(.1s + var(--i, 0) * 45ms); }
+
+/* Arabic letters are joined: spacing them out breaks the words */
+[dir='rtl'] .dx * { letter-spacing: 0; }

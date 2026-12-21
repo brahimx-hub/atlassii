@@ -1,14 +1,26 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { translations } from './translations';
+import { translations as siteTranslations } from './translations';
+import { english } from './translations.en';
+import { setAdminLang } from './adminText';
 import { LanguageContext } from './LanguageContext';
 export { useLanguage } from './useLanguage';
 
-export function LanguageProvider({ children }) {
+const translations = { ...siteTranslations, en: english };
+const LOCALE = { ar: 'ar-MA', fr: 'fr-FR', en: 'en-GB' };
+const SITE = { langs: ['ar', 'fr'], key: 'atlassi-lang' };
+// The dashboards also speak English, so they remember their own choice
+const DASHBOARD = { langs: ['ar', 'fr', 'en'], key: 'atlassi-dash-lang' };
+
+export function LanguageProvider({ children, dashboard = false }) {
+  const { langs, key: storageKey } = dashboard ? DASHBOARD : SITE;
   // Read initial language from localStorage or default to French ('fr')
   const [lang, setLangState] = useState(() => {
     try {
-      const saved = localStorage.getItem('atlassi-lang');
-      if (saved === 'ar' || saved === 'fr') return saved;
+      const saved = [storageKey, SITE.key].map((k) => localStorage.getItem(k)).find((l) => langs.includes(l));
+      if (saved) {
+        if (dashboard) setAdminLang(saved);
+        return saved;
+      }
     } catch {
       // storage unavailable
     }
@@ -16,14 +28,16 @@ export function LanguageProvider({ children }) {
   });
 
   const setLang = useCallback((newLang) => {
-    if (newLang !== 'ar' && newLang !== 'fr') return;
+    if (!langs.includes(newLang)) return;
+    if (dashboard) setAdminLang(newLang);
     setLangState(newLang);
     try {
-      localStorage.setItem('atlassi-lang', newLang);
+      localStorage.setItem(storageKey, newLang);
+      if (SITE.langs.includes(newLang)) localStorage.setItem(SITE.key, newLang);
     } catch {
       // storage unavailable
     }
-  }, []);
+  }, [dashboard, langs, storageKey]);
 
   const isRtl = lang === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
@@ -105,13 +119,15 @@ export function LanguageProvider({ children }) {
   // Formatter for price with Moroccan currency
   const formatPrice = useCallback((price, purpose) => {
     if (price === null || price === undefined || isNaN(price)) return '';
-    if (Number(price) === 0) return lang === 'ar' ? 'الثمن عند الطلب' : 'Prix sur demande';
-    const locale = lang === 'ar' ? 'ar-MA' : 'fr-FR';
+    if (Number(price) === 0) return { ar: 'الثمن عند الطلب', fr: 'Prix sur demande', en: 'Price on request' }[lang];
+    const locale = LOCALE[lang];
     const formattedNum = new Intl.NumberFormat(locale).format(price);
     
     if (lang === 'ar') {
       const suffix = purpose === 'RENT' ? 'درهم / شهر' : purpose === 'STAY' ? 'درهم / ليلة' : 'درهم';
       return `${formattedNum} ${suffix}`;
+    } else if (lang === 'en') {
+      return `${formattedNum} MAD${{ RENT: ' / month', STAY: ' / night' }[purpose] || ''}`;
     } else {
       const suffix = purpose === 'RENT' ? 'MAD / mois' : purpose === 'STAY' ? 'MAD / nuit' : 'MAD';
       return `${formattedNum} ${suffix}`;
@@ -134,7 +150,7 @@ export function LanguageProvider({ children }) {
       displayTitleStatus: translateTitleStatus(listing.titleStatus),
       displayAmenities: listing.amenities?.map(translateAmenity) || [],
       displayPrice: listing.unitCount > 0 && listing.price > 0
-        ? (lang === 'ar' ? `ابتداءً من ${formatPrice(listing.price, listing.purpose)}` : `À partir de ${formatPrice(listing.price, listing.purpose)}`)
+        ? `${{ ar: 'ابتداءً من', fr: 'À partir de', en: 'From' }[lang]} ${formatPrice(listing.price, listing.purpose)}`
         : formatPrice(listing.price, listing.purpose),
     };
   }, [lang, translateCity, translateType, translateCondition, translateTitleStatus, translateAmenity, formatPrice]);

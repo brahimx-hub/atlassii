@@ -13,7 +13,7 @@ const isOwner = path.startsWith(OWNER_PATH);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <LanguageProvider>
+    <LanguageProvider dashboard={isAdmin || isOwner}>
       {isAdmin ? <AdminPage /> : isOwner ? <OwnerDashboard /> : path.startsWith(PRIVACY_PATH) ? <PrivacyPage /> : <App />}
     </LanguageProvider>
   </StrictMode>,

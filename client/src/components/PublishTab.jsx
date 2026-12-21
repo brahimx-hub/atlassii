@@ -4,6 +4,7 @@ import { parseSocialLink } from '../../../shared/socialLink';
 import { PROVIDER_LABELS, resolveMediaUrl } from '../lib/mediaUrl';
 import { VideoEmbed } from './VideoEmbed';
 import { EMPTY_STAY, StayFields } from './StayFields';
+import { tr } from '../lib/adminText';
 
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
@@ -69,7 +70,7 @@ export function PublishTab({ token }) {
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  // Used when the title is left empty
+  // Used when the title is left empty: it goes on the site, so it stays in French
   const suggestedTitle = useMemo(() => {
     const type = TYPES.find(([value]) => value === form.type)[1];
     return `${type} ${form.status === 'for_rent' ? 'à louer' : form.status === 'for_stay' ? 'à la nuit' : 'à vendre'}${form.neighborhood.trim() ? `, ${form.neighborhood.trim()}` : ' à Laâyoune'}`;
@@ -83,7 +84,7 @@ export function PublishTab({ token }) {
       body: isFile ? body : JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || 'Le serveur n’a pas répondu. Réessayez.');
+    if (!res.ok) throw new Error(tr(json.error) || tr('Le serveur n’a pas répondu. Réessayez.'));
     return json;
   };
 
@@ -91,10 +92,10 @@ export function PublishTab({ token }) {
     setError('');
     setPublished('');
     if (!parseSocialLink(text)) {
-      setError('Lien non reconnu. Collez le lien d’une publication Instagram, TikTok, YouTube ou Facebook.');
+      setError(tr('Lien non reconnu. Collez le lien d’une publication Instagram, TikTok, YouTube ou Facebook.'));
       return null;
     }
-    setBusy('Lecture du lien…');
+    setBusy(tr('Lecture du lien…'));
     try {
       const { data } = await request('/admin/link-preview', { url: text });
       setLinkText('');
@@ -121,11 +122,11 @@ export function PublishTab({ token }) {
     const files = [...e.target.files];
     e.target.value = '';
     setError('');
-    setBusy('Préparation des photos…');
+    setBusy(tr('Préparation des photos…'));
     const ready = await Promise.all(files.map(shrinkPhoto));
     setPhotos((prev) => [...prev, ...ready.filter(Boolean).map(withPreview)]);
     const unread = ready.filter((file) => !file).length;
-    if (unread) setError(`${unread} photo(s) illisible(s) par ce navigateur. Enregistrez-les en JPEG puis réessayez.`);
+    if (unread) setError(tr('{0} photo(s) illisible(s) par ce navigateur. Enregistrez-les en JPEG puis réessayez.', unread));
     setBusy('');
   };
 
@@ -135,7 +136,7 @@ export function PublishTab({ token }) {
     const limit = directUpload ? LARGE_VIDEO : SMALL_VIDEO;
     setVideos((prev) => [...prev, ...files.filter((file) => file.size <= limit).map(withPreview)]);
     setError(files.some((file) => file.size > limit)
-      ? (directUpload ? 'Une vidéo dépasse 300 Mo. Raccourcissez-la ou collez son lien.' : 'Vidéo trop lourde (2,5 Mo maximum pour le moment). Collez plutôt son lien Instagram ou TikTok.')
+      ? (directUpload ? tr('Une vidéo dépasse 300 Mo. Raccourcissez-la ou collez son lien.') : tr('Vidéo trop lourde (2,5 Mo maximum pour le moment). Collez plutôt son lien Instagram ou TikTok.'))
       : '');
   };
 
@@ -176,24 +177,24 @@ export function PublishTab({ token }) {
       if (added.coverUrl || added.title) return; // let the agent see what the link filled in
     }
     if (!allLinks.length && !photos.length && !videos.length) {
-      setError('Ajoutez un lien, une photo ou une vidéo.');
+      setError(tr('Ajoutez un lien, une photo ou une vidéo.'));
       return;
     }
     setError('');
     try {
       const images = [];
       for (const [i, photo] of photos.entries()) {
-        setBusy(`Envoi de la photo ${i + 1}/${photos.length}…`);
+        setBusy(tr('Envoi de la photo {0}/{1}…', i + 1, photos.length));
         images.push(photo.url || await uploadFile(photo.file));
       }
       for (const [i, video] of videos.entries()) {
-        const label = `Envoi de la vidéo ${i + 1}/${videos.length}…`;
+        const label = tr('Envoi de la vidéo {0}/{1}…', i + 1, videos.length);
         setBusy(label);
         images.push(await uploadVideo(video.file, label));
       }
       images.push(...allLinks.map((l) => l.url));
 
-      setBusy('Publication…');
+      setBusy(tr('Publication…'));
       const number = (value) => (value ? Number(value) : undefined);
       const { data } = await request('/listings', {
         ...form,
@@ -206,7 +207,7 @@ export function PublishTab({ token }) {
         bathrooms: number(form.bathrooms),
         maxGuests: form.status === 'for_stay' ? number(form.maxGuests) : undefined,
         ...(form.status === 'for_stay' ? stay : {}),
-        features: form.features.split(',').map((f) => f.trim()).filter(Boolean),
+        features: form.features.split(/[,،]/).map((f) => f.trim()).filter(Boolean),
         images,
       });
       [...photos, ...videos].forEach((item) => item.file && URL.revokeObjectURL(item.preview));
@@ -218,42 +219,42 @@ export function PublishTab({ token }) {
       setVideos([]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setError(err.message || 'La publication a échoué. Réessayez.');
+      setError(err.message || tr('La publication a échoué. Réessayez.'));
     } finally {
       setBusy('');
     }
   };
 
   return (
-    <form onSubmit={submit} dir="ltr" lang="fr" className="bg-white rounded-2xl border border-[#d9e3e2] p-5 sm:p-8 max-w-3xl mx-auto space-y-8">
+    <form onSubmit={submit} className="bg-white rounded-2xl border border-[#d9e3e2] p-5 sm:p-8 max-w-3xl mx-auto space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-[#10211f]">Publier un bien</h2>
-        <p className="mt-1 text-sm text-[#4a5f5c]">Un lien, une photo ou une vidéo suffit.</p>
+        <h2 className="text-xl font-bold text-[#10211f]">{tr('Publier un bien')}</h2>
+        <p className="mt-1 text-sm text-[#4a5f5c]">{tr('Un lien, une photo ou une vidéo suffit.')}</p>
       </div>
 
       {published && (
         <p role="status" className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>« {published} » est en ligne.</span>
+          <span>{tr('« {0} » est en ligne.', published)}</span>
         </p>
       )}
 
       <section>
-        <p className={LABEL}>Photos et vidéos de votre téléphone</p>
+        <p className={LABEL}>{tr('Photos et vidéos de votre téléphone')}</p>
         <div className="flex flex-wrap gap-3">
           <label className={`${PICK} border border-[#cfdcdb] hover:border-[#c2412a] text-[#10211f]`}>
             <ImagePlus className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />
-            Ajouter des photos
+            {tr('Ajouter des photos')}
             <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
           </label>
           <label className={`${PICK} border border-[#cfdcdb] hover:border-[#c2412a] text-[#10211f]`}>
             <Video className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />
-            Ajouter des vidéos
+            {tr('Ajouter des vidéos')}
             <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v" multiple onChange={addVideos} className="sr-only" />
           </label>
         </div>
         <p className="mt-2 text-sm text-[#4a5f5c]">
-          Les vidéos ajoutées ici démarrent toutes seules sur le site. La première photo sert de couverture. {directUpload ? 'Vidéos jusqu’à 300 Mo.' : 'Vidéos jusqu’à 2,5 Mo pour le moment.'}
+          {tr('Les vidéos ajoutées ici démarrent toutes seules sur le site. La première photo sert de couverture.')}{' '}{directUpload ? tr('Vidéos jusqu’à 300 Mo.') : tr('Vidéos jusqu’à 2,5 Mo pour le moment.')}
         </p>
         {(photos.length > 0 || videos.length > 0) && (
           <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-3">
@@ -261,8 +262,8 @@ export function PublishTab({ token }) {
               <li key={item.id} className="relative aspect-square rounded-xl overflow-hidden bg-[#edf3f2]">
                 {isVideo
                   ? <video src={`${item.preview}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-                  : <img src={item.preview} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />}
-                <button type="button" onClick={() => remove(setList, item.id)} aria-label={isVideo ? 'Retirer la vidéo' : `Retirer la photo ${i + 1}`} className="absolute top-1.5 end-1.5 p-2 rounded-full bg-black/70 hover:bg-rose-700 text-white cursor-pointer">
+                  : <img src={item.preview} alt={tr('Photo {0}', i + 1)} className="w-full h-full object-cover" />}
+                <button type="button" onClick={() => remove(setList, item.id)} aria-label={isVideo ? tr('Retirer la vidéo') : tr('Retirer la photo {0}', i + 1)} className="absolute top-1.5 end-1.5 p-2 rounded-full bg-black/70 hover:bg-rose-700 text-white cursor-pointer">
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
               </li>
@@ -272,11 +273,12 @@ export function PublishTab({ token }) {
       </section>
 
       <section>
-        <label htmlFor="social-link" className={LABEL}>Lien de la publication</label>
+        <label htmlFor="social-link" className={LABEL}>{tr('Lien de la publication')}</label>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             id="social-link"
             type="text"
+            dir="ltr"
             inputMode="url"
             autoComplete="off"
             value={linkText}
@@ -287,13 +289,13 @@ export function PublishTab({ token }) {
           />
           <button type="button" onClick={() => addLink()} disabled={Boolean(busy) || !linkText.trim()} className={`dx-btn shrink-0 !min-h-11`}>
             <Link2 className="w-4 h-4" aria-hidden="true" />
-            Ajouter le lien
+            {tr('Ajouter le lien')}
           </button>
         </div>
-        <p className="mt-2 text-sm text-[#4a5f5c]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
+        <p className="mt-2 text-sm text-[#4a5f5c]">{tr('Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.')}</p>
         {videos.length === 0 && links.some((l) => l.provider !== 'youtube') && (
           <p className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
-            Instagram, TikTok et Facebook peuvent afficher leur propre bouton au lieu de lancer la vidéo. Pour une lecture automatique, ajoutez aussi le fichier de la vidéo.
+            {tr('Instagram, TikTok et Facebook peuvent afficher leur propre bouton au lieu de lancer la vidéo. Pour une lecture automatique, ajoutez aussi le fichier de la vidéo.')}
           </p>
         )}
 
@@ -304,7 +306,7 @@ export function PublishTab({ token }) {
                 <div className={link.vertical ? 'h-96' : 'h-56'}><VideoEmbed value={link.url} /></div>
                 <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[#10211f]">
                   {PROVIDER_LABELS[link.provider]}
-                  <button type="button" onClick={() => setLinks((prev) => prev.filter((l) => l.url !== link.url))} className="p-2 text-rose-700 hover:text-rose-900 cursor-pointer" aria-label={`Retirer le lien ${PROVIDER_LABELS[link.provider]}`}>
+                  <button type="button" onClick={() => setLinks((prev) => prev.filter((l) => l.url !== link.url))} className="p-2 text-rose-700 hover:text-rose-900 cursor-pointer" aria-label={tr('Retirer le lien {0}', PROVIDER_LABELS[link.provider])}>
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
@@ -316,35 +318,35 @@ export function PublishTab({ token }) {
 
       <section className="grid sm:grid-cols-2 gap-5">
         <label>
-          <span className={LABEL}>Vente ou location</span>
+          <span className={LABEL}>{tr('Vente ou location')}</span>
           <select value={form.status} onChange={set('status')} className={FIELD}>
-            <option value="for_sale">À vendre</option>
-            <option value="for_rent">À louer</option>
-            <option value="for_stay">Séjour à la nuit (réservation)</option>
+            <option value="for_sale">{tr('À vendre')}</option>
+            <option value="for_rent">{tr('À louer')}</option>
+            <option value="for_stay">{tr('Séjour à la nuit (réservation)')}</option>
           </select>
         </label>
         <label>
-          <span className={LABEL}>Type de bien</span>
+          <span className={LABEL}>{tr('Type de bien')}</span>
           <select value={form.type} onChange={set('type')} className={FIELD}>
-            {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {TYPES.map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
           </select>
         </label>
         <label>
-          <span className={LABEL}>Prix en MAD{form.status === 'for_rent' ? ' par mois' : form.status === 'for_stay' ? ' par nuit' : ''}</span>
-          <input type="number" min="1" inputMode="numeric" value={form.price} onChange={set('price')} placeholder="Vide : « Prix sur demande »" className={FIELD} />
+          <span className={LABEL}>{form.status === 'for_rent' ? tr('Loyer par mois (MAD)') : form.status === 'for_stay' ? tr('Prix par nuit (MAD)') : tr('Prix (MAD)')}</span>
+          <input type="number" min="1" inputMode="numeric" value={form.price} onChange={set('price')} placeholder={tr('Vide : « Prix sur demande »')} className={FIELD} />
         </label>
         <label>
-          <span className={LABEL}>Quartier</span>
+          <span className={LABEL}>{tr('Quartier')}</span>
           <input type="text" value={form.neighborhood} onChange={set('neighborhood')} placeholder="Hay El Qods" className={FIELD} />
         </label>
         {form.status === 'for_stay' && (
           <label>
-            <span className={LABEL}>Personnes au maximum</span>
+            <span className={LABEL}>{tr('Personnes au maximum')}</span>
             <input type="number" min="1" max="50" inputMode="numeric" value={form.maxGuests} onChange={set('maxGuests')} placeholder="4" className={FIELD} />
           </label>
         )}
         <label className="sm:col-span-2">
-          <span className={LABEL}>Titre</span>
+          <span className={LABEL}>{tr('Titre')}</span>
           <input type="text" maxLength={140} dir="auto" value={form.title} onChange={set('title')} placeholder={suggestedTitle} className={FIELD} />
         </label>
       </section>
@@ -353,36 +355,36 @@ export function PublishTab({ token }) {
 
       <details className="group border-t border-[#d9e3e2] pt-5">
         <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#10211f] list-none">
-          Plus de détails (facultatif)
+          {tr('Plus de détails (facultatif)')}
           <ChevronDown className="w-5 h-5 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="mt-5 grid sm:grid-cols-3 gap-5">
           <label>
-            <span className={LABEL}>Surface (m²)</span>
+            <span className={LABEL}>{tr('Surface (m²)')}</span>
             <input type="number" min="1" inputMode="numeric" value={form.surface} onChange={set('surface')} className={FIELD} />
           </label>
           <label>
-            <span className={LABEL}>Chambres</span>
+            <span className={LABEL}>{tr('Chambres')}</span>
             <input type="number" min="0" inputMode="numeric" value={form.bedrooms} onChange={set('bedrooms')} className={FIELD} />
           </label>
           <label>
-            <span className={LABEL}>Salles de bain</span>
+            <span className={LABEL}>{tr('Salles de bain')}</span>
             <input type="number" min="0" inputMode="numeric" value={form.bathrooms} onChange={set('bathrooms')} className={FIELD} />
           </label>
           <label className="sm:col-span-3">
-            <span className={LABEL}>Titre foncier</span>
+            <span className={LABEL}>{tr('Titre foncier')}</span>
             <select value={form.titleStatus} onChange={set('titleStatus')} className={FIELD}>
-              <option value="">Non précisé</option>
-              <option value="titled">Titré / محفظ</option>
-              <option value="untitled">Non titré / غير محفظ</option>
+              <option value="">{tr('Non précisé')}</option>
+              <option value="titled">{tr('Titré / محفظ')}</option>
+              <option value="untitled">{tr('Non titré / غير محفظ')}</option>
             </select>
           </label>
           <label className="sm:col-span-3">
-            <span className={LABEL}>Description</span>
+            <span className={LABEL}>{tr('Description')}</span>
             <textarea rows={4} dir="auto" value={form.description} onChange={set('description')} className={FIELD} />
           </label>
           <label className="sm:col-span-3">
-            <span className={LABEL}>Équipements, séparés par des virgules</span>
+            <span className={LABEL}>{tr('Équipements, séparés par des virgules')}</span>
             <input type="text" value={form.features} onChange={set('features')} placeholder="Garage, Climatisation, Ascenseur" className={FIELD} />
           </label>
         </div>
@@ -397,7 +399,7 @@ export function PublishTab({ token }) {
         )}
         <button type="submit" disabled={Boolean(busy)} className="w-full sm:w-auto px-8 py-3.5 bg-[#a33421] hover:bg-[#a33421] text-white text-sm font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70">
           {busy ? <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePlus2 className="w-4 h-4" aria-hidden="true" />}
-          <span aria-live="polite">{busy || 'Publier le bien'}</span>
+          <span aria-live="polite">{busy || tr('Publier le bien')}</span>
         </button>
       </div>
     </form>

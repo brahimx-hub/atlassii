@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, LayoutDashboard, ListCh
 import { auth, ownerApi } from '../../lib/api';
 import { useLanguage } from '../../lib/i18n';
 import { Logo } from '../Logo';
-import { LanguageToggle } from '../LanguageToggle';
+import { DashLanguages } from '../dash/DashLanguages';
 import { Toast } from '../Toast';
 import { DashShell } from '../dash/Dash';
 import { FIELD, LoadError, useFormat } from './shared';
@@ -85,7 +85,7 @@ export function OwnerDashboard() {
     <div className="dx">
       <header className="max-w-5xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
         <a href="/" aria-label={t('owner.back')}><Logo /></a>
-        <LanguageToggle variant="compact" />
+        <DashLanguages />
       </header>
       <div className="px-4">{content}</div>
     </div>
@@ -135,7 +135,7 @@ export function OwnerDashboard() {
         )}
         user={{ name: user.name, role: t('owner.title') }}
         utils={[{ label: t('owner.back'), icon: Back, href: '/' }]}
-        extra={<LanguageToggle variant="compact" />}
+        extra={<DashLanguages />}
       >
         {content}
       </DashShell>

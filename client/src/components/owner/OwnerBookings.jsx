@@ -69,7 +69,7 @@ export function OwnerBookings({ scope, onShowToast }) {
   };
 
   const exportCsv = () => downloadCsv([
-    ['N°', 'Statut', 'Établissement', 'Chambre', 'Arrivée', 'Départ', 'Nuits', 'Personnes', 'Total (MAD)', 'Client', 'Téléphone', 'E-mail', 'Note'],
+    t('owner.csv'),
     ...shown.map((b) => [b.id, t(`ownerBookings.status${b.status}`), b.listing?.title, b.unit?.name, String(b.checkIn).slice(0, 10), String(b.checkOut).slice(0, 10), nightsOf(b), b.guests, b.total, b.guest?.name, b.phone || b.guest?.phone, b.guest?.email, b.ownerNote])
   ], `reservations-${new Date().toISOString().slice(0, 10)}.csv`);
 
@@ -80,7 +80,7 @@ export function OwnerBookings({ scope, onShowToast }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Statut">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('owner.status')}>
         {['ALL', ...STATUSES].map((s) => (
           <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}
             className={`px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${status === s ? 'bg-[#0d3d45] text-white border-[#0d3d45]' : 'bg-[#ffffff] text-stone-700 border-[#cfdcdb] hover:border-[#c2412a]'}`}>
@@ -94,7 +94,7 @@ export function OwnerBookings({ scope, onShowToast }) {
           <Search className="absolute top-1/2 -translate-y-1/2 start-3 w-4 h-4 text-stone-400" aria-hidden="true" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('owner.search')} className={`${FIELD} w-full ps-9`} />
         </label>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className={`${FIELD} cursor-pointer`} aria-label="Tri">
+        <select value={sort} onChange={(e) => setSort(e.target.value)} className={`${FIELD} cursor-pointer`} aria-label={t('owner.sort')}>
           <option value="arrival">{t('owner.sortArrival')}</option>
           <option value="arrivalDesc">{t('owner.sortArrivalDesc')}</option>
           <option value="created">{t('owner.sortNew')}</option>

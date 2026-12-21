@@ -150,6 +150,9 @@ export const translations = {
       issue: 'مشكل مبلغ عليه (كتشوفو غير نتا والفريق)',
       hiddenByTeam: 'مخبي من الموقع من طرف الفريق',
       replyFailed: 'ما تصيفطش الجواب. عاود.',
+      status: 'الحالة',
+      sort: 'الترتيب',
+      csv: ['رقم', 'الحالة', 'الإقامة', 'الشقة', 'الوصول', 'المغادرة', 'الليالي', 'الأشخاص', 'المجموع (درهم)', 'الكليان', 'الهاتف', 'الإيمايل', 'الملاحظة'],
     },
     myStays: {
       menu: 'الإقامات ديالي',
@@ -897,6 +900,9 @@ export const translations = {
       issue: 'Problème signalé (visible par vous et l’équipe seulement)',
       hiddenByTeam: 'Retiré du site par l’équipe',
       replyFailed: 'La réponse n’est pas partie. Réessayez.',
+      status: 'Statut',
+      sort: 'Trier',
+      csv: ['N°', 'Statut', 'Établissement', 'Chambre', 'Arrivée', 'Départ', 'Nuits', 'Personnes', 'Total (MAD)', 'Client', 'Téléphone', 'E-mail', 'Note'],
     },
     myStays: {
       menu: 'Mes séjours',

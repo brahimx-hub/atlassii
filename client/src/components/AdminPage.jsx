@@ -34,6 +34,7 @@ import {
   Plus
 } from 'lucide-react';
 import { DashShell } from './dash/Dash';
+import { DashLanguages } from './dash/DashLanguages';
 import { AdminHome } from './AdminHome';
 import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
@@ -41,21 +42,23 @@ import { StayEditor } from './AdminStay';
 import { ListingEditor } from './AdminListingEdit';
 import { SableRougeUpdate, needsSableRougeUpdate } from './SableRougeUpdate';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { useLanguage } from '../lib/i18n';
+import { adminLocale, cash, tr, trn } from '../lib/adminText';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const API = API_BASE.endsWith('/') ? API_BASE.slice(0, -1) : API_BASE;
 
 /* ─── Helpers ─────────────────────────────────────────── */
 const fmt = (n) =>
-  n == null ? '—' : n === 0 ? 'Prix sur demande' : new Intl.NumberFormat('fr-MA').format(n) + ' MAD';
+  n == null ? '—' : n === 0 ? tr('Prix sur demande') : cash(n);
 
 const relDate = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso);
   const diff = Math.round((Date.now() - d) / 86400000);
-  if (diff === 0) return "Aujourd'hui";
-  if (diff === 1) return 'Hier';
-  return `Il y a ${diff} j`;
+  if (diff === 0) return tr('Aujourd\'hui');
+  if (diff === 1) return tr('Hier');
+  return tr('Il y a {0} j', diff);
 };
 
 /* ─── Editorial Status Badge ─────────────────────────────────── */
@@ -83,19 +86,19 @@ const Badge = ({ label, variant = 'neutral', icon: Icon }) => {
 
 const statusBadge = (status) => {
   const map = {
-    PUBLISHED: ['Publié', 'green', CheckCircle2],
-    PENDING: ['En attente', 'amber', RefreshCw],
-    UNPUBLISHED: ['Retiré', 'red', X],
-    SOLD: ['Vendu', 'purple', CheckCircle2],
-    ACTIVE: ['Actif', 'green', Sparkles],
-    CLOSED: ['Fermé', 'red', X],
-    ACCEPTED: ['Accepté', 'green', CheckCircle2],
-    REJECTED: ['Refusé', 'red', X],
-    READ: ['Lu', 'blue', CheckCircle2],
-    UNREAD: ['Non lu', 'amber', AlertCircle],
-    CONFIRMED: ['Confirmée', 'green', CheckCircle2],
-    DECLINED: ['Refusée', 'red', X],
-    CANCELLED: ['Annulée', 'neutral', X],
+    PUBLISHED: [tr('Publié'), 'green', CheckCircle2],
+    PENDING: [tr('En attente'), 'amber', RefreshCw],
+    UNPUBLISHED: [tr('Retiré'), 'red', X],
+    SOLD: [tr('Vendu'), 'purple', CheckCircle2],
+    ACTIVE: [tr('Actif'), 'green', Sparkles],
+    CLOSED: [tr('Fermé'), 'red', X],
+    ACCEPTED: [tr('Accepté'), 'green', CheckCircle2],
+    REJECTED: [tr('Refusé'), 'red', X],
+    READ: [tr('Lu'), 'blue', CheckCircle2],
+    UNREAD: [tr('Non lu'), 'amber', AlertCircle],
+    CONFIRMED: [tr('Confirmée'), 'green', CheckCircle2],
+    DECLINED: [tr('Refusée'), 'red', X],
+    CANCELLED: [tr('Annulée'), 'neutral', X],
   };
   const [label, variant, Icon] = map[status] || [status, 'neutral', null];
   return <Badge label={label} variant={variant} icon={Icon} />;
@@ -128,14 +131,14 @@ const ContactPill = ({ icon: Icon, value, href, label }) => {
       }`}
     >
       {Icon && <Icon className={`w-3.5 h-3.5 ${copied ? 'text-emerald-600' : 'text-[#c2412a]'}`} />}
-      <span>{copied ? 'Copié !' : value}</span>
-      {!href && <Copy className="w-3 h-3 text-[#566b68] opacity-60 ml-0.5" />}
+      <span dir={copied ? undefined : 'ltr'}>{copied ? tr('Copié !') : value}</span>
+      {!href && <Copy className="w-3 h-3 text-[#566b68] opacity-60 ms-0.5" />}
     </a>
   );
 };
 
 /* ─── Confidential Owner/Requester Block ─────────────────────── */
-const ContactBlock = ({ person, label = 'CONTACT CONFIDENTIEL' }) => {
+const ContactBlock = ({ person, label = tr('CONTACT CONFIDENTIEL') }) => {
   if (!person) return null;
   return (
     <div className="bg-[#f6faf9] border border-[#d9e3e2] rounded-xl p-3.5 mt-3 shadow-2xs">
@@ -145,8 +148,8 @@ const ContactBlock = ({ person, label = 'CONTACT CONFIDENTIEL' }) => {
       </div>
       <div className="font-semibold text-sm text-[#10211f] mb-2">{person.name}</div>
       <div className="flex flex-wrap gap-2">
-        <ContactPill icon={Mail} value={person.email} href={`mailto:${person.email}`} label="Envoyer un e-mail" />
-        <ContactPill icon={Phone} value={person.phone} href={`tel:${person.phone}`} label="Appeler" />
+        <ContactPill icon={Mail} value={person.email} href={`mailto:${person.email}`} label={tr('Envoyer un e-mail')} />
+        <ContactPill icon={Phone} value={person.phone} href={`tel:${person.phone}`} label={tr('Appeler')} />
       </div>
     </div>
   );
@@ -159,7 +162,7 @@ const SectionTitle = ({ children, count, action }) => (
       <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#10211f] tracking-tight">{children}</h2>
       {count != null && (
         <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#edf3f2] text-[#4a5f5c] border border-[#cfdcdb]">
-          {count} entrée{count !== 1 ? 's' : ''}
+          {trn('entrée', count)}
         </span>
       )}
     </div>
@@ -227,14 +230,14 @@ function OwnerAssign({ listing, token, onDone }) {
         body: JSON.stringify(form)
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { setError(j.error || 'Échec. Réessayez.'); return; }
+      if (!r.ok) { setError(tr(j.error) || tr('Échec. Réessayez.')); return; }
       setDone(j.data?.invited
-        ? 'Propriétaire enregistré. Une invitation vient de partir pour qu’il choisisse son mot de passe.'
-        : 'Propriétaire mis à jour : les réservations lui arrivent désormais.');
+        ? tr('Propriétaire enregistré. Une invitation vient de partir pour qu’il choisisse son mot de passe.')
+        : tr('Propriétaire mis à jour : les réservations lui arrivent désormais.'));
       setForm({ email: '', name: '', phone: '' });
       onDone();
     } catch (err) {
-      setError('Échec. Réessayez.');
+      setError(tr('Échec. Réessayez.'));
     } finally {
       setBusy(false);
     }
@@ -247,7 +250,7 @@ function OwnerAssign({ listing, token, onDone }) {
         onClick={() => setOpen(true)}
         className="mt-2 dx-btn-soft"
       >
-        <UserCheck className="w-3.5 h-3.5" /> {listing.owner ? 'Changer le propriétaire' : 'Attribuer un propriétaire'}
+        <UserCheck className="w-3.5 h-3.5" /> {listing.owner ? tr('Changer le propriétaire') : tr('Attribuer un propriétaire')}
       </button>
     );
   }
@@ -255,20 +258,20 @@ function OwnerAssign({ listing, token, onDone }) {
   return (
     <form onSubmit={submit} className="mt-3 bg-[#f6faf9] border border-[#d9e3e2] rounded-xl p-3 space-y-2">
       <p className="text-[11px] font-semibold text-[#4a5f5c]">
-        Adresse e-mail du propriétaire. Il reçoit chaque demande de réservation et peut la confirmer lui-même.
+        {tr('Adresse e-mail du propriétaire. Il reçoit chaque demande de réservation et peut la confirmer lui-même.')}
       </p>
       <input type="email" required placeholder="proprietaire@exemple.ma" {...field('email')} />
-      <input type="text" placeholder="Nom du propriétaire (si le compte n’existe pas encore)" {...field('name')} />
-      <input type="tel" placeholder="Téléphone (facultatif)" {...field('phone')} />
+      <input type="text" placeholder={tr('Nom du propriétaire (si le compte n’existe pas encore)')} {...field('name')} />
+      <input type="tel" placeholder={tr('Téléphone (facultatif)')} {...field('phone')} />
       <div className="flex flex-wrap items-center gap-2">
         {/* Btn has no type, so inside a form it submits it */}
-        <Btn small icon={Check} disabled={busy}>{busy ? 'Envoi…' : 'Enregistrer'}</Btn>
+        <Btn small icon={Check} disabled={busy}>{busy ? tr('Envoi…') : tr('Enregistrer')}</Btn>
         <button
           type="button"
           onClick={() => { setOpen(false); setError(''); setDone(''); }}
           className="dx-btn-soft"
         >
-          Annuler
+          {tr('Annuler')}
         </button>
       </div>
       {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
@@ -278,6 +281,7 @@ function OwnerAssign({ listing, token, onDone }) {
 }
 
 function ListingsTab({ token }) {
+  const { translateCity, translateType } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -316,10 +320,10 @@ function ListingsTab({ token }) {
   };
 
   const statuses = [
-    { id: 'ALL', label: 'Toutes' },
-    { id: 'PUBLISHED', label: 'Publiées' },
-    { id: 'PENDING', label: 'En attente' },
-    { id: 'UNPUBLISHED', label: 'Retirées' },
+    { id: 'ALL', label: tr('Toutes') },
+    { id: 'PUBLISHED', label: tr('Publiées') },
+    { id: 'PENDING', label: tr('En attente') },
+    { id: 'UNPUBLISHED', label: tr('Retirées') },
   ];
 
   const filtered = data.filter(l => {
@@ -335,7 +339,7 @@ function ListingsTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des annonces…</span>
+        <span>{tr('Chargement des annonces…')}</span>
       </div>
     );
   }
@@ -346,18 +350,18 @@ function ListingsTab({ token }) {
         count={filtered.length}
         action={
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#566b68]" />
+            <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-[#566b68]" />
             <input
               type="text"
-              placeholder="Rechercher annonce, ville, nom…"
+              placeholder={tr('Rechercher annonce, ville, nom…')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-[#d9e3e2] rounded-xl text-xs text-[#10211f] placeholder:text-[#566b68] focus:outline-none focus:border-[#c2412a]"
+              className="w-full ps-9 pe-4 py-2 bg-white border border-[#d9e3e2] rounded-xl text-xs text-[#10211f] placeholder:text-[#566b68] focus:outline-none focus:border-[#c2412a]"
             />
           </div>
         }
       >
-        Annonces immobilières
+        {tr('Annonces immobilières')}
       </SectionTitle>
 
       {/* Filter Tabs */}
@@ -394,35 +398,35 @@ function ListingsTab({ token }) {
                   <span className="text-lg font-bold font-serif text-[#10211f] leading-snug">{l.title}</span>
                   {statusBadge(l.status)}
                   {l.isFeatured && (
-                    <Badge label="Mis en avant" variant="terracotta" icon={Star} />
+                    <Badge label={tr('Mis en avant')} variant="terracotta" icon={Star} />
                   )}
                 </div>
 
                 <div className="text-xs text-[#4a5f5c] font-medium flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
                   <span className="font-semibold text-[#c2412a] font-mono text-sm">{fmt(l.price)}</span>
                   <span>•</span>
-                  <span>{l.city}</span>
+                  <span>{translateCity(l.city)}</span>
                   <span>•</span>
-                  <span>{l.type}</span>
+                  <span>{translateType(l.type)}</span>
                   <span>•</span>
-                  <span>{l.purpose === 'RENT' ? 'Location' : l.purpose === 'STAY' ? (l.unitCount ? `Séjour · ${l.unitCount} logement${l.unitCount > 1 ? 's' : ''}` : 'Séjour') : 'Vente'}</span>
+                  <span>{l.purpose === 'RENT' ? tr('Location') : l.purpose === 'STAY' ? (l.unitCount ? `${tr('Séjour')} · ${trn('logement', l.unitCount)}` : tr('Séjour')) : tr('Vente')}</span>
                   <span>•</span>
                   <span>{relDate(l.createdAt)}</span>
                   <span>•</span>
-                  <span className="text-[#10211f] font-semibold">{l._count?.offers || 0} offres</span>
+                  <span className="text-[#10211f] font-semibold">{trn('offre', l._count?.offers || 0)}</span>
                   <span>,</span>
-                  <span className="text-[#10211f] font-semibold">{l._count?.inquiries || 0} demandes</span>
+                  <span className="text-[#10211f] font-semibold">{trn('demande', l._count?.inquiries || 0)}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   {l.status !== 'PUBLISHED' && (
                     <Btn small icon={Check} onClick={() => setStatus(l.id, 'PUBLISHED')}>
-                      Publier
+                      {tr('Publier')}
                     </Btn>
                   )}
                   {l.status === 'PUBLISHED' && (
                     <Btn small danger icon={X} onClick={() => setStatus(l.id, 'UNPUBLISHED')}>
-                      Retirer l'annonce
+                      {tr('Retirer l\'annonce')}
                     </Btn>
                   )}
                   <button
@@ -434,14 +438,14 @@ function ListingsTab({ token }) {
                     }`}
                   >
                     <Star className={`w-3.5 h-3.5 ${l.isFeatured ? 'fill-[#c2412a] text-[#c2412a]' : 'text-[#566b68]'}`} />
-                    <span>{l.isFeatured ? 'Mis en avant' : 'Mettre en avant'}</span>
+                    <span>{l.isFeatured ? tr('Mis en avant') : tr('Mettre en avant')}</span>
                   </button>
                   <Btn small icon={Pencil} onClick={() => setEditing(editing === `edit-${l.id}` ? null : `edit-${l.id}`)}>
-                    {editing === `edit-${l.id}` ? 'Fermer' : 'Modifier'}
+                    {editing === `edit-${l.id}` ? tr('Fermer') : tr('Modifier')}
                   </Btn>
                   {l.purpose === 'STAY' && (
                     <Btn small icon={CalendarCheck} onClick={() => setEditing(editing === `stay-${l.id}` ? null : `stay-${l.id}`)}>
-                      {editing === `stay-${l.id}` ? 'Fermer' : 'Séjour et logements'}
+                      {editing === `stay-${l.id}` ? tr('Fermer') : tr('Séjour et logements')}
                     </Btn>
                   )}
                 </div>
@@ -449,7 +453,7 @@ function ListingsTab({ token }) {
                 {editing === `edit-${l.id}` && <ListingEditor key={l.id} listing={l} token={token} onSaved={load} onClose={() => setEditing(null)} />}
                 {editing === `stay-${l.id}` && <StayEditor listing={l} token={token} onSaved={load} />}
 
-                <ContactBlock person={l.owner} label="PROPRIÉTAIRE DU BIEN" />
+                <ContactBlock person={l.owner} label={tr('PROPRIÉTAIRE DU BIEN')} />
                 <OwnerAssign listing={l} token={token} onDone={load} />
               </div>
             </div>
@@ -459,7 +463,7 @@ function ListingsTab({ token }) {
         {filtered.length === 0 && (
           <div className="dx-card p-12 text-center text-[#566b68]">
             <Inbox className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#c2412a]" />
-            <p className="text-sm font-medium">Aucune annonce trouvée dans cette catégorie.</p>
+            <p className="text-sm font-medium">{tr('Aucune annonce trouvée dans cette catégorie.')}</p>
           </div>
         )}
       </div>
@@ -471,6 +475,7 @@ function ListingsTab({ token }) {
    TAB: REQUESTS
 ══════════════════════════════════════════════════════════════ */
 function RequestsTab({ token }) {
+  const { translateAmenity, translateCity, translateType } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -501,14 +506,14 @@ function RequestsTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des demandes client…</span>
+        <span>{tr('Chargement des demandes client…')}</span>
       </div>
     );
   }
 
   return (
     <div>
-      <SectionTitle count={data.length}>Demandes d'acheteurs & locataires</SectionTitle>
+      <SectionTitle count={data.length}>{tr('Demandes d\'acheteurs & locataires')}</SectionTitle>
 
       <div className="space-y-4">
         {data.map(req => (
@@ -521,21 +526,21 @@ function RequestsTab({ token }) {
           >
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <Badge
-                label={req.purpose === 'RENT' ? 'Location' : 'Achat'}
+                label={req.purpose === 'RENT' ? tr('Location') : tr('Achat')}
                 variant={req.purpose === 'RENT' ? 'blue' : 'purple'}
               />
-              <Badge label={req.type || 'Tout type'} variant="neutral" />
+              <Badge label={translateType(req.type) || tr('Tout type')} variant="neutral" />
               {statusBadge(req.status)}
-              <span className="text-xs text-[#566b68] ml-auto font-medium">{relDate(req.createdAt)}</span>
+              <span className="text-xs text-[#566b68] ms-auto font-medium">{relDate(req.createdAt)}</span>
             </div>
 
             <div className="text-sm font-semibold text-[#10211f] mb-2 flex flex-wrap gap-x-4 gap-y-1">
-              <span>📍 Ville : <span className="text-[#c2412a]">{req.city}</span>{req.neighborhood && ` (${req.neighborhood})`}</span>
-              {req.maxBudget && <span>💰 Budget max : <span className="font-mono text-[#c2412a]">{fmt(req.maxBudget)}</span></span>}
-              {req.minBedrooms && <span>🛏 Min. {req.minBedrooms} ch.</span>}
+              <span>📍 {tr('Ville :')} <span className="text-[#c2412a]">{translateCity(req.city)}</span>{req.neighborhood && ` (${req.neighborhood})`}</span>
+              {req.maxBudget && <span>💰 {tr('Budget max :')} <span className="font-mono text-[#c2412a]">{fmt(req.maxBudget)}</span></span>}
+              {req.minBedrooms && <span>🛏 {tr('Min. {0} ch.', req.minBedrooms)}</span>}
             </div>
 
-            <div className="bg-[#f6faf9] border-l-3 border-[#c2412a] rounded-r-xl p-3.5 my-3 text-sm text-[#2b4744] leading-relaxed italic">
+            <div className="bg-[#f6faf9] border-s-3 border-[#c2412a] rounded-e-xl p-3.5 my-3 text-sm text-[#2b4744] leading-relaxed italic">
               "{req.description}"
             </div>
 
@@ -543,7 +548,7 @@ function RequestsTab({ token }) {
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {req.amenities.map(a => (
                   <span key={a} className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#edf3f2] text-[#4a5f5c]">
-                    {a}
+                    {translateAmenity(a)}
                   </span>
                 ))}
               </div>
@@ -552,24 +557,24 @@ function RequestsTab({ token }) {
             <div className="flex flex-wrap gap-2 mb-2">
               {req.status === 'ACTIVE' && (
                 <Btn small danger icon={X} onClick={() => setStatus(req.id, 'CLOSED')}>
-                  Fermer la demande
+                  {tr('Fermer la demande')}
                 </Btn>
               )}
               {req.status !== 'ACTIVE' && (
                 <Btn small icon={RefreshCw} onClick={() => setStatus(req.id, 'ACTIVE')}>
-                  Réactiver
+                  {tr('Réactiver')}
                 </Btn>
               )}
             </div>
 
-            <ContactBlock person={req.requester} label="DEMANDEUR — CONTACT CLIENT" />
+            <ContactBlock person={req.requester} label={tr('DEMANDEUR — CONTACT CLIENT')} />
           </motion.div>
         ))}
 
         {data.length === 0 && (
           <div className="dx-card p-12 text-center text-[#566b68]">
             <ClipboardList className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#c2412a]" />
-            <p className="text-sm font-medium">Aucune demande soumise pour le moment.</p>
+            <p className="text-sm font-medium">{tr('Aucune demande soumise pour le moment.')}</p>
           </div>
         )}
       </div>
@@ -581,6 +586,7 @@ function RequestsTab({ token }) {
    TAB: OFFERS
 ══════════════════════════════════════════════════════════════ */
 function OffersTab({ token }) {
+  const { translateCity } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState({});
@@ -612,14 +618,14 @@ function OffersTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des offres d'achat…</span>
+        <span>{tr('Chargement des offres d\'achat…')}</span>
       </div>
     );
   }
 
   return (
     <div>
-      <SectionTitle count={data.length}>Offres d'achat & location</SectionTitle>
+      <SectionTitle count={data.length}>{tr('Offres d\'achat & location')}</SectionTitle>
 
       <div className="space-y-4">
         {data.map(o => (
@@ -636,27 +642,27 @@ function OffersTab({ token }) {
                 <div className="flex flex-wrap items-center gap-2.5 mb-1">
                   <span className="text-xl font-bold font-mono text-[#c2412a]">{fmt(o.amount)}</span>
                   {statusBadge(o.status)}
-                  <span className="text-xs text-[#566b68] ml-auto font-medium">{relDate(o.createdAt)}</span>
+                  <span className="text-xs text-[#566b68] ms-auto font-medium">{relDate(o.createdAt)}</span>
                 </div>
 
                 <div className="text-xs font-semibold text-[#10211f] mb-3">
-                  Annonce : {o.listing?.title || 'Bien non disponible'} — {o.listing?.city}
+                  {tr('Annonce :')} {o.listing?.title || tr('Bien non disponible')} — {translateCity(o.listing?.city)}
                 </div>
 
                 {o.message && (
-                  <div className="bg-[#f6faf9] border-l-3 border-[#c2412a] rounded-r-xl p-3 my-2 text-xs text-[#2b4744] leading-relaxed italic">
+                  <div className="bg-[#f6faf9] border-s-3 border-[#c2412a] rounded-e-xl p-3 my-2 text-xs text-[#2b4744] leading-relaxed italic">
                     "{o.message}"
                   </div>
                 )}
 
                 {o.conditions && (
                   <div className="text-xs text-[#4a5f5c] mb-2 font-medium">
-                    Conditions : <span className="text-[#10211f]">{o.conditions}</span>
+                    {tr('Conditions :')} <span className="text-[#10211f]">{o.conditions}</span>
                   </div>
                 )}
 
                 <div className="text-xs text-[#566b68] mb-3">
-                  Mode de contact préféré : <span className="font-semibold text-[#10211f] uppercase">{o.contactPreference || 'Téléphone'}</span>
+                  {tr('Mode de contact préféré :')} <span className="font-semibold text-[#10211f] uppercase">{tr(o.contactPreference) || tr('Téléphone')}</span>
                 </div>
 
                 {/* Admin Note field */}
@@ -664,7 +670,7 @@ function OffersTab({ token }) {
                   <textarea
                     value={notes[o.id] !== undefined ? notes[o.id] : (o.ownerResponse || '')}
                     onChange={e => setNotes(n => ({ ...n, [o.id]: e.target.value }))}
-                    placeholder="Note interne / message à transmettre..."
+                    placeholder={tr('Note interne / message à transmettre...')}
                     rows={2}
                     className="w-full bg-[#f6faf9] border border-[#d9e3e2] rounded-xl p-3 text-xs text-[#10211f] focus:outline-none focus:border-[#c2412a]"
                   />
@@ -674,30 +680,30 @@ function OffersTab({ token }) {
                   {o.status === 'PENDING' && (
                     <>
                       <Btn small icon={Check} onClick={() => updateOffer(o.id, 'ACCEPTED')}>
-                        Transmettre (Accepté)
+                        {tr('Transmettre (Accepté)')}
                       </Btn>
                       <Btn small danger icon={X} onClick={() => updateOffer(o.id, 'REJECTED')}>
-                        Refuser
+                        {tr('Refuser')}
                       </Btn>
                     </>
                   )}
                   {o.status !== 'PENDING' && (
                     <Btn small icon={RefreshCw} onClick={() => updateOffer(o.id, 'PENDING')}>
-                      Remettre en attente
+                      {tr('Remettre en attente')}
                     </Btn>
                   )}
                   <button
                     onClick={() => updateOffer(o.id, o.status)}
                     className="dx-btn-soft"
                   >
-                    💾 Enregistrer note
+                    💾 {tr('Enregistrer note')}
                   </button>
                 </div>
 
                 {/* Dual Contact Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                  <ContactBlock person={o.buyer} label="ACHETEUR / LOCATAIRE" />
-                  <ContactBlock person={o.owner} label="PROPRIÉTAIRE DU BIEN" />
+                  <ContactBlock person={o.buyer} label={tr('ACHETEUR / LOCATAIRE')} />
+                  <ContactBlock person={o.owner} label={tr('PROPRIÉTAIRE DU BIEN')} />
                 </div>
               </div>
             </div>
@@ -707,7 +713,7 @@ function OffersTab({ token }) {
         {data.length === 0 && (
           <div className="dx-card p-12 text-center text-[#566b68]">
             <MessageSquareQuote className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#c2412a]" />
-            <p className="text-sm font-medium">Aucune offre soumise pour le moment.</p>
+            <p className="text-sm font-medium">{tr('Aucune offre soumise pour le moment.')}</p>
           </div>
         )}
       </div>
@@ -718,12 +724,13 @@ function OffersTab({ token }) {
 /* ═══════════════════════════════════════════════════════════
    TAB: BOOKINGS (stays by the night)
 ══════════════════════════════════════════════════════════════ */
-const dayFr = (iso) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dayText = (iso) => new Date(iso).toLocaleDateString(adminLocale(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const nightsOf = (b) => Math.round((new Date(b.checkOut) - new Date(b.checkIn)) / 86400000);
 
 const r401 = (err) => /auth|401/i.test(String(err?.message));
 
 function BookingsTab({ token }) {
+  const { translateCity } = useLanguage();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState({});
@@ -739,7 +746,7 @@ function BookingsTab({ token }) {
       setLoadError('');
     } catch (err) {
       console.error('Failed to load bookings:', err);
-      setLoadError(r401(err) ? 'Session expirée : déconnectez-vous puis reconnectez-vous.' : 'Impossible de charger les réservations. Réessayez.');
+      setLoadError(r401(err) ? tr('Session expirée : déconnectez-vous puis reconnectez-vous.') : tr('Impossible de charger les réservations. Réessayez.'));
     } finally {
       setLoading(false);
     }
@@ -756,7 +763,7 @@ function BookingsTab({ token }) {
     });
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
-      setErrors((e) => ({ ...e, [id]: j.error || 'Échec. Réessayez.' }));
+      setErrors((e) => ({ ...e, [id]: tr(j.error) || 'Échec. Réessayez.' }));
       return;
     }
     load();
@@ -766,15 +773,15 @@ function BookingsTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des réservations…</span>
+        <span>{tr('Chargement des réservations…')}</span>
       </div>
     );
   }
 
   return (
     <div>
-      <SectionTitle count={data.length}>Réservations de séjours</SectionTitle>
-      <p className="-mt-3 mb-6 text-sm text-[#4a5f5c]">Appelez le client, puis confirmez ou refusez. Le client reçoit un e-mail, et les dates confirmées se ferment sur le site.</p>
+      <SectionTitle count={data.length}>{tr('Réservations de séjours')}</SectionTitle>
+      <p className="-mt-3 mb-6 text-sm text-[#4a5f5c]">{tr('Appelez le client, puis confirmez ou refusez. Le client reçoit un e-mail, et les dates confirmées se ferment sur le site.')}</p>
 
       <div className="space-y-4">
         {data.map(b => (
@@ -785,35 +792,35 @@ function BookingsTab({ token }) {
                 <div className="flex flex-wrap items-center gap-2.5 mb-1">
                   <span className="text-xl font-bold font-mono text-[#c2412a]">{fmt(b.total)}</span>
                   {statusBadge(b.status)}
-                  <span className="text-xs text-[#566b68] ml-auto font-medium">{relDate(b.createdAt)}</span>
+                  <span className="text-xs text-[#566b68] ms-auto font-medium">{relDate(b.createdAt)}</span>
                 </div>
                 <div className="text-xs font-semibold text-[#10211f] mb-2">
-                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}{b.unit && <> · <span className="text-[#c2412a]">{b.unit.name}</span></>}
+                  {b.listing?.title || tr('Bien non disponible')} — {translateCity(b.listing?.city)}{b.unit && <> · <span className="text-[#c2412a]">{b.unit.name}</span></>}
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#10211f] mb-2">
-                  <span><strong>Arrivée</strong> {dayFr(b.checkIn)}</span>
-                  <span><strong>Départ</strong> {dayFr(b.checkOut)}</span>
-                  <span dir="ltr">{nightsOf(b)} nuit{nightsOf(b) > 1 ? 's' : ''} · {b.guests} pers.</span>
+                  <span><strong>{tr('Arrivée')}</strong> {dayText(b.checkIn)}</span>
+                  <span><strong>{tr('Départ')}</strong> {dayText(b.checkOut)}</span>
+                  <span>{trn('nuit', nightsOf(b))} · {tr('{0} pers.', b.guests)}</span>
                 </div>
                 {b.message && (
-                  <div className="bg-[#f6faf9] border-l-3 border-[#c2412a] rounded-r-xl p-3 my-2 text-xs text-[#2b4744] leading-relaxed italic">"{b.message}"</div>
+                  <div className="bg-[#f6faf9] border-s-3 border-[#c2412a] rounded-e-xl p-3 my-2 text-xs text-[#2b4744] leading-relaxed italic">"{b.message}"</div>
                 )}
                 <textarea
                   value={notes[b.id] !== undefined ? notes[b.id] : (b.adminNote || '')}
                   onChange={e => setNotes(n => ({ ...n, [b.id]: e.target.value }))}
-                  placeholder="Note interne (acompte reçu, heure d’arrivée…)"
+                  placeholder={tr('Note interne (acompte reçu, heure d’arrivée…)')}
                   rows={2}
                   className="w-full bg-[#f6faf9] border border-[#d9e3e2] rounded-xl p-3 text-xs text-[#10211f] focus:outline-none focus:border-[#c2412a] mb-3"
                 />
                 <div className="flex flex-wrap items-center gap-2">
-                  {b.status !== 'CONFIRMED' && <Btn small icon={Check} onClick={() => update(b.id, 'CONFIRMED')}>Confirmer</Btn>}
-                  {b.status === 'PENDING' && <Btn small danger icon={X} onClick={() => update(b.id, 'DECLINED')}>Refuser</Btn>}
-                  {b.status === 'CONFIRMED' && <Btn small danger icon={X} onClick={() => update(b.id, 'CANCELLED')}>Annuler le séjour</Btn>}
-                  {b.status !== 'PENDING' && <Btn small icon={RefreshCw} onClick={() => update(b.id, 'PENDING')}>Remettre en attente</Btn>}
-                  <button onClick={() => update(b.id, b.status)} className="dx-btn-soft">Enregistrer la note</button>
+                  {b.status !== 'CONFIRMED' && <Btn small icon={Check} onClick={() => update(b.id, 'CONFIRMED')}>{tr('Confirmer')}</Btn>}
+                  {b.status === 'PENDING' && <Btn small danger icon={X} onClick={() => update(b.id, 'DECLINED')}>{tr('Refuser')}</Btn>}
+                  {b.status === 'CONFIRMED' && <Btn small danger icon={X} onClick={() => update(b.id, 'CANCELLED')}>{tr('Annuler le séjour')}</Btn>}
+                  {b.status !== 'PENDING' && <Btn small icon={RefreshCw} onClick={() => update(b.id, 'PENDING')}>{tr('Remettre en attente')}</Btn>}
+                  <button onClick={() => update(b.id, b.status)} className="dx-btn-soft">{tr('Enregistrer la note')}</button>
                 </div>
                 {errors[b.id] && <p role="alert" className="mt-2 text-sm text-rose-700">{errors[b.id]}</p>}
-                <ContactBlock person={{ ...b.guest, phone: b.phone || b.guest?.phone }} label="CLIENT" />
+                <ContactBlock person={{ ...b.guest, phone: b.phone || b.guest?.phone }} label={tr('CLIENT')} />
               </div>
             </div>
           </div>
@@ -824,7 +831,7 @@ function BookingsTab({ token }) {
         {data.length === 0 && !loadError && (
           <div className="dx-card p-12 text-center text-[#566b68]">
             <CalendarCheck className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#c2412a]" />
-            <p className="text-sm font-medium">Aucune demande de réservation pour le moment.</p>
+            <p className="text-sm font-medium">{tr('Aucune demande de réservation pour le moment.')}</p>
           </div>
         )}
       </div>
@@ -835,6 +842,7 @@ function BookingsTab({ token }) {
 
 /** Guest reviews, newest first. The team takes a review off the site if it breaks the rules, and can put it back. */
 function ReviewsAdmin({ token }) {
+  const { t } = useLanguage();
   const [data, setData] = useState([]);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -844,7 +852,7 @@ function ReviewsAdmin({ token }) {
       setData((await r.json()).data || []);
       setError('');
     } catch {
-      setError('Impossible de charger les avis.');
+      setError(tr('Impossible de charger les avis.'));
     }
   }, [token]);
   useEffect(() => { load(); }, [load]);
@@ -855,33 +863,33 @@ function ReviewsAdmin({ token }) {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ hidden })
     });
-    if (r.ok) load(); else setError('Échec. Réessayez.');
+    if (r.ok) load(); else setError(tr('Échec. Réessayez.'));
   };
 
   return (
     <div className="mt-10">
-      <SectionTitle count={data.length}>Avis des voyageurs</SectionTitle>
+      <SectionTitle count={data.length}>{tr('Avis des voyageurs')}</SectionTitle>
       {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
       {data.length === 0 ? (
-        <p className="text-sm text-[#566b68]">Aucun avis pour le moment. Un client peut noter un séjour confirmé une fois la date de départ passée. La note moyenne s’affiche sur le site à partir de 3 avis.</p>
+        <p className="text-sm text-[#566b68]">{tr('Aucun avis pour le moment. Un client peut noter un séjour confirmé une fois la date de départ passée. La note moyenne s’affiche sur le site à partir de 3 avis.')}</p>
       ) : (
         <div className="space-y-3">
           {data.map(r => (
             <div key={r.id} className={`border border-[#d9e3e2] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-start ${r.hidden ? 'bg-[#edf3f2]' : 'bg-white'}`}>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-bold text-[#c2412a]" aria-label={`${r.rating} sur 5`}>{'★'.repeat(r.rating)}<span className="text-[#cfdcdb]">{'★'.repeat(5 - r.rating)}</span></span>
+                  <span className="font-bold text-[#c2412a]" aria-label={t('stay.rateStars', r.rating)}>{'★'.repeat(r.rating)}<span className="text-[#cfdcdb]">{'★'.repeat(5 - r.rating)}</span></span>
                   <strong className="text-[#10211f]">{r.name}</strong>
                   <span className="text-xs text-[#566b68]">{relDate(r.createdAt)} · {r.listingTitle}{r.room ? ` · ${r.room}` : ''}</span>
-                  {r.hidden && <span className="px-2 py-0.5 rounded-full bg-white border border-[#d9e3e2] text-[11px] text-[#4a5f5c]">Retiré du site</span>}
+                  {r.hidden && <span className="px-2 py-0.5 rounded-full bg-white border border-[#d9e3e2] text-[11px] text-[#4a5f5c]">{tr('Retiré du site')}</span>}
                 </div>
                 {r.comment && <p className="mt-1.5 text-sm text-[#2b4744] whitespace-pre-line" dir="auto">{r.comment}</p>}
-                {r.hasIssue && <p className="mt-1.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2" dir="auto"><strong>Problème signalé (privé) :</strong> {r.issueText}</p>}
-                {r.ownerReply && <p className="mt-1.5 text-xs text-[#2b4744] border-s-2 border-[#10211f] ps-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
+                {r.hasIssue && <p className="mt-1.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2" dir="auto"><strong>{tr('Problème signalé (privé) :')}</strong>{' '}{r.issueText}</p>}
+                {r.ownerReply && <p className="mt-1.5 text-xs text-[#2b4744] border-s-2 border-[#10211f] ps-2" dir="auto"><strong>{tr('Réponse du propriétaire :')}</strong>{' '}{r.ownerReply}</p>}
               </div>
               {r.hidden
-                ? <Btn small icon={Check} onClick={() => setHidden(r.id, false)}>Remettre sur le site</Btn>
-                : <Btn small danger icon={X} onClick={() => setHidden(r.id, true)}>Retirer du site</Btn>}
+                ? <Btn small icon={Check} onClick={() => setHidden(r.id, false)}>{tr('Remettre sur le site')}</Btn>
+                : <Btn small danger icon={X} onClick={() => setHidden(r.id, true)}>{tr('Retirer du site')}</Btn>}
             </div>
           ))}
         </div>
@@ -901,63 +909,62 @@ function OwnersTab({ token }) {
     fetch(`${API}/admin/owners`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((res) => setData(res.data || []))
-      .catch(() => setError('Impossible de charger les propriétaires.'));
+      .catch(() => setError(tr('Impossible de charger les propriétaires.')));
   }, [token]);
-  const mad = (n) => `${new Intl.NumberFormat('fr-FR').format(n || 0)} MAD`;
   const owners = (data || []).filter((o) => !o.team);
   const teamPlaces = (data || []).filter((o) => o.team).flatMap((o) => o.places);
 
   return (
-    <div dir="ltr">
-      <SectionTitle count={owners.length}>Propriétaires d’hôtels et de résidences</SectionTitle>
-      <p className="text-sm text-[#4a5f5c] mb-5 max-w-2xl">Chaque propriétaire a son propre espace sur <strong>/espace-proprietaire</strong> : réservations, revenus, calendrier et avis de ses établissements seulement. Pour en ajouter un, ouvrez « Annonces », choisissez l’hôtel puis « Propriétaire » : il reçoit un e-mail pour choisir son mot de passe. Chiffres du mois en cours, séjours confirmés comptés à la date d’arrivée.</p>
+    <div>
+      <SectionTitle count={owners.length}>{tr('Propriétaires d’hôtels et de résidences')}</SectionTitle>
+      <p className="text-sm text-[#4a5f5c] mb-5 max-w-2xl">{tr('Chaque propriétaire a son propre espace sur /espace-proprietaire : réservations, revenus, calendrier et avis de ses établissements seulement. Pour en ajouter un, ouvrez « Annonces », choisissez l’hôtel puis « Propriétaire » : il reçoit un e-mail pour choisir son mot de passe. Chiffres du mois en cours, séjours confirmés comptés à la date d’arrivée.')}</p>
       {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
       {!data && !error && <Loader2 className="w-6 h-6 animate-spin text-[#c2412a]" />}
-      {data && owners.length === 0 && <p className="text-sm text-[#566b68] mb-6">Aucun propriétaire pour le moment.</p>}
+      {data && owners.length === 0 && <p className="text-sm text-[#566b68] mb-6">{tr('Aucun propriétaire pour le moment.')}</p>}
       <div className="space-y-4">
         {owners.map((o) => (
           <div key={o.id} className="dx-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
               <div>
                 <strong className="text-[#10211f]">{o.name}</strong>
-                <p className="text-xs text-[#566b68]">{o.email}{o.phone ? ` · ${o.phone}` : ''}</p>
+                <p className="text-xs text-[#566b68]">{o.email}{o.phone && <> · <bdi dir="ltr">{o.phone}</bdi></>}</p>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-full bg-[#f1f6f5] text-[#10211f]"><strong>{mad(o.revenueThisMonth)}</strong> ce mois</span>
-                {o.pending > 0 && <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900">{o.pending} en attente</span>}
-                {o.openProblems > 0 && <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-900">{o.openProblems} problème{o.openProblems > 1 ? 's' : ''} sans réponse</span>}
+                <span className="px-2.5 py-1 rounded-full bg-[#f1f6f5] text-[#10211f]"><strong>{cash(o.revenueThisMonth)}</strong>{' '}{tr('ce mois')}</span>
+                {o.pending > 0 && <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900">{tr('{0} en attente', o.pending)}</span>}
+                {o.openProblems > 0 && <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-900">{trn('problème', o.openProblems)}</span>}
               </div>
             </div>
-            <PlacesTable places={o.places} mad={mad} />
+            <PlacesTable places={o.places} />
           </div>
         ))}
       </div>
       {teamPlaces.length > 0 && (
         <div className="mt-8">
-          <SectionTitle count={teamPlaces.length}>Établissements sans propriétaire</SectionTitle>
-          <p className="text-sm text-[#4a5f5c] mb-3">Gérés par l’équipe Atlassi. Ajoutez un propriétaire depuis « Annonces » pour lui ouvrir son espace.</p>
-          <div className="dx-card p-4"><PlacesTable places={teamPlaces} mad={mad} /></div>
+          <SectionTitle count={teamPlaces.length}>{tr('Établissements sans propriétaire')}</SectionTitle>
+          <p className="text-sm text-[#4a5f5c] mb-3">{tr('Gérés par l’équipe Atlassi. Ajoutez un propriétaire depuis « Annonces » pour lui ouvrir son espace.')}</p>
+          <div className="dx-card p-4"><PlacesTable places={teamPlaces} /></div>
         </div>
       )}
     </div>
   );
 }
 
-function PlacesTable({ places, mad }) {
+function PlacesTable({ places }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs min-w-[520px]">
         <thead>
           <tr className="text-[#566b68] text-start">
-            <th className="font-medium pb-2 text-start">Établissement</th><th className="font-medium pb-2 text-start">Logements</th><th className="font-medium pb-2 text-end">Ce mois</th><th className="font-medium pb-2 text-end">En attente</th><th className="font-medium pb-2 text-end">Avis</th>
+            <th className="font-medium pb-2 text-start">{tr('Établissement')}</th><th className="font-medium pb-2 text-start">{tr('Logements')}</th><th className="font-medium pb-2 text-end">{tr('Ce mois')}</th><th className="font-medium pb-2 text-end">{tr('En attente')}</th><th className="font-medium pb-2 text-end">{tr('Avis')}</th>
           </tr>
         </thead>
         <tbody>
           {places.map((p) => (
             <tr key={p.id} className="border-t border-[#e3ebea]">
-              <td className="py-2 pe-2 text-[#10211f] font-semibold">{p.title}{p.status !== 'PUBLISHED' && <span className="ms-1.5 font-normal text-[#566b68]">(hors ligne)</span>}</td>
+              <td className="py-2 pe-2 text-[#10211f] font-semibold">{p.title}{p.status !== 'PUBLISHED' && <span className="ms-1.5 font-normal text-[#566b68]">{tr('(hors ligne)')}</span>}</td>
               <td className="py-2">{p.rooms || 1}</td>
-              <td className="py-2 text-end">{mad(p.revenueThisMonth)}</td>
+              <td className="py-2 text-end">{cash(p.revenueThisMonth)}</td>
               <td className="py-2 text-end">{p.pending}</td>
               <td className="py-2 text-end">{p.reviewCount ? `${p.reviewAvg ?? '—'} ★ (${p.reviewCount})` : '—'}{p.openProblems > 0 && <span className="ms-1 text-rose-800">· {p.openProblems} !</span>}</td>
             </tr>
@@ -1000,14 +1007,14 @@ function ContactsTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des messages de contact…</span>
+        <span>{tr('Chargement des messages de contact…')}</span>
       </div>
     );
   }
 
   return (
     <div>
-      <SectionTitle count={data.length}>Demandes de contact & messages</SectionTitle>
+      <SectionTitle count={data.length}>{tr('Demandes de contact & messages')}</SectionTitle>
 
       <div className="space-y-4">
         {data.map(c => (
@@ -1025,13 +1032,13 @@ function ContactsTab({ token }) {
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className="text-base font-bold font-serif text-[#10211f]">
-                    {c.listing?.title || 'Bien non spécifié'}
+                    {c.listing?.title || tr('Bien non spécifié')}
                   </span>
                   {statusBadge(c.status)}
-                  <span className="text-xs text-[#566b68] ml-auto font-medium">{relDate(c.createdAt)}</span>
+                  <span className="text-xs text-[#566b68] ms-auto font-medium">{relDate(c.createdAt)}</span>
                 </div>
 
-                <div className="bg-[#f6faf9] border-l-3 border-[#c2412a] rounded-r-xl p-3.5 my-2 text-xs text-[#2b4744] leading-relaxed">
+                <div className="bg-[#f6faf9] border-s-3 border-[#c2412a] rounded-e-xl p-3.5 my-2 text-xs text-[#2b4744] leading-relaxed">
                   "{c.message}"
                 </div>
 
@@ -1039,7 +1046,7 @@ function ContactsTab({ token }) {
                   <textarea
                     value={notes[c.id] !== undefined ? notes[c.id] : (c.adminNote || '')}
                     onChange={e => setNotes(n => ({ ...n, [c.id]: e.target.value }))}
-                    placeholder="Note interne d'accompagnement…"
+                    placeholder={tr('Note interne d\'accompagnement…')}
                     rows={2}
                     className="w-full bg-[#f6faf9] border border-[#d9e3e2] rounded-xl p-3 text-xs text-[#10211f] focus:outline-none focus:border-[#c2412a]"
                   />
@@ -1048,20 +1055,20 @@ function ContactsTab({ token }) {
                 <div className="flex flex-wrap items-center gap-2 mb-3">
                   {c.status === 'UNREAD' && (
                     <Btn small icon={Check} onClick={() => update(c.id, 'READ')}>
-                      Marquer comme lu
+                      {tr('Marquer comme lu')}
                     </Btn>
                   )}
                   <button
                     onClick={() => update(c.id, c.status)}
                     className="dx-btn-soft"
                   >
-                    💾 Enregistrer note
+                    💾 {tr('Enregistrer note')}
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                  <ContactBlock person={c.sender} label="EXPÉDITEUR DU MESSAGE" />
-                  <ContactBlock person={c.recipient} label="DESTINATAIRE (PROPRIÉTAIRE)" />
+                  <ContactBlock person={c.sender} label={tr('EXPÉDITEUR DU MESSAGE')} />
+                  <ContactBlock person={c.recipient} label={tr('DESTINATAIRE (PROPRIÉTAIRE)')} />
                 </div>
               </div>
             </div>
@@ -1071,7 +1078,7 @@ function ContactsTab({ token }) {
         {data.length === 0 && (
           <div className="dx-card p-12 text-center text-[#566b68]">
             <Mail className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#c2412a]" />
-            <p className="text-sm font-medium">Aucun message de contact enregistré.</p>
+            <p className="text-sm font-medium">{tr('Aucun message de contact enregistré.')}</p>
           </div>
         )}
       </div>
@@ -1104,14 +1111,14 @@ function UsersTab({ token }) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4a5f5c] gap-3">
         <RefreshCw className="w-5 h-5 animate-spin text-[#c2412a]" />
-        <span>Chargement des utilisateurs inscrits…</span>
+        <span>{tr('Chargement des utilisateurs inscrits…')}</span>
       </div>
     );
   }
 
   return (
     <div>
-      <SectionTitle count={data.length}>Utilisateurs & Membres</SectionTitle>
+      <SectionTitle count={data.length}>{tr('Utilisateurs & Membres')}</SectionTitle>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {data.map(u => (
@@ -1129,10 +1136,10 @@ function UsersTab({ token }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-sm text-[#10211f] truncate">{u.name}</div>
-                  <div className="text-xs text-[#566b68]">Inscrit {relDate(u.createdAt)}</div>
+                  <div className="text-xs text-[#566b68]">{tr('Inscrit')} {relDate(u.createdAt)}</div>
                 </div>
                 {u.phoneVerified && (
-                  <Badge label="Vérifié" variant="green" icon={CheckCircle2} />
+                  <Badge label={tr('Vérifié')} variant="green" icon={CheckCircle2} />
                 )}
               </div>
 
@@ -1143,9 +1150,9 @@ function UsersTab({ token }) {
             </div>
 
             <div className="pt-3 border-t border-[#edf3f2] flex items-center justify-between text-xs text-[#4a5f5c] font-medium">
-              <span>🏠 {u.listingsCount || 0} annonces</span>
-              <span>📋 {u.requestsCount || 0} demandes</span>
-              <span>💬 {u.offersCount || 0} offres</span>
+              <span>🏠 {trn('annonce', u.listingsCount || 0)}</span>
+              <span>📋 {trn('demande', u.requestsCount || 0)}</span>
+              <span>💬 {trn('offre', u.offersCount || 0)}</span>
             </div>
           </motion.div>
         ))}
@@ -1178,21 +1185,21 @@ function AdminLogin({ onLogin }) {
         j = await r.clone().json();
       } catch {
         const text = await r.text().catch(() => '');
-        j = { error: text || `Erreur serveur (HTTP ${r.status})` };
+        j = { error: text || tr('Erreur serveur (HTTP {0})', r.status) };
       }
       if (!r.ok) {
-        setError(j.error || 'Identifiants incorrects.');
+        setError(tr(j.error) || tr('Identifiants incorrects.'));
         setLoading(false);
         return;
       }
       if (j.data?.user?.role !== 'ADMIN') {
-        setError('Accès réservé exclusivement aux administrateurs Atlassi.');
+        setError(tr('Accès réservé exclusivement aux administrateurs Atlassi.'));
         setLoading(false);
         return;
       }
       onLogin(j.data.token, j.data.user);
-    } catch (err) {
-      setError(err.message || 'Impossible de joindre le serveur.');
+    } catch {
+      setError(tr('Impossible de joindre le serveur.'));
       setLoading(false);
     }
   };
@@ -1201,10 +1208,11 @@ function AdminLogin({ onLogin }) {
     <div className="dx flex items-center justify-center p-4 font-sans text-[#10211f]">
       <div className="w-full max-w-md">
         {/* Editorial Brand Header */}
+        <div className="flex justify-center mb-6"><DashLanguages /></div>
         <div className="text-center mb-8">
-          <a href="/" aria-label="Atlassi" className="inline-block"><Logo /></a>
+          <a href="/" aria-label={tr('Atlassi')} className="inline-block"><Logo /></a>
           <div className="text-xs uppercase tracking-widest text-[#566b68] font-semibold mt-2">
-            Console d'Administration
+            {tr('Console d\'Administration')}
           </div>
         </div>
 
@@ -1219,15 +1227,15 @@ function AdminLogin({ onLogin }) {
               <ShieldCheck className="w-6 h-6 stroke-1.5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold font-serif text-[#10211f]">Accès Administrateur</h1>
-              <p className="text-xs text-[#566b68]">Veuillez vous authentifier pour continuer</p>
+              <h1 className="text-lg font-bold font-serif text-[#10211f]">{tr('Accès Administrateur')}</h1>
+              <p className="text-xs text-[#566b68]">{tr('Veuillez vous authentifier pour continuer')}</p>
             </div>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#4a5f5c] mb-1.5">
-                Adresse e-mail
+                {tr('Adresse e-mail')}
               </label>
               <input
                 type="email"
@@ -1241,7 +1249,7 @@ function AdminLogin({ onLogin }) {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#4a5f5c] mb-1.5">
-                Mot de passe
+                {tr('Mot de passe')}
               </label>
               <input
                 type="password"
@@ -1267,16 +1275,16 @@ function AdminLogin({ onLogin }) {
               {loading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-[#c2412a]" />
-                  <span>Connexion en cours…</span>
+                  <span>{tr('Connexion en cours…')}</span>
                 </>
               ) : (
-                <span>Se connecter</span>
+                <span>{tr('Se connecter')}</span>
               )}
             </button>
           </form>
 
           <p className="text-center text-[11px] text-[#566b68] mt-6">
-            Accès sécurisé réservé à l'équipe Atlassi Maroc
+            {tr('Accès sécurisé réservé à l\'équipe Atlassi Maroc')}
           </p>
         </motion.div>
       </div>
@@ -1331,7 +1339,7 @@ function Dashboard({ token, admin, onLogout }) {
     listings: stats?.pendingListings, bookings: stats?.pendingBookings, contacts: stats?.unreadContacts,
     offers: stats?.pendingOffers, requests: stats?.activeRequests
   };
-  const items = TABS.map((t) => ({ ...t, count: waiting[t.id] || 0, alert: ['bookings', 'contacts', 'listings'].includes(t.id) }));
+  const items = TABS.map((t) => ({ ...t, label: tr(t.label), short: t.short && tr(t.short), count: waiting[t.id] || 0, alert: ['bookings', 'contacts', 'listings'].includes(t.id) }));
   const pending = waiting.bookings || 0;
 
   return (
@@ -1339,22 +1347,23 @@ function Dashboard({ token, admin, onLogout }) {
       items={items}
       active={tab}
       onSelect={open}
-      label="Administration"
-      homeLabel="Voir le site"
-      menuLabel="Menu"
-      closeLabel="Fermer le menu"
+      label={tr('Administration')}
+      homeLabel={tr('Voir le site')}
+      menuLabel={tr('Menu')}
+      closeLabel={tr('Fermer le menu')}
       barItems={['home', 'listings', 'bookings', 'publish']}
-      user={{ name: admin.name, role: 'Administrateur' }}
-      utils={[{ label: 'Voir le site', icon: Home, href: '/' }, { label: 'Déconnexion', icon: LogOut, onClick: onLogout }]}
-      title={tab === 'home' ? `Bonjour ${admin.name?.split(' ')[0] || ''}` : TABS.find((t) => t.id === tab).label}
-      subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+      user={{ name: admin.name, role: tr('Administrateur') }}
+      utils={[{ label: tr('Voir le site'), icon: Home, href: '/' }, { label: tr('Déconnexion'), icon: LogOut, onClick: onLogout }]}
+      extra={<DashLanguages />}
+      title={tab === 'home' ? tr('Bonjour {0}', admin.name?.split(' ')[0] || '') : tr(TABS.find((t) => t.id === tab).label)}
+      subtitle={new Date().toLocaleDateString(adminLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
       actions={(
         <>
-          <button type="button" onClick={() => open('bookings')} aria-label={pending ? `${pending} réservation(s) à confirmer` : 'Réservations'} className="dx-btn-soft relative !px-3 !min-h-11">
+          <button type="button" onClick={() => open('bookings')} aria-label={pending ? tr('{0} à confirmer', trn('réservation', pending)) : tr('Réservations')} className="dx-btn-soft relative !px-3 !min-h-11">
             <Bell className="w-5 h-5" aria-hidden="true" />
             {pending > 0 && <span className="absolute top-0 end-0 w-3 h-3 rounded-full bg-[#c2412a] ring-2 ring-white" aria-hidden="true" />}
           </button>
-          {tab !== 'publish' && <button type="button" onClick={() => open('publish')} aria-label="Nouveau bien" className="dx-btn !px-3 sm:!px-4 !min-h-11"><Plus className="w-5 h-5" aria-hidden="true" /><span className="hidden sm:inline">Nouveau bien</span></button>}
+          {tab !== 'publish' && <button type="button" onClick={() => open('publish')} aria-label={tr('Nouveau bien')} className="dx-btn !px-3 sm:!px-4 !min-h-11"><Plus className="w-5 h-5" aria-hidden="true" /><span className="hidden sm:inline">{tr('Nouveau bien')}</span></button>}
         </>
       )}
     >
@@ -1375,6 +1384,7 @@ function Dashboard({ token, admin, onLogout }) {
    ROOT ADMIN PAGE COMPONENT
 ══════════════════════════════════════════════════════════════ */
 export default function AdminPage() {
+  useLanguage(); // the whole page is written again when the language changes
   const [auth, setAuth] = useState(() => {
     try {
       const t = sessionStorage.getItem('atlassi-admin-token');

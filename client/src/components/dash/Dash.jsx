@@ -23,6 +23,7 @@ const Initial = ({ name }) => (
 /**
  * The frame of both dashboards: a slim icon menu on a computer; on a phone, a floating bar
  * with the most used pages and the whole menu behind a button.
+ * `extra` (the language buttons) stays in the header on every screen size.
  * `utils` are the small links at the end of the menu: [{ label, icon, href | onClick }]
  */
 export function DashShell({ items, active, onSelect, label, homeLabel, user, utils, extra, title, subtitle, actions, menuLabel, closeLabel, barItems, children }) {
@@ -72,7 +73,7 @@ export function DashShell({ items, active, onSelect, label, homeLabel, user, uti
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {actions}
-              {extra && <span className="hidden lg:block">{extra}</span>}
+              {extra}
               {hidden.length === 0 && <button type="button" onClick={() => setOpen(true)} aria-label={menuLabel} className="dx-btn-soft lg:!hidden !px-3 !min-h-11"><Menu className="w-5 h-5" aria-hidden="true" /></button>}
             </div>
           </header>
@@ -114,7 +115,6 @@ export function DashShell({ items, active, onSelect, label, homeLabel, user, uti
                 <Initial name={user.name} />
                 <span className="flex-1 min-w-0 text-sm"><strong className="block truncate font-semibold">{user.name}</strong><span className="block text-xs text-[#c3dadb]">{user.role}</span></span>
               </div>
-              {extra && <div className="inline-block mx-2 my-1">{extra}</div>}
               {utils.map((u) => <Util key={u.label} item={u} className="dx-link"><Glyph icon={u.icon} />{u.label}</Util>)}
             </div>
           </div>

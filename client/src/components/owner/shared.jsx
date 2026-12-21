@@ -17,7 +17,7 @@ export const FIELD = 'border rounded-xl px-3 py-2 min-h-10 text-sm';
 /** Dates and money in the reader's language */
 export function useFormat() {
   const { lang } = useLanguage();
-  const locale = lang === 'ar' ? 'ar-MA' : 'fr-FR';
+  const locale = { ar: 'ar-MA', fr: 'fr-FR', en: 'en-GB' }[lang];
   const day = (iso, opts = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...opts }).format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`));
   const monthName = (ym, style = 'long') => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: style, year: style === 'long' ? 'numeric' : undefined }).format(new Date(`${ym}-01T00:00:00Z`));
   const money = (n) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n || 0)} ${lang === 'ar' ? 'درهم' : 'MAD'}`;
