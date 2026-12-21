@@ -1676,6 +1676,45 @@ app.patch('/api/admin/listings/:id/status', requireAdmin, async (req, res, next)
   } catch (error) { return next(error); }
 });
 
+// Change the title, description and price of any listing (the photos have their own route below)
+app.patch('/api/admin/listings/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const id = Number(req.params.id);
+    const listing = db ? await db.listing.findUnique({ where: { id } }) : store.getListingById(id);
+    if (!listing) return res.status(404).json({ error: 'Annonce introuvable.' });
+    const body = req.body || {};
+    const changes = {};
+    if (body.title !== undefined) {
+      const title = String(body.title || '').trim().slice(0, 140);
+      if (!title) return res.status(400).json({ code: 'TITLE_REQUIRED', error: 'Le titre ne peut pas être vide.' });
+      changes.title = title;
+    }
+    if (body.description !== undefined) changes.description = String(body.description || '').trim().slice(0, 5000);
+    if (body.price !== undefined) changes.price = clampNumber(body.price, 0, 10000000000) || 0;
+    if (body.i18n && typeof body.i18n === 'object') {
+      // Only the fields sent change; an empty field falls back to the main text
+      const old = listing.i18n && typeof listing.i18n === 'object' ? listing.i18n : {};
+      const merged = {};
+      for (const lang of ['ar', 'fr']) {
+        const entry = { ...(old[lang] || {}) };
+        const src = body.i18n[lang];
+        if (src && typeof src === 'object') {
+          for (const key of ['title', 'description']) {
+            if (!(key in src)) continue;
+            const text = String(src[key] || '').trim();
+            if (text) entry[key] = text; else delete entry[key];
+          }
+        }
+        merged[lang] = entry;
+      }
+      changes.i18n = listingText(merged) || {};
+    }
+    const updated = db ? await db.listing.update({ where: { id }, data: changes }) : store.updateListing(id, changes);
+    return res.json({ data: updated });
+  } catch (error) { return next(error); }
+});
+
 // Replaces the photos, videos and links of a listing, in the order given
 app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) => {
   try {

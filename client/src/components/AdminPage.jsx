@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  Pencil,
   Building2,
   ClipboardList,
   MessageSquareQuote,
@@ -32,6 +33,7 @@ import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
+import { ListingEditor } from './AdminListingEdit';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -455,13 +457,17 @@ function ListingsTab({ token }) {
                     <Star className={`w-3.5 h-3.5 ${l.isFeatured ? 'fill-[#bd6b46] text-[#bd6b46]' : 'text-[#7d8882]'}`} />
                     <span>{l.isFeatured ? 'Mis en avant' : 'Mettre en avant'}</span>
                   </button>
+                  <Btn small icon={Pencil} onClick={() => setEditing(editing === `edit-${l.id}` ? null : `edit-${l.id}`)}>
+                    {editing === `edit-${l.id}` ? 'Fermer' : 'Modifier'}
+                  </Btn>
                   {l.purpose === 'STAY' && (
-                    <Btn small icon={CalendarCheck} onClick={() => setEditing(editing === l.id ? null : l.id)}>
-                      {editing === l.id ? 'Fermer' : 'Séjour et logements'}
+                    <Btn small icon={CalendarCheck} onClick={() => setEditing(editing === `stay-${l.id}` ? null : `stay-${l.id}`)}>
+                      {editing === `stay-${l.id}` ? 'Fermer' : 'Séjour et logements'}
                     </Btn>
                   )}
                 </div>
-                {editing === l.id && <StayEditor listing={l} token={token} onSaved={load} />}
+                {editing === `edit-${l.id}` && <ListingEditor key={l.id} listing={l} token={token} onSaved={load} onClose={() => setEditing(null)} />}
+                {editing === `stay-${l.id}` && <StayEditor listing={l} token={token} onSaved={load} />}
 
                 <ContactBlock person={l.owner} label="PROPRIÉTAIRE DU BIEN" />
                 <OwnerAssign listing={l} token={token} onDone={load} />

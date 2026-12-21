@@ -27,7 +27,7 @@ const LABEL = 'block text-sm font-semibold text-[#19221f] mb-1.5';
 const PICK = 'cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#bd6b46]';
 
 /** Shrinks a photo to a size that uploads quickly. Returns null when the browser cannot read it. */
-function shrinkPhoto(file) {
+export function shrinkPhoto(file) {
   if (file.type === 'image/gif') return Promise.resolve(file);
   return new Promise((resolve) => {
     const address = URL.createObjectURL(file);
