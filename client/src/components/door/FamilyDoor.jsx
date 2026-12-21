@@ -3,6 +3,7 @@ import { useLanguage } from '../../lib/i18n';
 import './door.css';
 
 const LENGTH = 3000; // the end of the last animation in door.css
+const WAIT = 600; // the longest the closed door waits for the site to load
 const AGAIN = 30 * 86400000;
 const KEY = 'atlassi-door';
 
@@ -88,36 +89,43 @@ const DOORWAY = 'M130 470V340a70 70 0 0 1 140 0V470Z';
 export function FamilyDoor() {
   const { t, isRtl } = useLanguage();
   const [playing, setPlaying] = useState(shouldPlay);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!playing) return undefined;
     try { localStorage.setItem(KEY, String(Date.now())); } catch { /* storage unavailable */ }
     const stop = () => setPlaying(false);
-    // A timer, not an animation event: the site always ends uncovered
-    const timer = setTimeout(stop, LENGTH);
+    // The family starts walking once the busy part of loading is over. Timers, not animation events: the site always ends uncovered
+    let timer;
+    const start = () => {
+      clearTimeout(timer);
+      setReady(true);
+      timer = setTimeout(stop, LENGTH);
+    };
+    timer = setTimeout(start, document.readyState === 'complete' ? 50 : WAIT);
+    window.addEventListener('load', start, { once: true });
     const onKey = (e) => ['Escape', 'Enter', ' '].includes(e.key) && stop();
     window.addEventListener('keydown', onKey);
-    return () => { clearTimeout(timer); window.removeEventListener('keydown', onKey); };
+    return () => { clearTimeout(timer); window.removeEventListener('load', start); window.removeEventListener('keydown', onKey); };
   }, [playing]);
 
   if (!playing) return null;
   return (
-    <div className="fd" onClick={() => setPlaying(false)}>
-      <svg viewBox="0 0 400 640" aria-hidden="true">
+    <div className="fd" data-wait={!ready || undefined} onClick={() => setPlaying(false)}>
+      <div className="fd-light" />
+      <div className="fd-camera"><svg viewBox="0 0 400 640" aria-hidden="true">
         <defs>
           <radialGradient id="fd-night" gradientUnits="userSpaceOnUse" cx="200" cy="350" r="560"><stop offset="0" stopColor="#1a6470" /><stop offset=".45" stopColor="#0d3d45" /><stop offset="1" stopColor="#072a30" /></radialGradient>
-          <linearGradient id="fd-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd27a" /><stop offset="1" stopColor="#fff4d8" /></linearGradient>
           <linearGradient id="fd-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe3a0" stopOpacity=".75" /><stop offset="1" stopColor="#ffe3a0" stopOpacity="0" /></linearGradient>
           <radialGradient id="fd-halo"><stop offset="0" stopColor="#ffd27a" stopOpacity=".6" /><stop offset="1" stopColor="#ffd27a" stopOpacity="0" /></radialGradient>
           <linearGradient id="fd-leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1f7480" /><stop offset="1" stopColor="#155862" /></linearGradient>
           <clipPath id="fd-left"><rect x="120" y="260" width="80" height="220" /></clipPath>
           <clipPath id="fd-right"><rect x="200" y="260" width="80" height="220" /></clipPath>
         </defs>
-        <g className="fd-camera">
-          {/* The night, with the doorway cut out: the site is really behind it */}
+        <g>
+          {/* The night, with the doorway cut out: the light and the site are really behind it */}
           <path fillRule="evenodd" fill="url(#fd-night)" d={`M-3000-3000H3400V3600H-3000Z${DOORWAY}`} />
           <path d="M-3000 470C-900 452-420 440-200 456S20 474 60 470H340c70 4 140-34 300-26s500 22 2760 26V3600H-3000Z" fill="#0a333a" />
-          <path className="fd-light" d={DOORWAY} fill="url(#fd-light)" />
           <circle className="fd-halo" cx="200" cy="370" r="260" fill="url(#fd-halo)" />
           <path className="fd-floor" d="M130 470H270L345 640H55Z" fill="url(#fd-floor)" />
 
@@ -147,7 +155,7 @@ export function FamilyDoor() {
             <Person className="fd-child" x={143} y={479}><Child /></Person>
           </g>
         </g>
-      </svg>
+      </svg></div>
       <button type="button" className="fd-skip">{t('home.skipIntro')}</button>
     </div>
   );
