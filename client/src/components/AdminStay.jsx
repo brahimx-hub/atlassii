@@ -4,6 +4,7 @@ import { StayFields, stayValues } from './StayFields';
 import { STAY_AMENITIES } from './StayAmenities';
 import { useLanguage } from '../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { PhotoManager, uploadPhotos } from './AdminPhotos';
 import { cleanPricingRule } from '../lib/stayPrice';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -114,12 +115,14 @@ const withRule = ({ longStayNights, longStayPrice, callFromNights, pricingRule: 
 /** One room: its name, type, price, capacity, equipment and photos */
 function UnitForm({ value, photos, onSave, onCancel, busy }) {
   const { t } = useLanguage();
+  const [own, setOwn] = useState(() => value.images.map((url) => ({ id: url, url })));
+  const others = photos.filter((url) => !own.some((p) => p.url === url));
   const [form, setForm] = useState(value);
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }));
   const toggle = (key, item) => setForm(f => ({ ...f, [key]: f[key].includes(item) ? f[key].filter(x => x !== item) : [...f[key], item] }));
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave(form); }} className="flex flex-col gap-3 p-3 rounded-xl border border-[#e7e2d8] bg-white">
+    <form onSubmit={(e) => { e.preventDefault(); onSave(form, own); }} className="flex flex-col gap-3 p-3 rounded-xl border border-[#e7e2d8] bg-white">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <label className={LABEL}>Nom
           <input required maxLength={80} value={form.name} onChange={set('name')} placeholder="Chambre 101" className={`${FIELD} mt-1`} />
@@ -169,23 +172,24 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
           })}
         </div>
       </div>
-      {photos.length > 0 && (
-        <div>
-          <span className={`${LABEL} block mb-1`}>Photos de ce logement ({form.images.length}) — les autres restent sur la résidence</span>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
-            {photos.map((url) => {
-              const on = form.images.includes(url);
-              return (
-                <button key={url} type="button" aria-pressed={on} onClick={() => toggle('images', url)}
-                  className={`relative aspect-square rounded-lg overflow-hidden border-2 cursor-pointer ${on ? 'border-[#bd6b46]' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+      <fieldset>
+        <legend className={`${LABEL} mb-1`}>Photos de ce logement ({own.length}) — la première est la photo principale</legend>
+        <PhotoManager photos={own} setPhotos={setOwn} />
+        <p className="text-[11px] text-[#7d8882] mt-2">Une photo retirée d’ici retourne dans les photos de la résidence.</p>
+        {others.length > 0 && (
+          <details className="mt-2">
+            <summary className="text-xs font-semibold text-[#19221f] cursor-pointer">Choisir parmi les photos déjà sur le site ({others.length})</summary>
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mt-2">
+              {others.map((url, i) => (
+                <button key={url} type="button" aria-label={`Ajouter la photo ${i + 1} à ce logement`} onClick={() => setOwn((list) => [...list, { id: url, url }])}
+                  className="relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#bd6b46] cursor-pointer">
                   {isImageMedia(url) ? <img src={resolveMediaUrl(url)} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="text-[10px]">vidéo</span>}
-                  {on && <Check className="absolute top-1 end-1 w-4 h-4 p-0.5 rounded-full bg-[#bd6b46] text-white" />}
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+              ))}
+            </div>
+          </details>
+        )}
+      </fieldset>
       <div className="flex gap-2">
         <button type="submit" className={BTN_MAIN} disabled={busy}><Check className="w-3.5 h-3.5" />{busy ? 'Enregistrement…' : 'Enregistrer le logement'}</button>
         <button type="button" className={BTN_SOFT} onClick={onCancel}><X className="w-3.5 h-3.5" />Annuler</button>
@@ -223,9 +227,12 @@ export function UnitsEditor({ listing, token, onChanged }) {
       setBusy(false);
     }
   };
-  const save = (form) => run(() => (editing === 'new'
-    ? call(token, `/admin/listings/${listing.id}/units`, 'POST', withRule(form))
-    : call(token, `/admin/listings/${listing.id}/units/${editing}`, 'PATCH', withRule(form))));
+  const save = (form, own) => run(async () => {
+    const body = withRule({ ...form, images: await uploadPhotos(token, own) });
+    return editing === 'new'
+      ? call(token, `/admin/listings/${listing.id}/units`, 'POST', body)
+      : call(token, `/admin/listings/${listing.id}/units/${editing}`, 'PATCH', body);
+  });
   const setStatus = (u, status) => run(() => call(token, `/admin/listings/${listing.id}/units/${u.id}`, 'PATCH', { status }));
   const remove = (u) => {
     if (!window.confirm(`Supprimer « ${u.name} » ? Ses photos restent sur la résidence.`)) return;
