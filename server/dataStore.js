@@ -113,6 +113,10 @@ class DataStore {
     return this.data.users.find(u => u.email.toLowerCase() === normalized) || null;
   }
 
+  findUserByGoogleId(googleId) {
+    return (googleId && this.data.users.find(u => u.googleId === googleId)) || null;
+  }
+
   findUserById(id) {
     return this.data.users.find(u => u.id === Number(id)) || null;
   }

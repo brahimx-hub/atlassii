@@ -18,6 +18,7 @@ model User {
   emailVerifiedAt     DateTime?
   emailVerifyToken    String?           @unique
   emailVerifyExpiry   DateTime?
+  googleId            String? // Google's own number for this person, once they signed in with Google
   role                Role              @default(USER)
   listings            Listing[]
   offers              Offer[]
@@ -30,6 +31,8 @@ model User {
   reviews             Review[]
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
+
+  @@index([googleId])
 }
 
 model Listing {

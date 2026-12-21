@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, ArrowUpRight, AlertCircle, User, Mail, MailCheck, Lock, Phone } from 'lucide-react';
 import { auth } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
+import { GoogleButton } from './GoogleButton';
 
 const TITLES = {
   login: ['welcomeBackTitle', 'signInDesc', 'signInSubmit'],
@@ -22,7 +23,45 @@ export function AuthModal({ resetToken, onClose, onAuthSuccess, onShowToast }) {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [askPhone, setAskPhone] = useState(false); // after Google, which gives no phone number
 
+  const showError = (err) => {
+    const known = err.code && t(`auth.errors.${err.code}`);
+    setError(known && !known.startsWith('auth.') ? known : err.message);
+  };
+
+  const handleGoogle = async (credential) => {
+    setError('');
+    setLoading(true);
+    try {
+      const { user, token, isNew, askPhone: needsPhone } = (await auth.google(credential)).data;
+      localStorage.setItem('atlassi-token', token);
+      onAuthSuccess(user);
+      onShowToast({ type: 'success', message: t(isNew ? 'toasts.accountCreatedUser' : 'toasts.welcomeBackUser', user.name) });
+      if (needsPhone) {
+        setPhone(user.phone || '');
+        setAskPhone(true);
+      } else onClose();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePhone = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      onAuthSuccess((await auth.savePhone(phone)).data.user);
+      onClose();
+    } catch (err) {
+      showError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,8 +96,7 @@ export function AuthModal({ resetToken, onClose, onAuthSuccess, onShowToast }) {
       if (err.code === 'EMAIL_NOT_VERIFIED') {
         setInboxText(t('auth.inboxVerify', email));
       } else {
-        const known = err.code && t(`auth.errors.${err.code}`);
-        setError(known && !known.startsWith('auth.') ? known : err.message);
+        showError(err);
       }
     } finally {
       setLoading(false);
@@ -94,6 +132,27 @@ export function AuthModal({ resetToken, onClose, onAuthSuccess, onShowToast }) {
             <p className="mt-3 text-sm leading-relaxed text-ink break-words">{inboxText}</p>
             <p className="mt-3 text-sm text-muted">{t('auth.inboxSpam')}</p>
           </div>
+        ) : askPhone ? (
+          <form onSubmit={handlePhone} className="pt-10">
+            <Phone className="w-9 h-9 text-oasis mb-4" aria-hidden="true" />
+            <h2 className="text-2xl font-display font-semibold text-brand">{t('auth.phoneStepTitle')}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink">{t('auth.phoneStepDesc')}</p>
+            <input
+              type="tel" required autoFocus inputMode="tel" autoComplete="tel" dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="06 00 00 00 00"
+              aria-label={t('auth.phoneStepTitle')}
+              className="mt-5 w-full bg-white border border-[#d9e3e2] rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-dome"
+            />
+            {error && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}
+            <button type="submit" disabled={loading} className="mt-4 w-full py-3.5 rounded-xl bg-brand hover:bg-brand-soft text-white text-sm font-bold disabled:opacity-50 cursor-pointer">
+              {loading ? t('auth.processing') : t('auth.phoneStepSubmit')}
+            </button>
+            <button type="button" onClick={onClose} className="mt-2 w-full py-3 text-sm font-medium text-muted hover:text-ink cursor-pointer">
+              {t('auth.phoneStepLater')}
+            </button>
+          </form>
         ) : (
         <>
         {/* Tab Switcher */}
@@ -134,6 +193,8 @@ export function AuthModal({ resetToken, onClose, onAuthSuccess, onShowToast }) {
             <span>{error}</span>
           </div>
         )}
+
+        {(mode === 'login' || mode === 'register') && <GoogleButton onCredential={handleGoogle} />}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
           {mode === 'register' && (

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import multer from 'multer';
 import { store, hashPassword, verifyPassword } from './dataStore.js';
 import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendBookingEmail, sendOwnerBookingEmail, notifyTeam } from './email.js';
+import { googleClientId, readGoogleToken } from './google.js';
 import { previewLink } from './linkPreview.js';
 import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
@@ -365,6 +366,100 @@ app.post('/api/auth/login', async (req, res, next) => {
 
     const token = await createSession(user);
     return res.json({ data: { user: await userOut(user), token } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+/** What the sign-in window needs to know before showing the Google button */
+app.get('/api/auth/config', (req, res) => res.json({ data: { googleClientId: googleClientId() || null } }));
+
+app.post('/api/auth/google', async (req, res, next) => {
+  try {
+    if (!googleClientId()) return res.status(503).json({ code: 'GOOGLE_OFF', error: 'Google sign-in is not set up yet.' });
+    let person;
+    try {
+      person = await readGoogleToken(req.body?.credential);
+    } catch (err) {
+      console.error('Google sign-in check failed:', err.message);
+      return res.status(502).json({ code: 'GOOGLE_FAILED', error: 'Google could not be reached. Try again.' });
+    }
+    if (!person) return res.status(401).json({ code: 'GOOGLE_FAILED', error: 'Google sign-in did not work. Try again.' });
+
+    const { googleId, email, name } = person;
+    const db = await getPrisma();
+    let user = db ? await db.user.findFirst({ where: { googleId } }) : store.findUserByGoogleId(googleId);
+    let isNew = false;
+    let askPhone = false;
+
+    if (!user) {
+      user = db ? await db.user.findUnique({ where: { email } }) : store.findUserByEmail(email);
+      if (user && user.role !== 'ADMIN') {
+        // Same address, but Google cannot prove it is still theirs, or another Google account is linked
+        if (!person.ownsAddress || user.googleId) {
+          return res.status(409).json({ code: 'GOOGLE_USE_PASSWORD', error: 'This email already has an account. Sign in with its password.' });
+        }
+        const changes = { googleId };
+        if (!user.emailVerifiedAt) {
+          // Nobody ever confirmed this address: whoever typed it first loses their password and sessions
+          Object.assign(changes, {
+            emailVerifiedAt: new Date(), emailVerifyToken: null, emailVerifyExpiry: null,
+            password: hashPassword(crypto.randomBytes(32).toString('hex'))
+          });
+          if (db) await db.session.deleteMany({ where: { userId: user.id } });
+          else store.deleteUserSessions(user.id);
+          askPhone = true;
+        }
+        user = await updateUser(db, user.id, changes);
+      } else if (!user) {
+        // No password was chosen: "forgot password" sets one if they ever want it
+        const password = crypto.randomBytes(32).toString('hex');
+        if (db) {
+          try {
+            user = await db.user.create({ data: { name, email, googleId, emailVerifiedAt: new Date(), password: hashPassword(password) } });
+          } catch (err) {
+            if (err.code !== 'P2002') throw err;
+            return res.status(409).json({ code: 'GOOGLE_FAILED', error: 'Try again.' });
+          }
+        } else {
+          user = store.createUser({ name, email, phone: null, password });
+          user = store.updateUser(user.id, { googleId, emailVerifiedAt: new Date().toISOString() });
+        }
+        isNew = true;
+      }
+    }
+
+    // The admin console opens with its password only
+    if (user.role === 'ADMIN') return res.status(403).json({ code: 'GOOGLE_ADMIN', error: 'This account signs in with its password.' });
+
+    const token = await createSession(user);
+    return res.json({ data: { user: await userOut(user), token, isNew, askPhone: askPhone || !user.phone } });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+/** Google does not give a phone number, so it is asked once after signing in */
+app.patch('/api/auth/phone', requireAuth, async (req, res, next) => {
+  try {
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+    const digits = phone.replace(/\D/g, '');
+    if (!/^\+?[\d\s().-]+$/.test(phone) || digits.length < 9 || digits.length > 15) {
+      return res.status(400).json({ code: 'PHONE_BAD', error: 'Enter a valid phone number.' });
+    }
+    if (phone === req.user.phone) return res.json({ data: { user: await userOut(req.user) } });
+
+    const db = await getPrisma();
+    if (!db && store.data.users.some((u) => u.phone === phone && u.id !== req.user.id)) {
+      return res.status(409).json({ code: 'PHONE_TAKEN', error: 'This number is already used by another account.' });
+    }
+    try {
+      const user = await updateUser(db, req.user.id, { phone, phoneVerifiedAt: null });
+      return res.json({ data: { user: await userOut(user) } });
+    } catch (err) {
+      if (err.code !== 'P2002') throw err;
+      return res.status(409).json({ code: 'PHONE_TAKEN', error: 'This number is already used by another account.' });
+    }
   } catch (error) {
     return next(error);
   }
