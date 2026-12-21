@@ -3,7 +3,7 @@ import { useLanguage } from '../../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../../lib/mediaUrl';
 import { CARD } from './shared';
 
-function RoomCard({ name, kind, cover, maxGuests, price, status, sub }) {
+function RoomCard({ name, kind, cover, maxGuests, price, rule, status, sub }) {
   const { t, formatPrice } = useLanguage();
   return (
     <article className={`${CARD} overflow-hidden flex flex-col`}>
@@ -20,6 +20,8 @@ function RoomCard({ name, kind, cover, maxGuests, price, status, sub }) {
         {sub && <span className="text-xs text-stone-500">{sub}</span>}
         <span className="text-xs text-stone-600">{[kind && t(`stay.unitKind.${kind}`), maxGuests && t('owner.guestsMax', maxGuests)].filter(Boolean).join(' · ')}</span>
         <span className="mt-1 text-base font-bold text-[#0d3d45] tabular-nums">{formatPrice(price, 'STAY')}</span>
+        {rule?.longStayNights && <span className="text-xs text-stone-600">{t('stay.longStay', formatPrice(rule.longStayPrice), rule.longStayNights)}</span>}
+        {rule?.callFromNights && <span className="text-xs text-stone-600">{t('stay.callFrom', rule.callFromNights)}</span>}
         <span className="inline-flex items-center gap-1 text-[11px] text-stone-500"><Lock className="w-3 h-3" aria-hidden="true" />{t('owner.priceFixed')}</span>
       </div>
     </article>
@@ -40,7 +42,7 @@ export function OwnerRooms({ places, scope }) {
             <h2 className="text-sm font-bold text-[#0d3d45] mb-3">{title}</h2>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {p.units.length
-                ? units.map((u) => <RoomCard key={u.id} name={u.name} kind={u.kind} cover={u.cover} maxGuests={u.maxGuests} price={u.basePrice} status={u.status} />)
+                ? units.map((u) => <RoomCard key={u.id} name={u.name} kind={u.kind} cover={u.cover} maxGuests={u.maxGuests} price={u.basePrice} rule={u.pricingRule} status={u.status} />)
                 : <RoomCard name={title} cover={p.cover} maxGuests={p.maxGuests} price={p.price} status={p.status === 'PUBLISHED' ? 'ACTIVE' : 'PAUSED'} />}
             </div>
           </section>

@@ -13,6 +13,7 @@ import { domainAcceptsMail, emailEnabled, emailRequired, sendAccountEmail, sendB
 import { previewLink } from './linkPreview.js';
 import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
+import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
 
 dotenv.config();
 
@@ -1159,14 +1160,8 @@ function stayFields(body, { replaceAmenities = false } = {}) {
   return fields;
 }
 
-/**
- * What a stay costs. Every booking total goes through here.
- * Today it is nights × the nightly price. A length-of-stay rule will come later
- * (unit.pricingRule is kept for it) — ask the owner of the platform before adding one.
- */
-function priceForStay(unit, nights) {
-  return nights * (Number(unit?.basePrice) || 0);
-}
+// What a stay costs lives in shared/stayPrice.js (priceForStay): nights × the nightly price, with an
+// optional long-stay price per room and, from a set length, "call us to agree the price".
 
 // ─── RESIDENCES: rooms inside a stay ─────────────────────────────────────────
 const UNIT_KINDS = new Set(['ROOM', 'APARTMENT', 'SUITE', 'STUDIO']);
@@ -1208,6 +1203,8 @@ function unitFields(body, partial = false) {
   if (has('amenities')) out.amenities = [...new Set((Array.isArray(body.amenities) ? body.amenities : []).filter(a => STAY_AMENITIES.includes(a)))];
   if (has('status')) out.status = UNIT_STATUSES.has(body.status) ? body.status : 'ACTIVE';
   if (has('sortOrder')) out.sortOrder = clampNumber(body.sortOrder, 0, 10000, true) || 0;
+  // {} when cleared: a Json column takes no plain null
+  if (has('pricingRule')) out.pricingRule = cleanPricingRule(body.pricingRule) || {};
   return { data: out };
 }
 
@@ -1232,7 +1229,7 @@ async function busyUnitIds(db, listingId, checkIn, checkOut) {
 
 /** What a guest may see of a room */
 const publicUnit = (u) => ({
-  id: u.id, name: u.name, kind: u.kind, maxGuests: u.maxGuests, basePrice: u.basePrice,
+  id: u.id, name: u.name, kind: u.kind, maxGuests: u.maxGuests, basePrice: u.basePrice, pricingRule: cleanPricingRule(u.pricingRule),
   bedrooms: u.bedrooms, bathrooms: u.bathrooms, amenities: u.amenities || [],
   images: (u.images || []).map(i => ({ id: i.id, url: i.url }))
 });
@@ -1355,8 +1352,12 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
       return res.status(409).json({ code: 'DATES_TAKEN', error: 'These dates are already booked.' });
     }
 
+    const priced = unit || { basePrice: listing.price };
+    if (needsCall(priced, nights)) {
+      return res.status(400).json({ code: 'CALL_TO_BOOK', error: 'For a stay this long, call us to agree on the price.' });
+    }
     const lang = body.lang === 'ar' ? 'ar' : 'fr'; // emails to the guest use the language they booked in
-    const total = priceForStay(unit || { basePrice: listing.price }, nights);
+    const total = priceForStay(priced, nights);
     const data = { listingId, unitId: unit?.id ?? null, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total };
     const booking = db
       ? await db.booking.create({ data })

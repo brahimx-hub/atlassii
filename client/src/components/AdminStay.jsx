@@ -4,6 +4,7 @@ import { StayFields, stayValues } from './StayFields';
 import { STAY_AMENITIES } from './StayAmenities';
 import { useLanguage } from '../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { cleanPricingRule } from '../lib/stayPrice';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const API = API_BASE.endsWith('/') ? API_BASE.slice(0, -1) : API_BASE;
@@ -72,8 +73,13 @@ export function StayEditor({ listing, token, onSaved }) {
   );
 }
 
-const blankUnit = (sortOrder) => ({ name: '', kind: 'ROOM', maxGuests: 2, basePrice: '', bedrooms: '', bathrooms: '', amenities: [], images: [], sortOrder });
-const formOf = (u) => ({ ...u, basePrice: u.basePrice || '', bedrooms: u.bedrooms ?? '', bathrooms: u.bathrooms ?? '', images: (u.images || []).map(i => i.url) });
+const blankUnit = (sortOrder) => ({ name: '', kind: 'ROOM', maxGuests: 2, basePrice: '', bedrooms: '', bathrooms: '', amenities: [], images: [], sortOrder, longStayNights: '', longStayPrice: '', callFromNights: '' });
+const formOf = (u) => {
+  const rule = cleanPricingRule(u.pricingRule) || {};
+  return { ...u, basePrice: u.basePrice || '', bedrooms: u.bedrooms ?? '', bathrooms: u.bathrooms ?? '', images: (u.images || []).map(i => i.url), longStayNights: rule.longStayNights || '', longStayPrice: rule.longStayPrice || '', callFromNights: rule.callFromNights || '' };
+};
+/** The form's three price-rule fields become the room's pricingRule */
+const withRule = ({ longStayNights, longStayPrice, callFromNights, pricingRule: _old, ...rest }) => ({ ...rest, pricingRule: { longStayNights, longStayPrice, callFromNights } });
 
 /** One room: its name, type, price, capacity, equipment and photos */
 function UnitForm({ value, photos, onSave, onCancel, busy }) {
@@ -106,6 +112,19 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
           <input type="number" min="0" max="50" inputMode="numeric" value={form.bathrooms} onChange={set('bathrooms')} className={`${FIELD} mt-1`} />
         </label>
       </div>
+      <fieldset className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-[#fcfaf7] border border-[#efeae1]">
+        <legend className="px-1 text-xs font-semibold text-[#55605b]">Séjour long (facultatif)</legend>
+        <label className={LABEL}>À partir de (nuits)
+          <input type="number" min="2" max="365" inputMode="numeric" value={form.longStayNights} onChange={set('longStayNights')} placeholder="7" className={`${FIELD} mt-1`} />
+        </label>
+        <label className={LABEL}>Prix par nuit alors (MAD)
+          <input type="number" min="1" inputMode="numeric" value={form.longStayPrice} onChange={set('longStayPrice')} placeholder="350" className={`${FIELD} mt-1`} />
+        </label>
+        <label className={LABEL}>Sur appel à partir de (nuits)
+          <input type="number" min="2" max="365" inputMode="numeric" value={form.callFromNights} onChange={set('callFromNights')} placeholder="30" className={`${FIELD} mt-1`} />
+        </label>
+        <p className="col-span-full text-[11px] text-[#7d8882]">Exemple : 7 nuits et plus à 350 MAD la nuit ; à partir de 30 nuits, le client appelle pour négocier (pas de réservation en ligne). Laissez vide pour ne rien changer.</p>
+      </fieldset>
       <div>
         <span className={`${LABEL} block mb-1`}>Équipements du logement</span>
         <div className="flex flex-wrap gap-1.5">
@@ -175,8 +194,8 @@ export function UnitsEditor({ listing, token, onChanged }) {
     }
   };
   const save = (form) => run(() => (editing === 'new'
-    ? call(token, `/admin/listings/${listing.id}/units`, 'POST', form)
-    : call(token, `/admin/listings/${listing.id}/units/${editing}`, 'PATCH', form)));
+    ? call(token, `/admin/listings/${listing.id}/units`, 'POST', withRule(form))
+    : call(token, `/admin/listings/${listing.id}/units/${editing}`, 'PATCH', withRule(form))));
   const setStatus = (u, status) => run(() => call(token, `/admin/listings/${listing.id}/units/${u.id}`, 'PATCH', { status }));
   const remove = (u) => {
     if (!window.confirm(`Supprimer « ${u.name} » ? Ses photos restent sur la résidence.`)) return;
@@ -207,7 +226,7 @@ export function UnitsEditor({ listing, token, onChanged }) {
             <strong className="text-[#19221f]">{u.name}</strong>
             <span className="text-xs text-[#55605b]"> · {kindLabel(u.kind)}{u.status === 'PAUSED' && ' · en pause'}</span>
             <div className="text-xs text-[#55605b]" dir="ltr">
-              {u.basePrice > 0 ? `${new Intl.NumberFormat('fr-MA').format(u.basePrice)} MAD / nuit` : 'Prix sur demande'} · {u.maxGuests} pers. · {u.images?.length || 0} photos · {u.bookingCount} réservations
+              {u.basePrice > 0 ? `${new Intl.NumberFormat('fr-MA').format(u.basePrice)} MAD / nuit` : 'Prix sur demande'}{u.pricingRule?.longStayNights ? ` (${new Intl.NumberFormat('fr-MA').format(u.pricingRule.longStayPrice)} dès ${u.pricingRule.longStayNights} nuits)` : ''}{u.pricingRule?.callFromNights ? ` · sur appel dès ${u.pricingRule.callFromNights} nuits` : ''} · {u.maxGuests} pers. · {u.images?.length || 0} photos · {u.bookingCount} réservations
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">

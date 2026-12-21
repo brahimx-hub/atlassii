@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BedDouble, CheckCircle2, Users } from 'lucide-react';
+import { BedDouble, CheckCircle2, Phone, Users } from 'lucide-react';
 import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
-import { nightsBetween, priceForStay } from '../lib/stayPrice';
+import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween } from '../lib/stayPrice';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 import { StayCalendar } from './StayCalendar';
 
@@ -67,7 +67,9 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
   }, [property.id, isResidence, checkIn, checkOut, nights]);
 
   const room = rooms.find((u) => u.id === unitId) || null;
-  const nightly = isResidence ? room?.basePrice || 0 : property.price;
+  const priced = isResidence ? room : { basePrice: property.price };
+  const nightly = nightlyPriceFor(priced, nights);
+  const callOnly = nights > 0 && needsCall(priced, nights);
   const clash = useMemo(
     () => nights > 0 && booked.some((b) => checkIn < b.checkOut && b.checkIn < checkOut),
     [booked, checkIn, checkOut, nights]
@@ -75,7 +77,7 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
   const maxGuests = (isResidence ? room?.maxGuests : property.maxGuests) || property.maxGuests || 10;
   useEffect(() => { setGuests((g) => String(Math.min(Number(g) || 1, maxGuests))); }, [maxGuests]);
 
-  const total = priceForStay(nightly, nights);
+  const total = nights * nightly;
   const pickDates = ({ checkIn: from, checkOut: to }) => {
     setCheckIn(from);
     setCheckOut(to);
@@ -91,6 +93,7 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
     if (nights < 1) return setError(t('stay.errors.BAD_DATES'));
     if (isResidence && !room) return setError(t('stay.errors.UNIT_REQUIRED'));
     if (clash) return setError(t('stay.errors.DATES_TAKEN'));
+    if (callOnly) return;
     setSending(true);
     setError('');
     try {
@@ -157,6 +160,9 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
                     {[t(`stay.unitKind.${u.kind}`), t('stay.roomGuests', u.maxGuests), u.bedrooms ? t('stay.roomBedrooms', u.bedrooms) : null].filter(Boolean).join(' · ')}
                   </span>
                   <span className="text-xs font-mono font-bold text-[#0d3d45] mt-0.5">{formatPrice(u.basePrice, 'STAY')}</span>
+                  {cleanPricingRule(u.pricingRule)?.longStayNights && (
+                    <span className="text-[11px] text-emerald-800">{t('stay.longStay', formatPrice(u.pricingRule.longStayPrice), u.pricingRule.longStayNights)}</span>
+                  )}
                 </span>
                 <span aria-hidden="true" className={`w-4 h-4 rounded-full border-2 shrink-0 ${on ? 'border-[#c2412a] bg-[#c2412a] shadow-[inset_0_0_0_2px_white]' : 'border-stone-300'}`} />
               </label>
@@ -182,13 +188,22 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
         <textarea rows={2} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} className={`${FIELD} mt-1`} />
       </label>
 
-      {nights > 0 && !clash && (!isResidence || room) && !(nightly > 0) && (
+      {nights > 0 && !clash && !callOnly && (!isResidence || room) && !(nightly > 0) && (
         <p className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.nights', nights)} • {t('stay.priceOnRequest')}</p>
       )}
-      {nights > 0 && !clash && nightly > 0 && (
+      {callOnly && !clash && (
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950 flex flex-col gap-2">
+          <p>{t('stay.callToBook', nights)}</p>
+          <div className="flex flex-wrap gap-2">
+            <a href="tel:+212760159454" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0d3d45] text-white text-xs font-bold"><Phone className="w-3.5 h-3.5" aria-hidden="true" /><span dir="ltr">0760159454</span></a>
+            <a href={`https://wa.me/212760159454?text=${encodeURIComponent(`${property.title}${room ? ` · ${room.name}` : ''} · ${checkIn} → ${checkOut}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-amber-300 text-xs font-bold text-amber-950">WhatsApp</a>
+          </div>
+        </div>
+      )}
+      {nights > 0 && !clash && !callOnly && nightly > 0 && (
         <dl className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45] flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
-            <dt>{formatPrice(nightly)} × {t('stay.nights', nights)}</dt>
+            <dt>{formatPrice(nightly)} × {t('stay.nights', nights)}{priced?.basePrice && nightly < priced.basePrice ? <span className="block text-[11px] text-emerald-800">{t('stay.longStayApplied')}</span> : null}</dt>
             <dd className="font-mono">{formatPrice(total)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#d9e3e2] font-bold">
@@ -200,7 +215,7 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
 
       {(error || clash) && <p role="alert" className="text-sm text-rose-700">{error || t('stay.errors.DATES_TAKEN')}</p>}
 
-      <button type="submit" disabled={sending} className="w-full py-3 px-4 rounded-xl bg-[#c2412a] hover:bg-[#a33421] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
+      <button type="submit" disabled={sending || callOnly} className="w-full py-3 px-4 rounded-xl bg-[#c2412a] hover:bg-[#a33421] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
         {sending ? t('stay.sending') : currentUser ? t('stay.request') : t('stay.signInToBook')}
       </button>
       <p className="text-[11px] text-stone-500 text-center leading-relaxed">{t('stay.noPayment')}</p>

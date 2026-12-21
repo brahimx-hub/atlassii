@@ -2,6 +2,8 @@
 // Every route works twice: with the database (Prisma) and with the file store used when there is none.
 // An owner only ever sees the stays whose listing has sellerId === their id; anything else answers 404.
 
+import { cleanPricingRule } from '../shared/stayPrice.js';
+
 const DAY = 86400000;
 const INSPECT_DAYS = 14; // a room check is offered up to two weeks after the guest left
 const STATUSES = ['PENDING', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
@@ -307,7 +309,7 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
         id: l.id, title: l.title, i18n: l.i18n || null, status: l.status, price: l.price, maxGuests: l.maxGuests,
         cover: l.images?.[0]?.url || null,
         units: l.units.map((u) => ({
-          id: u.id, name: u.name, kind: u.kind, maxGuests: u.maxGuests, basePrice: u.basePrice, bedrooms: u.bedrooms,
+          id: u.id, name: u.name, kind: u.kind, maxGuests: u.maxGuests, basePrice: u.basePrice, pricingRule: cleanPricingRule(u.pricingRule), bedrooms: u.bedrooms,
           bathrooms: u.bathrooms, amenities: u.amenities || [], status: u.status, cover: u.images?.[0]?.url || l.images?.[0]?.url || null
         }))
       }));
