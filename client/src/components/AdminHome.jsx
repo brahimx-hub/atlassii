@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, RefreshCw } from 'lucide-react';
 import { CapsuleChart, Hero, Segments, ShareBar, StatusSplit, TickMeter, WeekAgenda } from './dash/Dash';
+import { Roll } from './dash/Intro';
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 const mad = (n) => `${new Intl.NumberFormat('fr-FR').format(n || 0)} MAD`;
@@ -89,7 +90,7 @@ export function AdminHome({ token, stats, onOpen }) {
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="font-semibold">Séjours confirmés</h2>
-              <p className="text-3xl sm:text-4xl font-display font-medium tabular-nums mt-1">{bookings ? mad(view.total) : '…'}</p>
+              <p className="text-3xl sm:text-4xl font-display font-medium tabular-nums mt-1">{bookings ? <Roll key={span}>{mad(view.total)}</Roll> : '…'}</p>
               <p className="text-xs text-[#4a5f5c] mt-1">{plural(view.stays, 'séjour', 'séjours')} · compté à la date d’arrivée</p>
             </div>
             <Segments label="Période" value={span} onChange={setSpan} options={[[3, '3 mois'], [6, '6 mois'], [12, '1 an']]} />

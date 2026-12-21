@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, LogIn, LogOut, Menu, X } from 'lucide-react';
 import { useLanguage } from '../../lib/i18n';
 import { Logo } from '../Logo';
+import { Intro, Roll, useIntro } from './Intro';
 import './dash.css';
 
 const Glyph = (props) => {
@@ -26,6 +27,7 @@ const Initial = ({ name }) => (
  */
 export function DashShell({ items, active, onSelect, label, homeLabel, user, utils, extra, title, subtitle, actions, menuLabel, closeLabel, barItems, children }) {
   const [open, setOpen] = useState(false);
+  const [phase, skip] = useIntro();
   const glow = useId();
   const bar = barItems ? barItems.map((id) => items.find((x) => x.id === id)) : items;
   const hidden = items.filter((x) => !bar.includes(x));
@@ -41,14 +43,15 @@ export function DashShell({ items, active, onSelect, label, homeLabel, user, uti
   }, [open]);
 
   return (
-    <div className="dx font-sans antialiased">
+    <div className="dx font-sans antialiased" data-intro={phase || undefined}>
+      {phase && <Intro phase={phase} label={label} onSkip={skip} />}
       <div className="max-w-[90rem] mx-auto lg:grid lg:grid-cols-[68px_minmax(0,1fr)] lg:gap-7 lg:px-6">
         <aside className="hidden lg:block sticky top-5 z-30 h-[calc(100dvh-2.5rem)] my-5">
           <div className="dx-rail h-full">
-            <a href="/" aria-label={homeLabel} className="mb-2"><Logo light mark /></a>
+            <a href="/" aria-label={homeLabel} className="mb-2" data-intro-target><Logo light mark /></a>
             <nav aria-label={label} className="contents">
-              {items.map(({ id, label: text, icon, count, alert }) => (
-                <button key={id} type="button" className="dx-ico" aria-current={active === id ? 'page' : undefined} aria-label={count ? `${text} (${count})` : text} onClick={() => select(id)}>
+              {items.map(({ id, label: text, icon, count, alert }, i) => (
+                <button key={id} type="button" className="dx-ico" style={{ '--i': i }} aria-current={active === id ? 'page' : undefined} aria-label={count ? `${text} (${count})` : text} onClick={() => select(id)}>
                   {active === id && <Glow id={glow} />}
                   <Glyph icon={icon} />
                   <Count value={count} alert={alert} />
@@ -80,13 +83,13 @@ export function DashShell({ items, active, onSelect, label, homeLabel, user, uti
       <nav aria-label={label} className="dx-bar">
         {bar.map(({ id, label: text, short, icon, count, alert }) => (
           <button key={id} type="button" onClick={() => select(id)} aria-current={active === id ? 'page' : undefined}>
-            <span className="dx-ico">{active === id && <Glow id={`${glow}bar`} />}<Glyph icon={icon} />{alert && <Count value={count} alert />}</span>
+            <span className="dx-ico" data-intro-target={active === id || undefined}>{active === id && <Glow id={`${glow}bar`} />}<Glyph icon={icon} />{alert && <Count value={count} alert />}</span>
             <span className="truncate max-w-full px-0.5">{short || text}</span>
           </button>
         ))}
         {hidden.length > 0 && (
           <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-current={inHidden ? 'page' : undefined}>
-            <span className="dx-ico">{inHidden && <Glow id={`${glow}bar`} />}<Menu className="w-5 h-5" aria-hidden="true" /><Count value={hidden.reduce((n, x) => n + (x.alert ? x.count || 0 : 0), 0)} alert /></span>
+            <span className="dx-ico" data-intro-target={inHidden || undefined}>{inHidden && <Glow id={`${glow}bar`} />}<Menu className="w-5 h-5" aria-hidden="true" /><Count value={hidden.reduce((n, x) => n + (x.alert ? x.count || 0 : 0), 0)} alert /></span>
             <span>{menuLabel}</span>
           </button>
         )}
@@ -126,13 +129,13 @@ export function Hero({ title, text, action, chips }) {
   return (
     <section className="dx-deep p-6 sm:p-7 flex flex-wrap items-center justify-between gap-5">
       <div className="min-w-0 max-w-xl">
-        <h2 className="text-xl sm:text-2xl font-display font-medium leading-snug">{title}</h2>
+        <h2 className="text-xl sm:text-2xl font-display font-medium leading-snug" key={title}>{title.split(' ').map((w, i) => <Fragment key={i}><span className="dx-word" style={{ '--i': i }}>{w}</span>{' '}</Fragment>)}</h2>
         {text && <p className="text-sm text-[#cfe1e1] mt-1.5">{text}</p>}
         {action && <button type="button" onClick={action.onClick} className="dx-btn-call !min-h-11 !px-5 mt-4">{action.label}</button>}
       </div>
       {chips?.length > 0 && (
         <dl className="flex flex-wrap gap-x-7 gap-y-3">
-          {chips.map(([name, value]) => <div key={name}><dt className="text-xs text-[#cfe1e1]">{name}</dt><dd className="text-xl font-display font-semibold tabular-nums mt-0.5">{value}</dd></div>)}
+          {chips.map(([name, value]) => <div key={name}><dt className="text-xs text-[#cfe1e1]">{name}</dt><dd className="text-xl font-display font-semibold tabular-nums mt-0.5"><Roll>{value}</Roll></dd></div>)}
         </dl>
       )}
     </section>
@@ -167,8 +170,8 @@ export function TickMeter({ label, pct, value, hint }) {
   return (
     <section className="dx-card p-5">
       <h2 className="font-semibold">{label}</h2>
-      <p className="flex flex-wrap items-baseline gap-x-2 mt-1 mb-3"><strong className="text-3xl font-display font-medium tabular-nums">{value}</strong>{hint && <span className="text-sm text-[#4a5f5c]">{hint}</span>}</p>
-      <div className="dx-ticks" aria-hidden="true">{Array.from({ length: TICKS }, (_, i) => <i key={i} data-on={i < lit} />)}</div>
+      <p className="flex flex-wrap items-baseline gap-x-2 mt-1 mb-3"><strong className="text-3xl font-display font-medium tabular-nums"><Roll>{value}</Roll></strong>{hint && <span className="text-sm text-[#4a5f5c]">{hint}</span>}</p>
+      <div className="dx-ticks" aria-hidden="true">{Array.from({ length: TICKS }, (_, i) => <i key={i} data-on={i < lit} style={{ '--i': i }} />)}</div>
     </section>
   );
 }
@@ -201,9 +204,9 @@ export function CapsuleChart({ rows, label }) {
     <div>
       <p className="inline-flex flex-wrap gap-x-2 rounded-full bg-[#eaf2f1] px-3.5 py-1.5 text-xs mb-4" aria-live="polite"><strong>{chosen.title}</strong><span className="tabular-nums">{chosen.text}</span></p>
       <div className="flex justify-between gap-1 sm:gap-2 h-52" role="group" aria-label={label}>
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <button key={r.key} type="button" aria-pressed={r === chosen} aria-label={`${r.title} : ${r.text}`} onClick={() => setPicked(r.key)} onMouseEnter={() => setPicked(r.key)} className="flex-1 min-w-0 flex flex-col items-center gap-2 cursor-pointer rounded-xl">
-            <span className="dx-pill">{r.value > 0 && <i style={{ height: `${Math.max(9, (r.value / max) * 100)}%` }} />}</span>
+            <span className="dx-pill">{r.value > 0 && <i style={{ height: `${Math.max(9, (r.value / max) * 100)}%`, '--i': i }} />}</span>
             <span className={`text-[11px] ${r === chosen ? 'font-bold' : 'text-[#4a5f5c]'}`}>{r.tick}</span>
           </button>
         ))}

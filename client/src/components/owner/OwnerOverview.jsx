@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, ClipboardCheck, LogIn, Log
 import { bookingsApi, ownerApi } from '../../lib/api';
 import { useLanguage } from '../../lib/i18n';
 import { CapsuleChart, Hero, ShareBar, StatusSplit, TickMeter, WeekAgenda } from '../dash/Dash';
+import { Roll } from '../dash/Intro';
 import { CARD, Loading, LoadError, SectionTitle, useFormat } from './shared';
 
 /** One capsule per month; the numbers are also in a table */
@@ -19,7 +20,7 @@ function RevenueChart({ data }) {
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="font-semibold">{t('owner.chartTitle')}</h2>
-          <p className="text-3xl sm:text-4xl font-display font-medium tabular-nums mt-1">{money(data.total)}</p>
+          <p className="text-3xl sm:text-4xl font-display font-medium tabular-nums mt-1"><Roll>{money(data.total)}</Roll></p>
         </div>
         {data.best && <p className="text-xs text-[#4a5f5c] sm:text-end">{t('owner.bestMonth')}<strong className="block text-sm text-[#10211f]">{monthName(data.best.month)}</strong></p>}
       </div>
@@ -44,7 +45,7 @@ function Tile({ label, value, hint, icon: Icon }) {
   return (
     <div className={`${CARD} p-4 flex flex-col gap-1`}>
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">{Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}{label}</span>
-      <strong className="text-2xl font-bold text-[#10211f] tabular-nums">{value}</strong>
+      <strong className="text-2xl font-bold text-[#10211f] tabular-nums"><Roll>{value}</Roll></strong>
       {hint && <span className="text-[11px] text-stone-600">{hint}</span>}
     </div>
   );

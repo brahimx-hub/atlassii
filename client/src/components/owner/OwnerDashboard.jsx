@@ -6,7 +6,7 @@ import { Logo } from '../Logo';
 import { LanguageToggle } from '../LanguageToggle';
 import { Toast } from '../Toast';
 import { DashShell } from '../dash/Dash';
-import { FIELD, Loading, LoadError, useFormat } from './shared';
+import { FIELD, LoadError, useFormat } from './shared';
 import { OwnerOverview } from './OwnerOverview';
 import { OwnerBookings } from './OwnerBookings';
 import { OwnerCalendar } from './OwnerCalendar';
@@ -92,7 +92,7 @@ export function OwnerDashboard() {
   );
   const note = 'dx-card max-w-md mx-auto mt-10 p-8 text-center text-sm flex flex-col gap-5';
 
-  if (user === undefined || (user && !places && !error)) return plain(<Loading />);
+  if (user === undefined || (user && !places && !error)) return <div className="dx-splash" role="status"><span className="sr-only">{t('ownerBookings.loading')}</span></div>;
   if (user === null) return plain(<div className={note}><p>{t('owner.signInTitle')}</p><a href="/" className="dx-btn self-center !min-h-11">{t('owner.signIn')}</a></div>);
   if (error) return plain(<LoadError onRetry={loadPlaces} />);
   if (!places.length) return plain(<div className={note}><p>{t('owner.noPlaces')}</p><a href="/" className="dx-btn-soft self-center !min-h-11">{t('owner.back')}</a></div>);
