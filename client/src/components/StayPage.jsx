@@ -151,7 +151,7 @@ function PriceCompare({ rows, units, fromPrice }) {
               ...g.list.map((r, i) => (
                 <tr key={`${g.room}-${i}`} className="border-t border-[#eef3f2]">
                   {/* Other sites' names stay blurred: compared, never advertised */}
-                  <td className="p-3 text-stone-700"><span className="sr-only">{t('stayPage.otherSite')}</span><span aria-hidden="true" className="inline-block blur-[4px] select-none pointer-events-none">{r.site}</span><span className="block text-[11px] text-stone-500">{t('stayPage.checkedOn', fmtDay(r.checkedOn))}</span></td>
+                  <td className="p-3 text-stone-700"><span className="sr-only">{t('stayPage.otherSite')}</span><span aria-hidden="true" className="inline-block blur-[1.5px] select-none pointer-events-none">{r.site}</span><span className="block text-[11px] text-stone-500">{t('stayPage.checkedOn', fmtDay(r.checkedOn))}</span></td>
                   <td className="p-3 text-end tabular-nums text-stone-700">
                     {formatPrice(r.price)}
                     {r.price > g.ours && <span className="block text-[11px] font-semibold text-emerald-800">{t('stayPage.youSave', formatPrice(r.price - g.ours))}</span>}
