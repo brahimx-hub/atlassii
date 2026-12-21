@@ -21,7 +21,7 @@ export const ADMIN_WORDS = {
   'Séjours': ['الحجوزات', 'Bookings'],
   'Calendrier': ['اليومية', 'Calendar'],
   'Clients': ['الكليان', 'Guests'],
-  'Après chaque séjour, le propriétaire note son client. Les propriétaires voient la note d’un client quand il leur demande une réservation ; seule l’équipe lit les commentaires.': ['من بعد كل إقامة، المالك كيقيم الكليان ديالو. الملاك كيشوفو التقييم ديال الكليان ملي كيطلب منهم الحجز، والتعليقات كيقراها غير الفريق.', 'After each stay, the owner rates the guest. Owners see a guest\'s rating when the guest asks them to book; only the team reads the comments.'],
+  'Après chaque séjour, le propriétaire note son client. Quand un client demande une réservation, le propriétaire voit tous les avis des autres propriétaires sur lui.': ['من بعد كل إقامة، المالك كيقيم الكليان ديالو. ملي الكليان كيطلب حجز، المالك كيشوف كاع التقييمات اللي كتبو عليه الملاك الآخرين.', 'After each stay, the owner rates the guest. When a guest asks to book, the owner sees every review other owners wrote about them.'],
   'Chercher un client': ['قلب على كليان', 'Find a guest'],
   'Clients notés': ['الكليان المقيمين', 'Rated guests'],
   'Tous les comptes': ['كاع الحسابات', 'All accounts'],

@@ -130,7 +130,7 @@ export function OwnerBookings({ scope, onShowToast }) {
               {(b.phone || b.guest?.phone) && <a href={`tel:${b.phone || b.guest.phone}`} className="inline-flex items-center gap-1 text-[#10211f] hover:underline" dir="ltr"><Phone className="w-3.5 h-3.5" />{b.phone || b.guest.phone}</a>}
               {b.guest?.email && <a href={`mailto:${b.guest.email}`} className="inline-flex items-center gap-1 text-[#10211f] hover:underline" dir="ltr"><Mail className="w-3.5 h-3.5" />{b.guest.email}</a>}
             </div>
-            <div className="mb-3" aria-label={t('ownerBookings.guestScore')}><GuestScore score={b.guestScore} /></div>
+            <div className="mb-3" aria-label={t('ownerBookings.guestScore')}><GuestScore score={b.guestScore} guestId={b.guestId ?? b.guest?.id} /></div>
             <textarea
               value={notes[b.id] !== undefined ? notes[b.id] : (b.ownerNote || '')}
               onChange={(e) => setNotes((n) => ({ ...n, [b.id]: e.target.value }))}

@@ -46,7 +46,7 @@ export function GuestsTab({ token }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-[#3f5552] max-w-2xl">{tr('Après chaque séjour, le propriétaire note son client. Les propriétaires voient la note d’un client quand il leur demande une réservation ; seule l’équipe lit les commentaires.')}</p>
+      <p className="text-sm text-[#3f5552] max-w-2xl">{tr('Après chaque séjour, le propriétaire note son client. Quand un client demande une réservation, le propriétaire voit tous les avis des autres propriétaires sur lui.')}</p>
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative flex-1 min-w-52 max-w-sm">
           <span className="sr-only">{tr('Chercher un client')}</span>

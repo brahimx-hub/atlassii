@@ -83,6 +83,49 @@ export function createGuests({ store }) {
       return res.json({ data: { rating, problems, comment: comment || '' } });
     }));
 
+    // A guest's profile for an owner, like a host sees it: every review other owners wrote, with
+    // who wrote it and where. Only for owners this guest has asked to stay with.
+    app.get('/api/me/owner/guests/:guestId', requireAuth, route(async (req, res, db) => {
+      const guestId = Number(req.params.guestId);
+      const asked = db
+        ? await db.booking.findFirst({ where: { guestId, listing: { sellerId: req.user.id } }, select: { id: true } })
+        : store.data.bookings.find((b) => b.guestId === guestId && store.getListingById(b.listingId)?.sellerId === req.user.id);
+      const guest = asked && await userOf(db, guestId);
+      if (!guest) return res.status(404).json({ error: 'Client introuvable.' });
+
+      const reviews = (await table(db, 'guestReview').findMany({ where: { guestId } }))
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const listingIds = [...new Set(reviews.map((r) => r.listingId))];
+      const authorIds = [...new Set(reviews.map((r) => r.authorId))];
+      const [places, people, stays] = await Promise.all([
+        !listingIds.length ? [] : db ? db.listing.findMany({ where: { id: { in: listingIds } }, select: { id: true, title: true, i18n: true } }) : store.data.listings,
+        !authorIds.length ? [] : db ? db.user.findMany({ where: { id: { in: authorIds } }, select: { id: true, name: true } }) : store.data.users,
+        db
+          ? db.booking.count({ where: { guestId, status: 'CONFIRMED', checkIn: { lte: new Date() } } })
+          : store.data.bookings.filter((b) => b.guestId === guestId && b.status === 'CONFIRMED' && new Date(b.checkIn) <= new Date()).length
+      ]);
+      const [score] = Object.values(await scores(db, [guestId]));
+      return res.json({
+        data: {
+          id: guest.id,
+          name: guest.name,
+          memberSince: guest.createdAt,
+          stays,
+          score: score || null,
+          reviews: reviews.map((r) => {
+            const place = places.find((l) => l.id === r.listingId);
+            return {
+              id: r.id, rating: r.rating, problems: r.problems || [], comment: r.comment || '', createdAt: r.createdAt,
+              // Owners show by first name only, as hosts do
+              by: (people.find((p) => p.id === r.authorId)?.name || '').trim().split(/\s+/)[0],
+              mine: r.authorId === req.user.id,
+              place: place ? { title: place.title, i18n: place.i18n || null } : null
+            };
+          })
+        }
+      });
+    }));
+
     // The guests the team should know about: reviewed, warned or blocked. ?all=1 lists every account.
     app.get('/api/admin/guests', requireAdmin, route(async (req, res, db) => {
       const [reviews, warnings] = await Promise.all([
