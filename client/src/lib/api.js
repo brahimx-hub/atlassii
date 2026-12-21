@@ -91,11 +91,15 @@ const query = (params = {}) => {
   return q.toString() ? `?${q}` : '';
 };
 
+/** Where a place is edited: by the team, or by its owner (who cannot touch the prices) */
+export const editPath = (id, owner) => `${owner ? '/me/owner' : '/admin'}/listings/${id}`;
+
 // The owner's space: only the stays whose owner is the signed-in person
 export const ownerApi = {
   overview: (scope) => api(`/me/owner/overview${query(scope)}`),
   revenue: (scope) => api(`/me/owner/revenue${query({ ...scope, months: 12 })}`),
   units: () => api('/me/owner/units'),
+  place: (id) => api(`/me/owner/listings/${id}`),
   calendar: (params) => api(`/me/owner/calendar${query(params)}`),
   reviews: (scope) => api(`/me/owner/reviews${query(scope)}`),
   reply: (reviewId, reply) => api(`/reviews/${reviewId}/reply`, { method: 'POST', body: JSON.stringify({ reply }) }),

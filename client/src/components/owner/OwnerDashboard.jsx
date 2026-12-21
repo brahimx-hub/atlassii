@@ -101,7 +101,7 @@ export function OwnerDashboard() {
     overview: <OwnerOverview scope={scope} onOpenTab={openTab} onPickPlace={(id) => { setFilter(`l${id}`); window.scrollTo({ top: 0 }); }} />,
     bookings: <OwnerBookings scope={scopeWithListing} onShowToast={showToast} />,
     calendar: <OwnerCalendar places={places} scope={scopeWithListing} />,
-    rooms: <OwnerRooms places={places} scope={scopeWithListing} />,
+    rooms: <OwnerRooms places={places} scope={scopeWithListing} onChanged={loadPlaces} />,
     reviews: <OwnerReviews scope={scope} />
   }[tab];
   const showFilter = places.length > 1 || places.some((p) => p.units.length > 1);

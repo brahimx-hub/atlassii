@@ -251,6 +251,8 @@ export const ADMIN_WORDS = {
   'Ajouter des photos': ['زيد تصاور', 'Add photos'],
 
   // Stays and rooms
+  'Prix : {0} la nuit, fixé par l’équipe Atlassi.': ['الثمن: {0} لليلة، كيحددو فريق أطلسي.', 'Price: {0} a night, set by the Atlassi team.'],
+  'L’équipe Atlassi fixera le prix. En attendant, ce logement s’affiche « prix sur demande ».': ['فريق أطلسي غادي يحدد الثمن. حتى لداك الوقت، كيبان هاد السكن بـ«الثمن عند الطلب».', 'The Atlassi team will set the price. Until then this place shows “price on request”.'],
   'Chambre': ['غرفة', 'Room'],
   'Appartement': ['شقة', 'Apartment'],
   'Suite': ['جناح', 'Suite'],
@@ -349,6 +351,8 @@ export const ADMIN_WORDS = {
   'Publier le bien': ['نشر العقار', 'Publish property'],
 
   // Answers of the server
+  'Ce bien se réserve en entier. Contactez l’équipe Atlassi pour le diviser en chambres.': ['هاد السكن كيتحجز كامل. تواصل مع فريق أطلسي باش تقسمو على غرف.', 'This place is booked as a whole. Contact the Atlassi team to split it into rooms.'],
+  'C’est le dernier logement : mettez-le en pause au lieu de le supprimer.': ['هادا آخر سكن: وقّفو بلاصة ما تمسحو.', 'This is the last room: pause it instead of deleting it.'],
   'ADMIN_PASSWORD manque dans les réglages du serveur.': ['ADMIN_PASSWORD ناقص فإعدادات السيرفر.', 'ADMIN_PASSWORD is missing from the server settings.'],
   'Adresse e-mail du propriétaire invalide.': ['الإيمايل ديال المالك ماشي صحيح.', 'The owner’s email address is not valid.'],
   'Ajoutez au moins une photo, une vidéo ou un lien.': ['زيد على الأقل تصويرة، فيديو ولا رابط.', 'Add at least one photo, video or link.'],

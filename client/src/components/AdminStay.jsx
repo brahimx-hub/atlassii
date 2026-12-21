@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Pause, Play, Plus, Trash2, X } from 'lucide-react';
+import { Check, Lock, Pause, Play, Plus, Trash2, X } from 'lucide-react';
 import { StayFields, stayValues } from './StayFields';
 import { STAY_AMENITIES } from './StayAmenities';
 import { useLanguage } from '../lib/i18n';
@@ -7,6 +7,7 @@ import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 import { PhotoManager, uploadPhotos } from './AdminPhotos';
 import { cleanPricingRule } from '../lib/stayPrice';
 import { cash, tr, trn } from '../lib/adminText';
+import { editPath } from '../lib/api';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const API = API_BASE.endsWith('/') ? API_BASE.slice(0, -1) : API_BASE;
@@ -31,8 +32,8 @@ async function call(token, path, method = 'GET', body) {
   return j.data;
 }
 
-/** Price, guests, times, rules and equipment of a stay that is already on the site */
-export function StayEditor({ listing, token, onSaved }) {
+/** Price, guests, times, rules and equipment of a stay that is already on the site. With `owner`, no prices and no rooms. */
+export function StayEditor({ listing, token, onSaved, owner = false }) {
   const [price, setPrice] = useState(listing.price || '');
   const [maxGuests, setMaxGuests] = useState(listing.maxGuests || '');
   const [stay, setStay] = useState(() => stayValues(listing));
@@ -41,14 +42,17 @@ export function StayEditor({ listing, token, onSaved }) {
   const [compare, setCompare] = useState(() => (Array.isArray(listing.priceCompare) ? listing.priceCompare : []).map(r => ({ ...r })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
   const hasRooms = listing.unitCount > 0;
 
   const save = async () => {
     setBusy(true);
     setError('');
+    setDone(false);
     try {
-      await call(token, `/admin/listings/${listing.id}/stay`, 'PATCH', { ...(!hasRooms && { price, maxGuests }), ...stay, priceCompare: compare, ...(mapsLink.trim() && { mapsLink }) });
+      await call(token, `${editPath(listing.id, owner)}/stay`, 'PATCH', { ...(!hasRooms && { maxGuests, ...(!owner && { price }) }), ...stay, ...(!owner && { priceCompare: compare }), ...(mapsLink.trim() && { mapsLink }) });
       setMapsLink('');
+      setDone(true);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -59,13 +63,13 @@ export function StayEditor({ listing, token, onSaved }) {
 
   return (
     <div className="mt-3 mb-3 flex flex-col gap-3">
-      {hasRooms ? (
+      {hasRooms ? !owner && (
         <p className="text-xs text-[#4a5f5c]">{tr('Résidence avec plusieurs logements : le prix et le nombre de personnes se règlent sur chaque logement ci-dessous.')}</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <label className={LABEL}>{tr('Prix par nuit (MAD)')}
+          {!owner && <label className={LABEL}>{tr('Prix par nuit (MAD)')}
             <input type="number" min="0" inputMode="numeric" value={price} onChange={e => setPrice(e.target.value)} className={`${FIELD} mt-1`} />
-          </label>
+          </label>}
           <label className={LABEL}>{tr('Personnes au maximum')}
             <input type="number" min="1" max="50" inputMode="numeric" value={maxGuests} onChange={e => setMaxGuests(e.target.value)} className={`${FIELD} mt-1`} />
           </label>
@@ -80,7 +84,7 @@ export function StayEditor({ listing, token, onSaved }) {
         </span>
       </label>
 
-      <fieldset className="p-3 rounded-xl bg-[#f6faf9] border border-[#e3ebea] flex flex-col gap-2">
+      {!owner && <fieldset className="p-3 rounded-xl bg-[#f6faf9] border border-[#e3ebea] flex flex-col gap-2">
         <legend className="px-1 text-xs font-semibold text-[#4a5f5c]">{tr('Comparaison des prix (affichée sur la page)')}</legend>
         <p className="text-[11px] text-[#566b68]">{tr('Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement : un nom (401) ou plusieurs séparés par des virgules (101, 102, 103) ; vide = toute la résidence. Le nom du site s’affiche flouté sur la page.')}</p>
         {compare.map((r, i) => {
@@ -96,11 +100,12 @@ export function StayEditor({ listing, token, onSaved }) {
           );
         })}
         <div><button type="button" className={BTN_SOFT} onClick={() => setCompare(list => [...list, { site: '', room: '', price: '', checkedOn: new Date().toISOString().slice(0, 10) }])}><Plus className="w-3.5 h-3.5" />{tr('Ajouter un prix')}</button></div>
-      </fieldset>
+      </fieldset>}
 
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div><button type="button" className={BTN_MAIN} disabled={busy} onClick={save}><Check className="w-3.5 h-3.5" />{busy ? tr('Enregistrement…') : tr('Enregistrer')}</button></div>
-      <UnitsEditor listing={listing} token={token} onChanged={onSaved} />
+      {done && !busy && <p role="status" className="text-sm font-medium text-[#1f7a4d]">{tr('Enregistré. Le site est à jour.')}</p>}
+      {!owner && <UnitsEditor listing={listing} token={token} onChanged={onSaved} />}
     </div>
   );
 }
@@ -114,7 +119,7 @@ const formOf = (u) => {
 const withRule = ({ longStayNights, longStayPrice, callFromNights, pricingRule: _old, ...rest }) => ({ ...rest, pricingRule: { longStayNights, longStayPrice, callFromNights } });
 
 /** One room: its name, type, price, capacity, equipment and photos */
-function UnitForm({ value, photos, onSave, onCancel, busy }) {
+function UnitForm({ value, photos, onSave, onCancel, busy, owner, error }) {
   const { t } = useLanguage();
   const [own, setOwn] = useState(() => value.images.map((url) => ({ id: url, url })));
   const others = photos.filter((url) => !own.some((p) => p.url === url));
@@ -133,9 +138,9 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
             {UNIT_KINDS.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
           </select>
         </label>
-        <label className={LABEL}>{tr('Prix par nuit (MAD)')}
+        {!owner && <label className={LABEL}>{tr('Prix par nuit (MAD)')}
           <input type="number" min="0" inputMode="numeric" value={form.basePrice} onChange={set('basePrice')} placeholder={tr('0 = sur demande')} className={`${FIELD} mt-1`} />
-        </label>
+        </label>}
         <label className={LABEL}>{tr('Personnes au maximum')}
           <input type="number" min="1" max="50" required inputMode="numeric" value={form.maxGuests} onChange={set('maxGuests')} className={`${FIELD} mt-1`} />
         </label>
@@ -146,7 +151,11 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
           <input type="number" min="0" max="50" inputMode="numeric" value={form.bathrooms} onChange={set('bathrooms')} className={`${FIELD} mt-1`} />
         </label>
       </div>
-      <fieldset className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-[#f6faf9] border border-[#e3ebea]">
+      {owner ? (
+        <p className="flex items-start gap-1.5 text-xs text-[#4a5f5c]"><Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />{form.basePrice > 0
+          ? tr('Prix : {0} la nuit, fixé par l’équipe Atlassi.', cash(form.basePrice))
+          : tr('L’équipe Atlassi fixera le prix. En attendant, ce logement s’affiche « prix sur demande ».')}</p>
+      ) : <fieldset className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-[#f6faf9] border border-[#e3ebea]">
         <legend className="px-1 text-xs font-semibold text-[#4a5f5c]">{tr('Séjour long (facultatif)')}</legend>
         <label className={LABEL}>{tr('À partir de (nuits)')}
           <input type="number" min="2" max="365" inputMode="numeric" value={form.longStayNights} onChange={set('longStayNights')} placeholder="7" className={`${FIELD} mt-1`} />
@@ -158,7 +167,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
           <input type="number" min="2" max="365" inputMode="numeric" value={form.callFromNights} onChange={set('callFromNights')} placeholder="30" className={`${FIELD} mt-1`} />
         </label>
         <p className="col-span-full text-[11px] text-[#566b68]">{tr('Exemple : 7 nuits et plus à 350 MAD la nuit ; à partir de 30 nuits, le client appelle pour négocier (pas de réservation en ligne). Laissez vide pour ne rien changer.')}</p>
-      </fieldset>
+      </fieldset>}
       <div>
         <span className={`${LABEL} block mb-1`}>{tr('Équipements du logement')}</span>
         <div className="flex flex-wrap gap-1.5">
@@ -191,6 +200,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
           </details>
         )}
       </fieldset>
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className={BTN_MAIN} disabled={busy}><Check className="w-3.5 h-3.5" />{busy ? tr('Enregistrement…') : tr('Enregistrer le logement')}</button>
         <button type="button" className={BTN_SOFT} onClick={onCancel}><X className="w-3.5 h-3.5" />{tr('Annuler')}</button>
@@ -199,16 +209,17 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
   );
 }
 
-/** The rooms of a residence. A stay without rooms is booked as a whole, as before. */
-export function UnitsEditor({ listing, token, onChanged }) {
+/** The rooms of a residence. A stay without rooms is booked as a whole, as before. `onlyUnit` shows one room. */
+export function UnitsEditor({ listing, token, onChanged, owner = false, onlyUnit = null }) {
+  const path = `${editPath(listing.id, owner)}/units`;
   const [units, setUnits] = useState([]);
   const [editing, setEditing] = useState(null); // a room id, or 'new'
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    try { setUnits(await call(token, `/admin/listings/${listing.id}/units`)); } catch (err) { setError(err.message); }
-  }, [listing.id, token]);
+    try { setUnits(await call(token, path)); } catch (err) { setError(err.message); }
+  }, [path, token]);
   useEffect(() => { load(); }, [load]);
 
   // Every photo of the residence and of its rooms can be given to a room
@@ -231,18 +242,18 @@ export function UnitsEditor({ listing, token, onChanged }) {
   const save = (form, own) => run(async () => {
     const body = withRule({ ...form, images: await uploadPhotos(token, own) });
     return editing === 'new'
-      ? call(token, `/admin/listings/${listing.id}/units`, 'POST', body)
-      : call(token, `/admin/listings/${listing.id}/units/${editing}`, 'PATCH', body);
+      ? call(token, path, 'POST', body)
+      : call(token, `${path}/${editing}`, 'PATCH', body);
   });
-  const setStatus = (u, status) => run(() => call(token, `/admin/listings/${listing.id}/units/${u.id}`, 'PATCH', { status }));
+  const setStatus = (u, status) => run(() => call(token, `${path}/${u.id}`, 'PATCH', { status }));
   const remove = (u) => {
     if (!window.confirm(tr('Supprimer « {0} » ? Ses photos restent sur la résidence.', u.name))) return;
-    run(() => call(token, `/admin/listings/${listing.id}/units/${u.id}`, 'DELETE'));
+    run(() => call(token, `${path}/${u.id}`, 'DELETE'));
   };
   const kindLabel = (k) => tr(UNIT_KINDS.find(([key]) => key === k)?.[1]) || k;
 
   return (
-    <div className="flex flex-col gap-2 pt-3 border-t border-[#d9e3e2]">
+    <div className={`flex flex-col gap-2 ${owner ? '' : 'pt-3 border-t border-[#d9e3e2]'}`}>
       <div className="flex items-center justify-between gap-2">
         <strong className="text-sm text-[#10211f]">{tr('Logements ({0})', units.length)}</strong>
         {editing !== 'new' && (
@@ -252,9 +263,9 @@ export function UnitsEditor({ listing, token, onChanged }) {
       {units.length === 0 && editing !== 'new' && (
         <p className="text-xs text-[#566b68]">{tr('Aucun logement ajouté : le bien se réserve en entier. Pour une résidence, ajoutez ses chambres ou appartements (chacun a son prix, sa capacité et son calendrier).')}</p>
       )}
-      {editing === 'new' && <UnitForm value={blankUnit(units.length)} photos={photos} busy={busy} onSave={save} onCancel={() => setEditing(null)} />}
-      {units.map((u) => (editing === u.id ? (
-        <UnitForm key={u.id} value={formOf(u)} photos={photos} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
+      {editing === 'new' && <UnitForm value={blankUnit(units.length)} photos={photos} busy={busy} error={error} owner={owner} onSave={save} onCancel={() => { setEditing(null); setError(''); }} />}
+      {units.filter((u) => !onlyUnit || u.id === onlyUnit).map((u) => (editing === u.id ? (
+        <UnitForm key={u.id} value={formOf(u)} photos={photos} busy={busy} error={error} owner={owner} onSave={save} onCancel={() => { setEditing(null); setError(''); }} />
       ) : (
         <div key={u.id} className={`flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-[#d9e3e2] ${u.status === 'PAUSED' ? 'bg-[#edf3f2] opacity-75' : 'bg-white'}`}>
           {u.images?.[0] && isImageMedia(u.images[0].url)
@@ -272,11 +283,11 @@ export function UnitsEditor({ listing, token, onChanged }) {
             {u.status === 'ACTIVE'
               ? <button type="button" className={BTN_SOFT} disabled={busy} onClick={() => setStatus(u, 'PAUSED')}><Pause className="w-3.5 h-3.5" />{tr('Pause')}</button>
               : <button type="button" className={BTN_SOFT} disabled={busy} onClick={() => setStatus(u, 'ACTIVE')}><Play className="w-3.5 h-3.5" />{tr('Réactiver')}</button>}
-            {u.bookingCount === 0 && <button type="button" className={BTN_DANGER} disabled={busy} onClick={() => remove(u)}><Trash2 className="w-3.5 h-3.5" />{tr('Supprimer')}</button>}
+            {u.bookingCount === 0 && (!owner || units.length > 1) && <button type="button" className={BTN_DANGER} disabled={busy} onClick={() => remove(u)}><Trash2 className="w-3.5 h-3.5" />{tr('Supprimer')}</button>}
           </div>
         </div>
       )))}
-      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      {error && !editing && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     </div>
   );
 }

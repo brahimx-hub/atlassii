@@ -1,9 +1,14 @@
-import { BedDouble, Lock } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BedDouble, ExternalLink, Lock } from 'lucide-react';
 import { useLanguage } from '../../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../../lib/mediaUrl';
-import { CARD } from './shared';
+import { ownerApi } from '../../lib/api';
+import { StayEditor, UnitsEditor } from '../AdminStay';
+import { ListingEditor } from '../AdminListingEdit';
+import { CARD, LoadError } from './shared';
 
-function RoomCard({ name, kind, cover, maxGuests, price, rule, status, sub }) {
+/** A place booked as a whole */
+function RoomCard({ name, cover, maxGuests, price, status }) {
   const { t, formatPrice } = useLanguage();
   return (
     <article className={`${CARD} overflow-hidden flex flex-col`}>
@@ -17,37 +22,70 @@ function RoomCard({ name, kind, cover, maxGuests, price, rule, status, sub }) {
             {status === 'PAUSED' ? t('owner.paused') : t('owner.active')}
           </span>
         </div>
-        {sub && <span className="text-xs text-stone-500">{sub}</span>}
-        <span className="text-xs text-stone-600">{[kind && t(`stay.unitKind.${kind}`), maxGuests && t('owner.guestsMax', maxGuests)].filter(Boolean).join(' · ')}</span>
+        <span className="text-xs text-stone-600">{maxGuests ? t('owner.guestsMax', maxGuests) : ''}</span>
         <span className="mt-1 text-base font-bold text-[#10211f] tabular-nums">{formatPrice(price, 'STAY')}</span>
-        {rule?.longStayNights && <span className="text-xs text-stone-600">{t('stay.longStay', formatPrice(rule.longStayPrice), rule.longStayNights)}</span>}
-        {rule?.callFromNights && <span className="text-xs text-stone-600">{t('stay.callFrom', rule.callFromNights)}</span>}
         <span className="inline-flex items-center gap-1 text-[11px] text-stone-500"><Lock className="w-3 h-3" aria-hidden="true" />{t('owner.priceFixed')}</span>
       </div>
     </article>
   );
 }
 
-/** The owner's rooms with their price, which only the team can change */
-export function OwnerRooms({ places, scope }) {
-  const { localizeListing } = useLanguage();
-  const shown = places.filter((p) => !scope.listingId || p.id === scope.listingId);
+/** One place of the owner: its rooms, its photos and words, its rules. The prices stay with the team. */
+function PlaceEditor({ place, unitId, onChanged }) {
+  const { t, localizeListing } = useLanguage();
+  const [part, setPart] = useState('rooms');
+  const [listing, setListing] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const token = localStorage.getItem('atlassi-token');
+  const title = localizeListing(place).title;
+
+  const load = useCallback(async () => {
+    try { setListing((await ownerApi.place(place.id)).data); setFailed(false); } catch { setFailed(true); }
+  }, [place.id]);
+  useEffect(() => { load(); }, [load]);
+  const saved = () => { load(); onChanged(); };
+
   return (
-    <div className="flex flex-col gap-6">
-      {shown.map((p) => {
-        const title = localizeListing(p).title;
-        const units = p.units.filter((u) => !scope.unitId || u.id === scope.unitId);
-        return (
-          <section key={p.id}>
-            <h2 className="text-sm font-bold text-[#10211f] mb-3">{title}</h2>
-            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {p.units.length
-                ? units.map((u) => <RoomCard key={u.id} name={u.name} kind={u.kind} cover={u.cover} maxGuests={u.maxGuests} price={u.basePrice} rule={u.pricingRule} status={u.status} />)
-                : <RoomCard name={title} cover={p.cover} maxGuests={p.maxGuests} price={p.price} status={p.status === 'PUBLISHED' ? 'ACTIVE' : 'PAUSED'} />}
-            </div>
-          </section>
-        );
-      })}
+    <section>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-sm font-bold text-[#10211f]">{title}</h2>
+        {place.status === 'PUBLISHED' && (
+          <a href={`/sejour/${place.id}`} target="_blank" rel="noreferrer" className="shrink-0 inline-flex items-center gap-1.5 min-h-10 text-xs font-semibold text-[#c2412a]">
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />{t('owner.seePage')}
+          </a>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {['rooms', 'photos', 'rules'].map((key) => (
+          <button key={key} type="button" aria-pressed={part === key} onClick={() => setPart(key)}
+            className={`min-h-10 px-4 rounded-full border text-sm font-semibold cursor-pointer ${part === key ? 'bg-[#0d3d45] border-[#0d3d45] text-white' : 'bg-white border-[#d9e3e2] text-[#2b4744]'}`}>
+            {t(`owner.edit.${key}`)}
+          </button>
+        ))}
+      </div>
+      {failed && !listing && <LoadError onRetry={load} />}
+      {/* Hidden, not removed: what was typed in one part survives a look at another */}
+      {listing && (
+        <>
+          <div hidden={part !== 'rooms'}>
+            {place.units.length
+              ? <UnitsEditor owner listing={listing} token={token} onlyUnit={unitId} onChanged={saved} />
+              : <div className="max-w-sm"><RoomCard name={title} cover={place.cover} maxGuests={place.maxGuests} price={place.price} status={place.status === 'PUBLISHED' ? 'ACTIVE' : 'PAUSED'} /></div>}
+          </div>
+          <div hidden={part !== 'photos'}><ListingEditor owner listing={listing} token={token} onSaved={saved} /></div>
+          <div hidden={part !== 'rules'}><StayEditor owner listing={listing} token={token} onSaved={saved} /></div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Where the owner edits their places */
+export function OwnerRooms({ places, scope, onChanged }) {
+  return (
+    <div className="flex flex-col gap-8">
+      {places.filter((p) => !scope.listingId || p.id === scope.listingId)
+        .map((p) => <PlaceEditor key={p.id} place={p} unitId={scope.unitId} onChanged={onChanged} />)}
     </div>
   );
 }

@@ -114,6 +114,8 @@ export const english = {
     legendConfirmed: 'Confirmed',
     legendPending: 'Pending',
     monthEmpty: 'No bookings this month.',
+    edit: { rooms: 'Rooms', photos: 'Photos and text', rules: 'Rules' },
+    seePage: 'See the page',
     priceFixed: 'Price set by the Atlassi team.',
     paused: 'Paused',
     active: 'Available',

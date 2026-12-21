@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { PhotoManager, uploadPhotos } from './AdminPhotos';
 import { UnitsEditor } from './AdminStay';
+import { editPath } from '../lib/api';
 import { tr } from '../lib/adminText';
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
@@ -14,8 +15,8 @@ const ownPhotos = (listing) => [...(listing.images || [])]
   .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
   .map((img) => ({ id: `saved-${img.id ?? img.url}`, url: img.url }));
 
-/** Edit the title (French and Arabic), price, description and photos of any listing */
-export function ListingEditor({ listing, token, onSaved, onClose }) {
+/** Edit the title (French and Arabic), price, description and photos of any listing. With `owner`, no price and no rooms. */
+export function ListingEditor({ listing, token, onSaved, onClose, owner = false }) {
   const i18n = listing.i18n || {};
   const [form, setForm] = useState({
     title: listing.title || '',
@@ -63,14 +64,14 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
     try {
       const urls = await uploadPhotos(token, photos, setBusy);
       setBusy(tr('Enregistrement…'));
-      await call(`/admin/listings/${listing.id}`, 'PATCH', {
+      await call(editPath(listing.id, owner), 'PATCH', {
         title: form.title,
-        price: form.price,
+        ...(!owner && { price: form.price }),
         description: form.description,
         i18n: { fr: { title: form.title, description: form.description }, ar: { title: form.titleAr, description: form.descriptionAr } },
       });
       const before = ownPhotos(listing).map((p) => p.url).join('\n');
-      if (urls.join('\n') !== before) await call(`/admin/listings/${listing.id}/images`, 'PUT', { images: urls });
+      if (urls.join('\n') !== before) await call(`${editPath(listing.id, owner)}/images`, 'PUT', { images: urls });
       // Sent photos now have their address: no second upload if saved again
       setPhotos(urls.map((url, i) => ({ id: `saved-${i}-${url.slice(-24)}`, url })));
       setDone(true);
@@ -96,11 +97,11 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
           <label className={LABEL} htmlFor={`edit-title-ar-${listing.id}`}>{tr('Titre (arabe)')}</label>
           <input id={`edit-title-ar-${listing.id}`} className={FIELD} dir="rtl" lang="ar" value={form.titleAr} onChange={set('titleAr')} maxLength={140} placeholder={tr('Vide = titre français')} />
         </div>
-        <div>
+        {!owner && <div>
           <label className={LABEL} htmlFor={`edit-price-${listing.id}`}>{isStay ? tr('Prix par nuit « à partir de » (MAD)') : listing.purpose === 'RENT' ? tr('Loyer par mois (MAD)') : tr('Prix (MAD)')}</label>
           <input id={`edit-price-${listing.id}`} className={FIELD} type="number" inputMode="numeric" min="0" step="1" value={form.price} onChange={set('price')} placeholder={tr('0 = prix sur demande')} />
           {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#566b68] mt-1">{tr('Le prix de chaque logement se change plus bas, dans « Logements ».')}</p>}
-        </div>
+        </div>}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -117,7 +118,7 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
       <fieldset>
         <legend className={LABEL}>{tr('Photos ({0}) — la première est la photo de couverture', photos.length)}</legend>
         <PhotoManager photos={photos} setPhotos={(next) => { setDone(false); setPhotos(next); }} />
-        {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#566b68] mt-2">{tr('Ce sont les photos de la résidence. Celles de chaque logement se changent plus bas, dans « Logements ».')}</p>}
+        {isStay && !owner && listing.unitCount > 0 && <p className="text-[11px] text-[#566b68] mt-2">{tr('Ce sont les photos de la résidence. Celles de chaque logement se changent plus bas, dans « Logements ».')}</p>}
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -125,14 +126,14 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
           {busy && <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />}
           {busy || tr('Enregistrer')}
         </button>
-        <button type="button" onClick={onClose} disabled={Boolean(busy)} className="px-4 py-2.5 rounded-lg text-sm font-semibold text-[#4a5f5c] hover:text-[#10211f] cursor-pointer">{tr('Fermer')}</button>
+        {onClose && <button type="button" onClick={onClose} disabled={Boolean(busy)} className="px-4 py-2.5 rounded-lg text-sm font-semibold text-[#4a5f5c] hover:text-[#10211f] cursor-pointer">{tr('Fermer')}</button>}
         <p role="status" className="text-sm">
           {error && <span className="text-[#b3261e] font-medium">{error}</span>}
           {done && !error && <span className="text-[#1f7a4d] font-medium">{tr('Enregistré. Le site est à jour.')}</span>}
         </p>
       </div>
     </form>
-    {isStay && <div className="mt-4"><UnitsEditor listing={listing} token={token} onChanged={onSaved} /></div>}
+    {isStay && !owner && <div className="mt-4"><UnitsEditor listing={listing} token={token} onChanged={onSaved} /></div>}
     </div>
   );
 }

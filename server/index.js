@@ -1771,8 +1771,39 @@ app.patch('/api/admin/listings/:id/status', requireAdmin, async (req, res, next)
   } catch (error) { return next(error); }
 });
 
+// ─── EDITING A PLACE: the team edits any listing, an owner edits their own stays ─────
+// Prices belong to the team: whatever an owner sends about them is dropped here, before any handler.
+const TEAM_ONLY_FIELDS = ['price', 'basePrice', 'pricingRule', 'priceCompare'];
+
+/** Lets the owner of this stay through; for anyone else the place does not exist */
+async function ownStay(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const db = await getPrisma();
+    const listing = !Number.isInteger(id) ? null
+      : db ? await db.listing.findFirst({ where: { id, sellerId: req.user.id, purpose: 'STAY' }, select: { id: true, title: true } })
+        : store.data.listings.find((l) => l.id === id && l.sellerId === req.user.id && l.purpose === 'STAY');
+    if (!listing) return res.status(404).json({ error: 'Séjour introuvable.' });
+    if (req.body && typeof req.body === 'object') for (const key of TEAM_ONLY_FIELDS) delete req.body[key];
+    req.ownPlace = { id: listing.id, title: listing.title };
+    return next();
+  } catch (error) { return next(error); }
+}
+
+/** Everything the owner can edit about one of their places */
+app.get('/api/me/owner/listings/:id', requireAuth, ownStay, async (req, res, next) => {
+  try {
+    const db = await getPrisma();
+    const { id } = req.ownPlace;
+    const listing = db
+      ? await db.listing.findUnique({ where: { id }, include: { images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] } } })
+      : store.data.listings.find((l) => l.id === id);
+    return res.json({ data: { ...listing, unitCount: (await unitsOf(db, id)).length } });
+  } catch (error) { return next(error); }
+});
+
 // Change the title, description and price of any listing (the photos have their own route below)
-app.patch('/api/admin/listings/:id', requireAdmin, async (req, res, next) => {
+const editListing = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
@@ -1808,10 +1839,12 @@ app.patch('/api/admin/listings/:id', requireAdmin, async (req, res, next) => {
     const updated = db ? await db.listing.update({ where: { id }, data: changes }) : store.updateListing(id, changes);
     return res.json({ data: updated });
   } catch (error) { return next(error); }
-});
+};
+app.patch('/api/admin/listings/:id', requireAdmin, editListing);
+app.patch('/api/me/owner/listings/:id', requireAuth, ownStay, editListing);
 
 // Replaces the photos, videos and links of a listing, in the order given
-app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) => {
+const editListingImages = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const urls = (Array.isArray(req.body.images) ? req.body.images : []).map((img) => cleanMediaUrl(img?.url ?? img)).filter(Boolean).slice(0, 40);
@@ -1832,10 +1865,12 @@ app.put('/api/admin/listings/:id/images', requireAdmin, async (req, res, next) =
     if (!listing) return res.status(404).json({ error: 'Listing not found.' });
     return res.json({ data: listing });
   } catch (error) { return next(error); }
-});
+};
+app.put('/api/admin/listings/:id/images', requireAdmin, editListingImages);
+app.put('/api/me/owner/listings/:id/images', requireAuth, ownStay, editListingImages);
 
 // Change the price, guests, discounts, times, rules and equipment of a stay
-app.patch('/api/admin/listings/:id/stay', requireAdmin, async (req, res, next) => {
+const editStay = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
@@ -1857,7 +1892,9 @@ app.patch('/api/admin/listings/:id/stay', requireAdmin, async (req, res, next) =
     const updated = db ? await db.listing.update({ where: { id }, data: changes }) : store.updateListing(id, changes);
     return res.json({ data: updated });
   } catch (error) { return next(error); }
-});
+};
+app.patch('/api/admin/listings/:id/stay', requireAdmin, editStay);
+app.patch('/api/me/owner/listings/:id/stay', requireAuth, ownStay, editStay);
 
 // ─── ADMIN: rooms of a residence ─────────────────────────────────────────────
 /** Takes photos off a room (all but those in keep). One that is still shown elsewhere is dropped, the others go back to the residence. */
@@ -1895,7 +1932,7 @@ async function adminStay(db, id) {
   return listing?.purpose === 'STAY' ? listing : null;
 }
 
-app.get('/api/admin/listings/:id/units', requireAdmin, async (req, res, next) => {
+const listUnits = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
@@ -1907,23 +1944,36 @@ app.get('/api/admin/listings/:id/units', requireAdmin, async (req, res, next) =>
     const byUnit = new Map(counts.map(c => [c.unitId, c._count._all]));
     return res.json({ data: rooms.map(u => ({ ...u, bookingCount: byUnit.get(u.id) || 0 })) });
   } catch (error) { return next(error); }
-});
+};
+app.get('/api/admin/listings/:id/units', requireAdmin, listUnits);
+app.get('/api/me/owner/listings/:id/units', requireAuth, ownStay, listUnits);
 
-app.post('/api/admin/listings/:id/units', requireAdmin, async (req, res, next) => {
+const addUnit = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
     if (!await adminStay(db, id)) return res.status(404).json({ error: 'Séjour introuvable.' });
+    // Without rooms the place is booked whole: its first room changes how it is sold and priced
+    if (req.ownPlace && !(await unitsOf(db, id)).length) return res.status(409).json({ code: 'FIRST_UNIT', error: 'Ce bien se réserve en entier. Contactez l’équipe Atlassi pour le diviser en chambres.' });
     const { data, error } = unitFields(req.body || {});
     if (error) return res.status(400).json({ error });
     const unit = db ? await db.unit.create({ data: { ...data, listingId: id } }) : store.createUnit(id, data);
     if (Array.isArray(req.body?.images)) await setUnitImages(db, id, unit.id, req.body.images);
     const [saved] = (await unitsOf(db, id)).filter(u => u.id === unit.id);
+    if (req.ownPlace) {
+      await notifyTeam({
+        subject: `Nouveau logement à tarifer : ${req.ownPlace.title}`,
+        replyTo: req.user.email,
+        rows: [['Logement', saved.name], ['Personnes', saved.maxGuests], ['Ajouté par', req.user.name], ['À faire', 'Fixer son prix dans l’administration. En attendant, il s’affiche « prix sur demande ».']]
+      });
+    }
     return res.status(201).json({ data: saved });
   } catch (error) { return next(error); }
-});
+};
+app.post('/api/admin/listings/:id/units', requireAdmin, addUnit);
+app.post('/api/me/owner/listings/:id/units', requireAuth, ownStay, addUnit);
 
-app.patch('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, res, next) => {
+const editUnit = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
@@ -1940,16 +1990,19 @@ app.patch('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, res
     const [saved] = (await unitsOf(db, id)).filter(u => u.id === unitId);
     return res.json({ data: saved });
   } catch (error) { return next(error); }
-});
+};
+app.patch('/api/admin/listings/:id/units/:unitId', requireAdmin, editUnit);
+app.patch('/api/me/owner/listings/:id/units/:unitId', requireAuth, ownStay, editUnit);
 
 // A room with bookings is paused, not deleted, so past stays keep their room
-app.delete('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, res, next) => {
+const removeUnit = async (req, res, next) => {
   try {
     const db = await getPrisma();
     const id = Number(req.params.id);
     const unitId = Number(req.params.unitId);
     const rooms = await unitsOf(db, id);
     if (!rooms.some(u => u.id === unitId)) return res.status(404).json({ error: 'Chambre introuvable.' });
+    if (req.ownPlace && rooms.length === 1) return res.status(409).json({ code: 'LAST_UNIT', error: 'C’est le dernier logement : mettez-le en pause au lieu de le supprimer.' });
     const used = db ? await db.booking.count({ where: { unitId } }) : store.unitBookingCounts(id).find(c => c.unitId === unitId)?._count._all || 0;
     if (used) return res.status(409).json({ code: 'UNIT_HAS_BOOKINGS', error: 'Cette chambre a des réservations : mettez-la en pause au lieu de la supprimer.' });
     if (db) {
@@ -1959,7 +2012,9 @@ app.delete('/api/admin/listings/:id/units/:unitId', requireAdmin, async (req, re
     else store.deleteUnit(unitId);
     return res.json({ data: { id: unitId } });
   } catch (error) { return next(error); }
-});
+};
+app.delete('/api/admin/listings/:id/units/:unitId', requireAdmin, removeUnit);
+app.delete('/api/me/owner/listings/:id/units/:unitId', requireAuth, ownStay, removeUnit);
 
 app.patch('/api/admin/listings/:id/featured', requireAdmin, async (req, res, next) => {
   try {
