@@ -1,0 +1,295 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, BedDouble, ChevronLeft, ChevronRight, Images, MapPin, Phone, Star, Users, X } from 'lucide-react';
+import { bookingsApi, listingsApi } from '../lib/api';
+import { useLanguage } from '../lib/i18n';
+import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { cleanPricingRule } from '../lib/stayPrice';
+import { BookingBox } from './BookingBox';
+import { StayInfo, StayReviews } from './StayInfo';
+
+export const STAY_PATH = '/sejour/';
+export const stayIdFromPath = (path = window.location.pathname) => {
+  const m = /^\/sejour\/(\d+)/.exec(path);
+  return m ? Number(m[1]) : null;
+};
+
+// Laâyoune, for a stay whose exact place is not set yet
+const CITY = { latitude: 27.1536, longitude: -13.2033 };
+const FRESH_DAYS = 30; // a price checked on another site longer ago than this is not shown
+const H2 = 'text-lg sm:text-xl font-serif font-bold text-[#0d3d45] mb-4';
+const photosOf = (list) => (list || []).map((i) => i.url).filter(isImageMedia);
+
+/** Full-screen photos, one at a time */
+function Lightbox({ photos, start, onClose }) {
+  const { t, isRtl } = useLanguage();
+  const [i, setI] = useState(start);
+  const step = useCallback((d) => setI((x) => (x + d + photos.length) % photos.length), [photos.length]);
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') step(isRtl ? -1 : 1);
+      if (e.key === 'ArrowLeft') step(isRtl ? 1 : -1);
+    };
+    window.addEventListener('keydown', key);
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = ''; };
+  }, [onClose, step, isRtl]);
+  const Prev = isRtl ? ChevronRight : ChevronLeft;
+  const Next = isRtl ? ChevronLeft : ChevronRight;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t('stayPage.photos')} className="fixed inset-0 z-[100] bg-black/95 flex flex-col">
+      <div className="flex items-center justify-between p-3 text-white text-sm">
+        <span dir="ltr">{i + 1} / {photos.length}</span>
+        <button type="button" onClick={onClose} aria-label={t('stayPage.close')} className="p-2 rounded-full hover:bg-white/10 cursor-pointer"><X className="w-6 h-6" /></button>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center px-2 relative">
+        <img src={resolveMediaUrl(photos[i])} alt="" className="max-w-full max-h-full object-contain" />
+        {photos.length > 1 && (
+          <>
+            <button type="button" onClick={() => step(-1)} aria-label={t('stayPage.previous')} className="absolute start-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/15 text-white cursor-pointer"><Prev className="w-6 h-6" /></button>
+            <button type="button" onClick={() => step(1)} aria-label={t('stayPage.next')} className="absolute end-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/15 text-white cursor-pointer"><Next className="w-6 h-6" /></button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** One apartment of the residence: its photos, size, price and long-stay price */
+function UnitCard({ unit, fallback, onPhotos, onChoose }) {
+  const { t, formatPrice } = useLanguage();
+  const own = photosOf(unit.images);
+  const photos = own.length ? own : fallback;
+  const rule = cleanPricingRule(unit.pricingRule);
+  return (
+    <article className="rounded-2xl bg-white border border-[#d9e3e2] overflow-hidden flex flex-col">
+      <button type="button" onClick={() => photos.length && onPhotos(photos)} className="relative block aspect-[4/3] bg-[#f4f8f8] cursor-pointer" aria-label={`${unit.name} · ${t('stayPage.photos')}`}>
+        {photos[0]
+          ? <img src={resolveMediaUrl(photos[0])} alt="" loading="lazy" className="w-full h-full object-cover" />
+          : <BedDouble className="w-10 h-10 m-auto text-[#0d3d45]/30" aria-hidden="true" />}
+        {photos.length > 1 && <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-[11px]"><Images className="w-3.5 h-3.5" aria-hidden="true" />{photos.length}</span>}
+      </button>
+      <div className="p-4 flex flex-col gap-1.5 flex-1">
+        <h3 className="font-bold text-[#0d3d45]">{t('stayPage.unitName', unit.name)}</h3>
+        <p className="text-xs text-stone-600">
+          {[t(`stay.unitKind.${unit.kind}`), t('stay.roomGuests', unit.maxGuests), unit.bedrooms ? t('stay.roomBedrooms', unit.bedrooms) : null].filter(Boolean).join(' · ')}
+        </p>
+        <p className="mt-1 text-base font-bold text-[#0d3d45]">{unit.basePrice > 0 ? formatPrice(unit.basePrice, 'STAY') : t('stay.priceOnRequest')}</p>
+        {rule?.longStayNights && <p className="text-xs text-emerald-800">{t('stay.longStay', formatPrice(rule.longStayPrice), rule.longStayNights)}</p>}
+        {rule?.callFromNights && <p className="text-xs text-stone-600">{t('stay.callFrom', rule.callFromNights)}</p>}
+        <span className="flex-1" />
+        <button type="button" onClick={() => onChoose(unit)} className="mt-2 w-full py-2.5 rounded-xl bg-[#0d3d45] hover:bg-[#0a3038] text-white text-sm font-bold cursor-pointer">{t('stayPage.choose')}</button>
+      </div>
+    </article>
+  );
+}
+
+/** The place on a map. Without the exact place, the city is shown and the page says so. */
+function StayMap({ listing, title }) {
+  const { t } = useLanguage();
+  const exact = listing.latitude != null && listing.longitude != null;
+  const { latitude: lat, longitude: lng } = exact ? listing : CITY;
+  const d = exact ? 0.006 : 0.05;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d},${lat - d * 0.7},${lng + d},${lat + d * 0.7}&layer=mapnik${exact ? `&marker=${lat},${lng}` : ''}`;
+  return (
+    <section>
+      <h2 className={H2}>{t('stayPage.whereTitle')}</h2>
+      <div className="rounded-2xl overflow-hidden border border-[#d9e3e2] aspect-[4/3] sm:aspect-[16/9] bg-[#f4f8f8]">
+        <iframe title={t('stayPage.mapOf', title)} src={src} loading="lazy" className="w-full h-full border-0" referrerPolicy="no-referrer" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-stone-700">
+        <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />{exact ? listing.locationText : t('stayPage.areaOnly')}</span>
+        {exact && (
+          <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#0d3d45] underline">{t('stayPage.openMaps')}</a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Our price next to the same apartment's price on other sites, as the team checked it */
+function PriceCompare({ rows, units, fromPrice }) {
+  const { t, formatPrice, lang } = useLanguage();
+  const fmtDay = (d) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+  const groups = useMemo(() => {
+    const map = new Map();
+    for (const r of rows) {
+      const key = r.room || '';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r);
+    }
+    return [...map].map(([room, list]) => {
+      const unit = room ? units.find((u) => u.name.toLowerCase() === room.toLowerCase()) : null;
+      return { room, ours: unit ? unit.basePrice : fromPrice, list };
+    }).filter((g) => g.ours > 0);
+  }, [rows, units, fromPrice]);
+  if (!groups.length) return null;
+  return (
+    <section>
+      <h2 className={H2}>{t('stayPage.compareTitle')}</h2>
+      <div className="rounded-2xl border border-[#d9e3e2] bg-white overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t('stayPage.compareTitle')}</caption>
+          <thead>
+            <tr className="text-xs text-stone-500 bg-[#f4f8f8]">
+              <th scope="col" className="text-start font-medium p-3">{t('stayPage.compareSite')}</th>
+              <th scope="col" className="text-end font-medium p-3">{t('stayPage.comparePrice')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((g) => [
+              <tr key={`${g.room}-head`} className="border-t border-[#d9e3e2] bg-[#fbfcfc]">
+                <th scope="colgroup" colSpan={2} className="text-start px-3 pt-3 pb-1 text-xs font-bold text-[#0d3d45]">{g.room ? t('stayPage.unitName', g.room) : t('stayPage.compareAll')}</th>
+              </tr>,
+              <tr key={`${g.room}-us`}>
+                <td className="p-3 font-bold text-[#0d3d45]">Atlassi</td>
+                <td className="p-3 text-end font-bold text-[#0d3d45] tabular-nums">{formatPrice(g.ours)}</td>
+              </tr>,
+              ...g.list.map((r, i) => (
+                <tr key={`${g.room}-${i}`} className="border-t border-[#eef3f2]">
+                  <td className="p-3 text-stone-700">{r.site}<span className="block text-[11px] text-stone-500">{t('stayPage.checkedOn', fmtDay(r.checkedOn))}</span></td>
+                  <td className="p-3 text-end tabular-nums text-stone-700">
+                    {formatPrice(r.price)}
+                    {r.price > g.ours && <span className="block text-[11px] font-semibold text-emerald-800">{t('stayPage.youSave', formatPrice(r.price - g.ours))}</span>}
+                  </td>
+                </tr>
+              ))
+            ])}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-stone-500">{t('stayPage.compareNote')}</p>
+    </section>
+  );
+}
+
+/** A stay on its own page: photos, apartments, booking, map, price comparison and reviews */
+export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
+  const { t, localizeListing, isRtl } = useLanguage();
+  const [listing, setListing] = useState(null);
+  const [units, setUnits] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [chosen, setChosen] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    window.scrollTo({ top: 0 });
+    listingsApi.getById(id)
+      .then((res) => {
+        if (!live) return;
+        if (res.data?.purpose !== 'STAY') return setFailed(true);
+        setListing(res.data);
+        if (res.data.unitCount > 0) bookingsApi.units(id, '', '').then((u) => live && setUnits(u.data || [])).catch(() => {});
+      })
+      .catch(() => live && setFailed(true));
+    return () => { live = false; };
+  }, [id]);
+
+  const localized = listing ? localizeListing(listing) : null;
+  useEffect(() => {
+    if (localized?.title) document.title = `${localized.title} · Atlassi`;
+  }, [localized?.title]);
+
+  const Back = isRtl ? ArrowRight : ArrowLeft;
+  const back = (
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0d3d45] hover:underline cursor-pointer">
+      <Back className="w-4 h-4" aria-hidden="true" />{t('stayPage.back')}
+    </button>
+  );
+
+  if (failed) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 flex flex-col items-center gap-4 text-center">
+        <p className="text-stone-700">{t('stayPage.notFound')}</p>
+        {back}
+      </div>
+    );
+  }
+  if (!listing) return <div className="max-w-6xl mx-auto px-4 py-16 text-center text-stone-500" role="status">{t('stayPage.loading')}</div>;
+
+  const photos = photosOf(listing.images);
+  const fresh = (listing.priceCompare || []).filter((r) => Date.now() - Date.parse(`${r.checkedOn}T00:00:00Z`) <= FRESH_DAYS * 864e5);
+  const choose = (unit) => {
+    setChosen({ ...unit, at: Date.now() });
+    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 lg:pb-16 flex flex-col gap-8">
+      {back}
+
+      <header className="flex flex-col gap-1.5">
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0d3d45] text-balance">{localized.title}</h1>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600">
+          {(localized.location || listing.city) && <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4" aria-hidden="true" />{localized.location || listing.city}</span>}
+          {listing.reviewAvg != null && <span className="inline-flex items-center gap-1"><Star className="w-4 h-4 fill-[#c2412a] text-[#c2412a]" aria-hidden="true" /><span dir="ltr">{Number(listing.reviewAvg).toFixed(2)}</span> · {t('stay.reviewsCount', listing.reviewCount)}</span>}
+          {listing.unitCount > 0 && <span>{t('stay.roomsCount', listing.unitCount)}</span>}
+        </p>
+      </header>
+
+      {photos.length > 0 && (
+        <div className="relative">
+          <div className="flex sm:grid sm:grid-cols-4 sm:grid-rows-2 gap-2 sm:h-[26rem] overflow-x-auto sm:overflow-hidden snap-x snap-mandatory rounded-2xl [scrollbar-width:none]">
+            {photos.slice(0, 5).map((url, i) => (
+              <button key={url} type="button" onClick={() => setLightbox({ photos, start: i })}
+                className={`shrink-0 w-[85%] sm:w-auto aspect-[4/3] sm:aspect-auto snap-start overflow-hidden rounded-xl sm:rounded-none cursor-pointer ${i === 0 ? 'sm:col-span-2 sm:row-span-2' : ''}`}>
+                <img src={resolveMediaUrl(url)} alt="" loading={i ? 'lazy' : 'eager'} className="w-full h-full object-cover hover:scale-[1.02] transition-transform" />
+              </button>
+            ))}
+          </div>
+          {photos.length > 1 && (
+            <button type="button" onClick={() => setLightbox({ photos, start: 0 })} className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 border border-[#d9e3e2] text-xs font-bold text-[#0d3d45] cursor-pointer">
+              <Images className="w-4 h-4" aria-hidden="true" />{t('stayPage.allPhotos', photos.length)}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="lg:grid lg:grid-cols-[1fr_22rem] lg:gap-10 flex flex-col gap-8">
+        <div className="min-w-0 flex flex-col gap-10">
+          {localized.description && <p className="text-[15px] leading-relaxed text-stone-700 whitespace-pre-line">{localized.description}</p>}
+
+          {units.length > 0 && (
+            <section>
+              <h2 className={H2}>{t('stayPage.unitsTitle', units.length)}</h2>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {units.map((u) => <UnitCard key={u.id} unit={u} fallback={photos} onPhotos={(list) => setLightbox({ photos: list, start: 0 })} onChoose={choose} />)}
+              </div>
+            </section>
+          )}
+
+          <div className="flex flex-col gap-8"><StayInfo property={listing} withReviews={false} /></div>
+
+          <StayMap listing={{ ...listing, locationText: localized.location || listing.city }} title={localized.title} />
+
+          <PriceCompare rows={fresh} units={units} fromPrice={listing.price} />
+
+          <section>
+            <StayReviews listingId={listing.id} currentUser={currentUser} onOpenAuth={onOpenAuth} canWrite titleClass={`${H2} !mb-0 flex flex-wrap items-center gap-2`} />
+          </section>
+        </div>
+
+        <aside id="booking" className="scroll-mt-20">
+          <div className="lg:sticky lg:top-24 flex flex-col gap-3">
+            <BookingBox property={listing} currentUser={currentUser} onOpenAuth={onOpenAuth} preferredUnit={chosen} />
+            <a href="tel:+212760159454" className="inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#d9e3e2] text-sm font-semibold text-[#0d3d45] bg-white">
+              <Phone className="w-4 h-4" aria-hidden="true" />{t('stayPage.callUs')} <span dir="ltr">0760159454</span>
+            </a>
+            {listing.maxGuests > 0 && <p className="inline-flex items-center gap-1.5 text-xs text-stone-500"><Users className="w-3.5 h-3.5" aria-hidden="true" />{t('stay.roomGuests', listing.maxGuests)}</p>}
+          </div>
+        </aside>
+      </div>
+
+      {/* On a phone the booking form sits below; this bar takes the guest there */}
+      <div className="lg:hidden fixed inset-x-0 bottom-16 md:bottom-0 z-30 bg-white/95 backdrop-blur border-t border-[#d9e3e2] px-4 py-2.5 flex items-center justify-between gap-3">
+        <span className="text-sm font-bold text-[#0d3d45]">{listing.price > 0 ? localized.displayPrice : t('stay.priceOnRequest')}</span>
+        <a href="#booking" className="px-5 py-2.5 rounded-xl bg-[#c2412a] text-white text-sm font-bold">{t('stayPage.bookNow')}</a>
+      </div>
+
+      {lightbox && <Lightbox photos={lightbox.photos} start={lightbox.start} onClose={() => setLightbox(null)} />}
+    </div>
+  );
+}
+
+export default StayPage;

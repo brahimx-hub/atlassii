@@ -16,7 +16,8 @@ export function Navbar({
   onLogout,
   onFilterByPurpose,
   onShowFavoritesOnly,
-  isFavoritesFilterActive
+  isFavoritesFilterActive,
+  solid = false // a page with no photo under the bar (a stay's own page)
 }) {
   const { t, isRtl } = useLanguage();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -31,7 +32,7 @@ export function Navbar({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const overPhoto = !scrolled && !mobileMenuOpen;
+  const overPhoto = !solid && !scrolled && !mobileMenuOpen;
 
   useEffect(() => {
     function handleClickOutside(event) {

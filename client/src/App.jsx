@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { HelpCircle, Plus } from 'lucide-react';
 import './App.css';
@@ -17,6 +17,7 @@ import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
+import { StayPage, STAY_PATH, stayIdFromPath } from './components/StayPage';
 import { OfferModal } from './components/OfferModal';
 import { CreateListingModal } from './components/CreateListingModal';
 import { CreateRequestModal } from './components/CreateRequestModal';
@@ -76,6 +77,36 @@ export function App() {
 
   // State: Modals & Overlays
   const [selectedProperty, setSelectedProperty] = useState(null);
+  // A stay opens on its own page (/sejour/18); everything else in the window
+  const [stayPageId, setStayPageId] = useState(() => stayIdFromPath());
+  const homeScroll = useRef(0);
+  useEffect(() => {
+    const sync = () => {
+      const id = stayIdFromPath();
+      setStayPageId(id);
+      if (!id) setTimeout(() => window.scrollTo({ top: homeScroll.current }), 60); // back where the guest was
+    };
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  const openProperty = useCallback((property) => {
+    if (property?.purpose !== 'STAY') return setSelectedProperty(property);
+    setSelectedProperty(null);
+    homeScroll.current = window.scrollY;
+    window.history.pushState({ stay: property.id, from: window.scrollY }, '', `${STAY_PATH}${property.id}`);
+    setStayPageId(property.id);
+  }, []);
+  const leaveStayPage = useCallback(() => {
+    if (window.history.state?.stay) window.history.back();
+    else { window.history.pushState(null, '', '/'); setStayPageId(null); }
+  }, []);
+  // Menu buttons that scroll the home page first bring the guest back to it
+  const fromHome = (fn) => (...args) => {
+    if (!stayIdFromPath()) return fn(...args);
+    window.history.pushState(null, '', '/');
+    setStayPageId(null);
+    setTimeout(() => fn(...args), 80);
+  };
   const [offerProperty, setOfferProperty] = useState(null);
   const [showCreateListingModal, setShowCreateListingModal] = useState(false);
   const [showCreateRequestModal, setShowCreateRequestModal] = useState(false);
@@ -315,11 +346,17 @@ export function App() {
         onOpenOwnerSpace={openOwnerSpace}
         onOpenMyStays={openMyStays}
         onLogout={handleLogout}
-        onFilterByPurpose={changePurpose}
-        onShowFavoritesOnly={showSavedHomes}
+        onFilterByPurpose={fromHome(changePurpose)}
+        onShowFavoritesOnly={fromHome(showSavedHomes)}
         isFavoritesFilterActive={showFavoritesOnly}
+        solid={Boolean(stayPageId)}
       />
 
+      {stayPageId ? (
+        <main id="top" className="flex-1 bg-[#fbfcfc] pt-20">
+          <StayPage key={stayPageId} id={stayPageId} currentUser={currentUser} onOpenAuth={() => setShowAuthModal(true)} onBack={leaveStayPage} />
+        </main>
+      ) : (
       <main id="top" className="flex-1">
         <Hero
           searchQuery={searchQuery}
@@ -343,7 +380,7 @@ export function App() {
           changes={changes}
           isReturning={previousVisit !== null}
           latest={allListings}
-          onOpen={setSelectedProperty}
+          onOpen={openProperty}
         />
 
         <section id="discover" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24">
@@ -451,7 +488,7 @@ export function App() {
                     <PropertyCard
                       key={property.id}
                       property={property}
-                      onOpen={setSelectedProperty}
+                      onOpen={openProperty}
                       isSaved={savedIds.includes(property.id)}
                       onToggleSave={handleToggleSave}
                     />
@@ -467,7 +504,7 @@ export function App() {
           search={staySearch}
           stays={stays}
           savedIds={savedIds}
-          onOpen={setSelectedProperty}
+          onOpen={openProperty}
           onToggleSave={handleToggleSave}
           onAdd={openCreateListing}
         />
@@ -476,7 +513,7 @@ export function App() {
           saved={savedListings}
           onShare={shareSavedHomes}
           onBrowse={scrollToListings}
-          onOpen={setSelectedProperty}
+          onOpen={openProperty}
         />
 
         <NeighborhoodsSection
@@ -488,6 +525,7 @@ export function App() {
         <AboutSection />
         <SellSection onPost={openCreateListing} />
       </main>
+      )}
 
       <footer className="bg-brand text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
@@ -509,8 +547,8 @@ export function App() {
       <MobileTabs
         savedCount={savedIds.length}
         savedActive={showFavoritesOnly}
-        onHomes={() => { showAllListings(); scrollToListings(); }}
-        onSaved={showSavedHomes}
+        onHomes={fromHome(() => { showAllListings(); scrollToListings(); })}
+        onSaved={fromHome(showSavedHomes)}
         onPost={openCreateListing}
       />
 

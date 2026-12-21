@@ -34,6 +34,9 @@ export function StayEditor({ listing, token, onSaved }) {
   const [price, setPrice] = useState(listing.price || '');
   const [maxGuests, setMaxGuests] = useState(listing.maxGuests || '');
   const [stay, setStay] = useState(() => stayValues(listing));
+  const pinned = listing.latitude != null && listing.longitude != null;
+  const [mapsLink, setMapsLink] = useState('');
+  const [compare, setCompare] = useState(() => (Array.isArray(listing.priceCompare) ? listing.priceCompare : []).map(r => ({ ...r })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const hasRooms = listing.unitCount > 0;
@@ -42,7 +45,8 @@ export function StayEditor({ listing, token, onSaved }) {
     setBusy(true);
     setError('');
     try {
-      await call(token, `/admin/listings/${listing.id}/stay`, 'PATCH', { ...(!hasRooms && { price, maxGuests }), ...stay });
+      await call(token, `/admin/listings/${listing.id}/stay`, 'PATCH', { ...(!hasRooms && { price, maxGuests }), ...stay, priceCompare: compare, ...(mapsLink.trim() && { mapsLink }) });
+      setMapsLink('');
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -66,6 +70,32 @@ export function StayEditor({ listing, token, onSaved }) {
         </div>
       )}
       <StayFields value={stay} onChange={setStay} fieldClass={FIELD} />
+
+      <label className={LABEL}>Emplacement exact (lien Google Maps)
+        <input type="url" value={mapsLink} onChange={e => setMapsLink(e.target.value)} placeholder="https://maps.app.goo.gl/…" className={`${FIELD} mt-1`} />
+        <span className="block mt-1 text-[11px] font-normal text-[#7d8882]">
+          {pinned ? `Position enregistrée : ${listing.latitude}, ${listing.longitude}. Collez un nouveau lien pour la changer.` : 'Aucune position : la carte montre seulement la ville. Dans Google Maps, touchez le bâtiment, « Partager », puis collez le lien ici.'}
+        </span>
+      </label>
+
+      <fieldset className="p-3 rounded-xl bg-[#fcfaf7] border border-[#efeae1] flex flex-col gap-2">
+        <legend className="px-1 text-xs font-semibold text-[#55605b]">Comparaison des prix (affichée sur la page)</legend>
+        <p className="text-[11px] text-[#7d8882]">Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement vide = toute la résidence.</p>
+        {compare.map((r, i) => {
+          const setRow = (key) => (e) => setCompare(list => list.map((x, j) => (j === i ? { ...x, [key]: e.target.value } : x)));
+          return (
+            <div key={i} className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_7rem_9rem_auto] gap-2 items-end">
+              <label className={LABEL}>Site<input value={r.site} onChange={setRow('site')} maxLength={40} placeholder="Nom du site" className={`${FIELD} mt-1`} /></label>
+              <label className={LABEL}>Logement<input value={r.room || ''} onChange={setRow('room')} maxLength={80} placeholder="401" className={`${FIELD} mt-1`} /></label>
+              <label className={LABEL}>Prix (MAD)<input type="number" min="1" inputMode="numeric" value={r.price} onChange={setRow('price')} className={`${FIELD} mt-1`} /></label>
+              <label className={LABEL}>Vu le<input type="date" value={r.checkedOn} onChange={setRow('checkedOn')} className={`${FIELD} mt-1`} /></label>
+              <button type="button" className={BTN_DANGER} onClick={() => setCompare(list => list.filter((_, j) => j !== i))}><Trash2 className="w-3.5 h-3.5" />Retirer</button>
+            </div>
+          );
+        })}
+        <div><button type="button" className={BTN_SOFT} onClick={() => setCompare(list => [...list, { site: '', room: '', price: '', checkedOn: new Date().toISOString().slice(0, 10) }])}><Plus className="w-3.5 h-3.5" />Ajouter un prix</button></div>
+      </fieldset>
+
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div><button type="button" className={BTN_MAIN} disabled={busy} onClick={save}><Check className="w-3.5 h-3.5" />{busy ? 'Enregistrement…' : 'Enregistrer'}</button></div>
       <UnitsEditor listing={listing} token={token} onChanged={onSaved} />

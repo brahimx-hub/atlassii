@@ -103,7 +103,8 @@ export const ownerApi = {
 export const reviewsApi = {
   forListing: (listingId) => api(`/listings/${listingId}/reviews`),
   myStays: () => api('/me/bookings'),
-  create: (bookingId, data) => api(`/bookings/${bookingId}/review`, { method: 'POST', body: JSON.stringify(data) })
+  create: (bookingId, data) => api(`/bookings/${bookingId}/review`, { method: 'POST', body: JSON.stringify(data) }),
+  write: (listingId, data) => api(`/listings/${listingId}/reviews`, { method: 'POST', body: JSON.stringify(data) })
 };
 
 export const inquiriesApi = {

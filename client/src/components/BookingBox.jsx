@@ -20,7 +20,7 @@ const FIELD = 'w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 te
  * Asks for a stay: dates, guests and a phone number. The team confirms it by hand.
  * A residence with rooms is booked room by room: the guest picks one of the rooms free on those dates.
  */
-export function BookingBox({ property, currentUser, onOpenAuth }) {
+export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = null }) {
   const { t, lang, formatPrice, localizeListing } = useLanguage();
   const localized = localizeListing(property);
   const today = localDay();
@@ -33,6 +33,8 @@ export function BookingBox({ property, currentUser, onOpenAuth }) {
   const [rooms, setRooms] = useState([]); // every room, or only the free ones once dates are chosen
   const [roomsLoading, setRoomsLoading] = useState(isResidence);
   const [unitId, setUnitId] = useState(null);
+  // The stay page's "choose this one" button picks a room here
+  useEffect(() => { if (preferredUnit?.id) setUnitId(preferredUnit.id); }, [preferredUnit]);
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [message, setMessage] = useState('');
   const [booked, setBooked] = useState([]);

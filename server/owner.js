@@ -353,6 +353,7 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
   const reviewOut = (r, { names = 'first', issue = false } = {}) => ({
     id: r.id,
     bookingId: r.bookingId,
+    verified: Boolean(r.bookingId),
     listingId: r.listingId,
     unitId: r.unitId,
     room: r.unit?.name || null,
@@ -369,7 +370,7 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
     guest: store.findUserById(r.guestId),
     unit: r.unitId ? store.data.units.find((u) => u.id === r.unitId) || null : null,
     listing: store.data.listings.find((l) => l.id === r.listingId) || null,
-    booking: store.findBooking(r.bookingId)
+    booking: r.bookingId ? store.findBooking(r.bookingId) : null
   });
   const REVIEW_INCLUDE = { guest: { select: { name: true, email: true } }, unit: { select: { name: true } }, listing: { select: { id: true, title: true, i18n: true } }, booking: { select: { checkIn: true, checkOut: true } } };
 
@@ -481,10 +482,12 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
     } catch (error) { return next(error); }
   });
 
-  app.post('/api/bookings/:id/review', requireAuth, async (req, res, next) => {
+  app.post('/api/bookings/:id/review', requireAuth, (req, res, next) => reviewBooking(req, res, next, Number(req.params.id)));
+
+  /** A review of a stay the writer really had: one per confirmed, finished booking (verified) */
+  async function reviewBooking(req, res, next, id) {
     try {
       const db = await getPrisma();
-      const id = Number(req.params.id);
       const booking = db
         ? await db.booking.findFirst({ where: { id, guestId: req.user.id }, include: { review: { select: { id: true } }, listing: { select: { title: true } }, unit: { select: { name: true } } } })
         : (() => {
@@ -519,7 +522,43 @@ export function registerOwnerRoutes(app, { getPrisma, store, requireAuth, requir
           rows: [['Problème', issueText], ['Note', `${rating} / 5`], ['Avis', data.comment], ['Séjour', `${day(booking.checkIn)} → ${day(booking.checkOut)}`], ['Client', req.user.name], ['E-mail', req.user.email]]
         }).catch(() => {});
       }
-      return res.status(201).json({ data: { id: review.id, rating, comment: data.comment, hasIssue } });
+      return res.status(201).json({ data: { id: review.id, rating, comment: data.comment, hasIssue, verified: true } });
+    } catch (error) { return next(error); }
+  }
+
+  /**
+   * A review from the stay's page. Anyone signed in may write one per place; when the writer has a
+   * confirmed, finished stay there that has no review yet, it is attached to it and shows as verified.
+   */
+  app.post('/api/listings/:id/reviews', requireAuth, async (req, res, next) => {
+    try {
+      const db = await getPrisma();
+      const listingId = Number(req.params.id);
+      const listing = db
+        ? await db.listing.findFirst({ where: { id: listingId, status: 'PUBLISHED', purpose: 'STAY' }, select: { id: true, title: true, sellerId: true } })
+        : store.data.listings.find((l) => l.id === listingId && l.status === 'PUBLISHED' && l.purpose === 'STAY');
+      if (!listing) return res.status(404).json({ error: 'Stay not found.' });
+      if (listing.sellerId === req.user.id || req.user.role === 'ADMIN') {
+        return res.status(403).json({ code: 'OWN_PLACE', error: 'You cannot review your own place.' });
+      }
+      const today = todayInMorocco();
+      const stays = db
+        ? await db.booking.findMany({ where: { listingId, guestId: req.user.id, status: 'CONFIRMED', checkOut: { lte: utc(today) }, review: null }, orderBy: { checkOut: 'desc' }, take: 1, select: { id: true } })
+        : store.data.bookings.filter((b) => b.listingId === listingId && b.guestId === req.user.id && b.status === 'CONFIRMED' && day(b.checkOut) <= today && !store.data.reviews.some((r) => r.bookingId === b.id))
+          .sort((a, b) => new Date(b.checkOut) - new Date(a.checkOut));
+      if (stays.length) return reviewBooking(req, res, next, stays[0].id);
+
+      const already = db
+        ? await db.review.count({ where: { listingId, guestId: req.user.id } })
+        : store.data.reviews.filter((r) => r.listingId === listingId && r.guestId === req.user.id).length;
+      if (already) return res.status(409).json({ code: 'ALREADY_REVIEWED', error: 'You already reviewed this place.' });
+      const rating = Number(req.body?.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ code: 'BAD_RATING', error: 'Choose from 1 to 5 stars.' });
+      const comment = text(req.body?.comment, 1000);
+      if (!comment || comment.length < 10) return res.status(400).json({ code: 'COMMENT_REQUIRED', error: 'Write a few words (10 characters or more).' });
+      const data = { bookingId: null, listingId, unitId: null, guestId: req.user.id, rating, comment, hasIssue: false, issueText: null };
+      const review = db ? await db.review.create({ data }) : store.createReview(data);
+      return res.status(201).json({ data: { id: review.id, rating, comment, hasIssue: false, verified: false } });
     } catch (error) { return next(error); }
   });
 

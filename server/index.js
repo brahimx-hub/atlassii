@@ -1120,6 +1120,50 @@ function mapPin(lat, lng) {
 }
 
 const dayString = (date) => new Date(date).toISOString().slice(0, 10);
+
+/** The pin of a Google Maps link: the exact place (!3d…!4d…) first, then @lat,lng or q=lat,lng */
+function coordsFromMapsUrl(url) {
+  const text = decodeURIComponent(String(url || ''));
+  const m = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(text)
+    || /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(text)
+    || /[?&](?:q|query|ll|destination)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/.exec(text)
+    || /^\s*(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)\s*$/.exec(text);
+  if (!m) return null;
+  const pin = mapPin(m[1], m[2]);
+  return pin.latitude === null ? null : pin;
+}
+const MAPS_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|(www\.)?google\.[a-z.]+|maps\.google\.[a-z.]+)$/;
+/** Follows a short Google Maps link (only Google's own addresses) to read the pin */
+async function resolveMapsLink(link) {
+  let url = String(link || '').trim();
+  for (let hop = 0; hop < 4; hop++) {
+    const found = coordsFromMapsUrl(url);
+    if (found) return found;
+    let parsed;
+    try { parsed = new URL(url); } catch { return null; }
+    if (parsed.protocol !== 'https:' || !MAPS_HOSTS.test(parsed.hostname)) return null;
+    const res = await fetch(parsed, { redirect: 'manual', signal: AbortSignal.timeout(6000) }).catch(() => null);
+    const next = res?.headers.get('location');
+    if (!next) {
+      const body = res ? await res.text().catch(() => '') : '';
+      return coordsFromMapsUrl(body.slice(0, 200000));
+    }
+    url = new URL(next, parsed).href;
+  }
+  return null;
+}
+
+/** Prices of the same place on other sites, as the team checked them */
+function cleanPriceCompare(list) {
+  if (!Array.isArray(list)) return null;
+  const rows = list.slice(0, 30).map((r) => ({
+    site: String(r?.site || '').trim().slice(0, 40),
+    room: String(r?.room || '').trim().slice(0, 80) || null,
+    price: clampNumber(r?.price, 1, 10000000, true),
+    checkedOn: parseDay(r?.checkedOn) ? String(r.checkedOn) : null
+  })).filter((r) => r.site && r.price && r.checkedOn);
+  return rows;
+}
 const overlaps = (a, b) => new Date(a.checkIn) < new Date(b.checkOut) && new Date(b.checkIn) < new Date(a.checkOut);
 
 const STAY_AMENITIES = ['wifi', 'ac', 'parking', 'kitchen', 'elevator', 'balcony', 'tv', 'washer', 'workspace', 'heating', 'pool', 'seaView', 'selfCheckIn', 'luggage', 'fridge', 'hotWater'];
@@ -1667,6 +1711,15 @@ app.patch('/api/admin/listings/:id/stay', requireAdmin, async (req, res, next) =
     const changes = stayFields(body, { replaceAmenities: true });
     if (body.price !== undefined) changes.price = clampNumber(body.price, 0, 10000000) || 0;
     if (body.maxGuests !== undefined) changes.maxGuests = clampNumber(body.maxGuests, 1, 50, true);
+    if (body.priceCompare !== undefined) changes.priceCompare = cleanPriceCompare(body.priceCompare) || [];
+    if (body.mapsLink !== undefined) {
+      if (!String(body.mapsLink || '').trim()) Object.assign(changes, { latitude: null, longitude: null });
+      else {
+        const pin = await resolveMapsLink(body.mapsLink);
+        if (!pin) return res.status(400).json({ code: 'MAP_LINK', error: 'Lien Google Maps non reconnu : ouvrez le lieu dans Google Maps, touchez « Partager » et collez le lien.' });
+        Object.assign(changes, pin);
+      }
+    }
     const updated = db ? await db.listing.update({ where: { id }, data: changes }) : store.updateListing(id, changes);
     return res.json({ data: updated });
   } catch (error) { return next(error); }

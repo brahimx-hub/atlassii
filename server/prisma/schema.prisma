@@ -80,6 +80,8 @@ model Listing {
   @@index([purpose, status])
   @@index([city, type])
   @@index([price])
+  // Prices of the same place on other sites, entered by the team: [{ site, room, price, checkedOn }]
+  priceCompare  Json?
 }
 
 model ListingImage {
@@ -304,8 +306,9 @@ enum ContactStatus {
 // The problem report (hasIssue, issueText) is private to the owner and the team.
 model Review {
   id         Int       @id @default(autoincrement())
-  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  bookingId  Int       @unique
+  // Set when the writer really stayed (a confirmed, finished booking): shown as a verified stay
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId  Int?      @unique
   listing    Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
   listingId  Int
   unit       Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
