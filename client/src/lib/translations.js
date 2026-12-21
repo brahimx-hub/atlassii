@@ -225,6 +225,7 @@ export const translations = {
 
     // Home page
     home: {
+      skipIntro: 'تخطي',
       navAreas: 'الأحياء',
       navRequest: 'طلب مخصص',
       navAbout: 'من نحن',
@@ -975,6 +976,7 @@ export const translations = {
 
     // Home page
     home: {
+      skipIntro: 'Passer',
       navAreas: 'Quartiers',
       navRequest: 'Sur-mesure',
       navAbout: 'À propos',
