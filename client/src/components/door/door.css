@@ -1,22 +1,25 @@
 /* The family opens the door of the logo. Times from the start:
-   0-1 s they arrive · 1-1.45 the key · 1.45-1.95 the doors · 1.85-2.35 they go in · 2.2-3 we follow */
-.fd { position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer; animation: fd-out .225s 2.775s both; }
-.fd > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+   0-1 s they arrive · .95-1.4 the key · 1.4-2 the doors · 1.7-2.2 they go in · 2.05-3 we follow */
+.fd { position: fixed; inset: 0; z-index: 1000; overflow: hidden; container-type: size; cursor: pointer; animation: fd-out .3s 2.7s ease-out both; }
+.fd[data-wait], .fd[data-wait] * { animation-play-state: paused !important; }
+.fd svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .fd-skip { position: absolute; inset-inline-end: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 1.1rem; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; font-size: .85rem; font-weight: 600; cursor: pointer; animation: fd-out .225s 2.1s both; }
-.fd-name { font: 600 40px var(--font-display); animation: fd-in .45s .075s both; }
+.fd-name { font: 600 40px var(--font-display); }
 
-.fd-camera { transform-origin: 200px 385px; animation: fd-through .788s 2.213s cubic-bezier(.6, 0, .75, .3) both; }
-.fd-arch { animation: fd-in .3s both; }
+/* Two flat layers the phone only has to stretch and fade: the scene, and behind its doorway the light.
+   The scene grows from the middle of the lock (y 385 of 640) by an equal share at each step, so the speed feels even. */
+.fd-camera { position: absolute; inset: 0; overflow: hidden; will-change: transform; transform-origin: 50% calc(50% + 65 * min(100cqw / 400, 100cqh / 640)); animation: fd-through .95s 2.05s linear both; }
+.fd-light { position: absolute; inset: 0; background: linear-gradient(#ffd27a 35%, #fff4d8 70%); will-change: opacity; animation: fd-out .7s 2.1s ease-in-out both; }
 
 /* Walking */
 .fd-enter { transform-origin: 0 0; }
-.fd-father { --in: 158px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .488s 1.95s ease-in forwards; }
-.fd-mother { --in: 108px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .488s 1.89s ease-in forwards; }
-.fd-child { --in: 57px; animation: fd-arrive .938s cubic-bezier(.3, .3, .5, 1) both, fd-go .45s 1.815s ease-in forwards; }
-.fd-step { transform-origin: 0 0; animation: fd-step .15s 6 alternate ease-in-out, fd-step .12s 1.815s 6 alternate ease-in-out; }
-.fd-child .fd-step { animation-duration: .112s, .09s; animation-iteration-count: 8, 8; }
-.fd-foot { transform-origin: 0 -14px; animation: fd-foot .15s 6 alternate ease-in-out, fd-foot .12s 1.815s 6 alternate ease-in-out; }
-.fd-foot-b { animation-direction: alternate-reverse; }
+.fd-father { --in: 158px; animation: fd-arrive .94s .08s cubic-bezier(.22, .55, .35, 1) both, fd-go .46s 1.76s cubic-bezier(.45, 0, .6, 1) forwards; }
+.fd-mother { --in: 108px; animation: fd-arrive .94s .04s cubic-bezier(.22, .55, .35, 1) both, fd-go .46s 1.72s cubic-bezier(.45, 0, .6, 1) forwards; }
+.fd-child { --in: 57px; animation: fd-arrive .94s cubic-bezier(.22, .55, .35, 1) both, fd-go .44s 1.68s cubic-bezier(.45, 0, .6, 1) forwards; }
+.fd-step { transform-origin: 0 0; animation: fd-step .24s 4 ease-in-out, fd-step .23s 1.7s 2 ease-in-out; }
+.fd-child .fd-step { animation-duration: .19s, .15s; animation-iteration-count: 5, 3; }
+.fd-foot { --k: 1; transform-origin: 0 -14px; animation: fd-foot .32s 3 ease-in-out, fd-foot .23s 1.7s 2 ease-in-out; }
+.fd-foot-b { --k: -1; }
 
 /* The key */
 .fd-arm { transform-origin: 0 0; animation: fd-arm-up .262s .938s cubic-bezier(.3, .8, .4, 1) both, fd-arm-down .225s 1.612s ease-in forwards; }
@@ -27,19 +30,18 @@
 .fd-sparks { transform-origin: 200px 385px; animation: fd-sparks .375s 1.388s ease-out both; }
 
 /* The doors and the light */
-.fd-leaf { animation: fd-leaf .525s 1.462s cubic-bezier(.5, 0, .3, 1) both; }
-.fd-light { animation: fd-dim .6s 2.213s ease-out both; }
-.fd-halo { transform-origin: 200px 370px; animation: fd-halo .6s 1.462s ease-out both; }
+.fd-leaf { animation: fd-leaf .6s 1.4s cubic-bezier(.45, 0, .2, 1) both; }
+.fd-halo { transform-origin: 200px 370px; animation: fd-halo .6s 1.4s ease-out both; }
 .fd-floor { animation: fd-in .45s 1.537s both; }
 
 @keyframes fd-in { from { opacity: 0; } }
 @keyframes fd-out { to { opacity: 0; } }
-@keyframes fd-dim { to { opacity: 0; } }
-@keyframes fd-through { to { transform: scale(13); } }
+@keyframes fd-through { 0% { transform: scale(1); } 8.3% { transform: scale(1.023); } 16.7% { transform: scale(1.089); } 25% { transform: scale(1.202); } 33.3% { transform: scale(1.374); } 41.7% { transform: scale(1.626); } 50% { transform: scale(1.988); } 58.3% { transform: scale(2.512); } 66.7% { transform: scale(3.278); } 75% { transform: scale(4.414); } 83.3% { transform: scale(6.135); } 91.7% { transform: scale(8.794); } 100% { transform: scale(13); } }
 @keyframes fd-arrive { from { transform: translateX(-300px); opacity: 0; } 25% { opacity: 1; } }
 @keyframes fd-go { 60% { opacity: 1; } to { transform: translate(var(--in), -14px) scale(.74); opacity: 0; } }
-@keyframes fd-step { from { transform: rotate(-1.5deg); } to { transform: translateY(-3px) rotate(1.5deg); } }
-@keyframes fd-foot { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+/* Every step starts and ends at rest, so nothing jumps when they stop */
+@keyframes fd-step { 50% { transform: translateY(-2.5px) rotate(1deg); } }
+@keyframes fd-foot { 25% { transform: rotate(calc(var(--k) * 24deg)); } 75% { transform: rotate(calc(var(--k) * -24deg)); } }
 @keyframes fd-arm-up { from { transform: rotate(62deg); } }
 @keyframes fd-arm-down { to { transform: rotate(75deg); } }
 @keyframes fd-key-level { from { transform: rotate(-62deg); } }
