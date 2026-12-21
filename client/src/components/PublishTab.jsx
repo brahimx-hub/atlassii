@@ -22,9 +22,9 @@ const TYPES = [
 const SMALL_VIDEO = 2.5 * 1024 * 1024;
 const LARGE_VIDEO = 300 * 1024 * 1024;
 
-const FIELD = 'w-full px-4 py-3 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl text-base sm:text-sm text-[#19221f] focus:outline-none focus:border-[#bd6b46] focus:ring-2 focus:ring-[#bd6b46]/20';
-const LABEL = 'block text-sm font-semibold text-[#19221f] mb-1.5';
-const PICK = 'cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#bd6b46]';
+const FIELD = 'w-full px-4 py-3 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl text-base sm:text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28] focus:ring-2 focus:ring-[#9a4f28]/20';
+const LABEL = 'block text-sm font-semibold text-[#2a211c] mb-1.5';
+const PICK = 'cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-[#9a4f28]';
 
 /** Shrinks a photo to a size that uploads quickly. Returns null when the browser cannot read it. */
 export function shrinkPhoto(file) {
@@ -227,8 +227,8 @@ export function PublishTab({ token }) {
   return (
     <form onSubmit={submit} dir="ltr" lang="fr" className="bg-white rounded-2xl border border-[#e5e0d8] p-5 sm:p-8 max-w-3xl mx-auto space-y-8">
       <div>
-        <h2 className="text-xl font-bold text-[#19221f]">Publier un bien</h2>
-        <p className="mt-1 text-sm text-[#55605b]">Un lien, une photo ou une vidéo suffit.</p>
+        <h2 className="text-xl font-bold text-[#2a211c]">Publier un bien</h2>
+        <p className="mt-1 text-sm text-[#5c4f45]">Un lien, une photo ou une vidéo suffit.</p>
       </div>
 
       {published && (
@@ -241,18 +241,18 @@ export function PublishTab({ token }) {
       <section>
         <p className={LABEL}>Photos et vidéos de votre téléphone</p>
         <div className="flex flex-wrap gap-3">
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
-            <ImagePlus className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
+          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#9a4f28] text-[#2a211c]`}>
+            <ImagePlus className="w-4 h-4 text-[#9a4f28]" aria-hidden="true" />
             Ajouter des photos
             <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
           </label>
-          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#bd6b46] text-[#19221f]`}>
-            <Video className="w-4 h-4 text-[#bd6b46]" aria-hidden="true" />
+          <label className={`${PICK} border border-[#d8d1c4] hover:border-[#9a4f28] text-[#2a211c]`}>
+            <Video className="w-4 h-4 text-[#9a4f28]" aria-hidden="true" />
             Ajouter des vidéos
             <input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v" multiple onChange={addVideos} className="sr-only" />
           </label>
         </div>
-        <p className="mt-2 text-sm text-[#55605b]">
+        <p className="mt-2 text-sm text-[#5c4f45]">
           Les vidéos ajoutées ici démarrent toutes seules sur le site. La première photo sert de couverture. {directUpload ? 'Vidéos jusqu’à 300 Mo.' : 'Vidéos jusqu’à 2,5 Mo pour le moment.'}
         </p>
         {(photos.length > 0 || videos.length > 0) && (
@@ -285,12 +285,12 @@ export function PublishTab({ token }) {
             placeholder="https://www.instagram.com/reel/…"
             className={FIELD}
           />
-          <button type="button" onClick={() => addLink()} disabled={Boolean(busy) || !linkText.trim()} className={`${PICK} shrink-0 bg-[#19221f] hover:bg-[#2c3a35] text-white disabled:opacity-50`}>
+          <button type="button" onClick={() => addLink()} disabled={Boolean(busy) || !linkText.trim()} className={`lx-btn shrink-0 !min-h-11`}>
             <Link2 className="w-4 h-4" aria-hidden="true" />
             Ajouter le lien
           </button>
         </div>
-        <p className="mt-2 text-sm text-[#55605b]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
+        <p className="mt-2 text-sm text-[#5c4f45]">Instagram, TikTok, YouTube ou Facebook. La publication doit être publique.</p>
         {videos.length === 0 && links.some((l) => l.provider !== 'youtube') && (
           <p className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
             Instagram, TikTok et Facebook peuvent afficher leur propre bouton au lieu de lancer la vidéo. Pour une lecture automatique, ajoutez aussi le fichier de la vidéo.
@@ -302,7 +302,7 @@ export function PublishTab({ token }) {
             {links.map((link) => (
               <li key={link.url} className="rounded-xl border border-[#e5e0d8] overflow-hidden">
                 <div className={link.vertical ? 'h-96' : 'h-56'}><VideoEmbed value={link.url} /></div>
-                <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[#19221f]">
+                <div className="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[#2a211c]">
                   {PROVIDER_LABELS[link.provider]}
                   <button type="button" onClick={() => setLinks((prev) => prev.filter((l) => l.url !== link.url))} className="p-2 text-rose-700 hover:text-rose-900 cursor-pointer" aria-label={`Retirer le lien ${PROVIDER_LABELS[link.provider]}`}>
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -352,7 +352,7 @@ export function PublishTab({ token }) {
       {form.status === 'for_stay' && <StayFields value={stay} onChange={setStay} fieldClass={FIELD} />}
 
       <details className="group border-t border-[#e5e0d8] pt-5">
-        <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#19221f] list-none">
+        <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold text-[#2a211c] list-none">
           Plus de détails (facultatif)
           <ChevronDown className="w-5 h-5 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>

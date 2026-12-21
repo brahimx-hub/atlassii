@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Pencil,
   Building2,
@@ -27,10 +27,14 @@ import {
   FilePlus2,
   CalendarCheck,
   KeyRound,
-  Loader2
+  Loader2,
+  Bell,
+  LayoutDashboard,
+  Plus
 } from 'lucide-react';
-import { useLanguage } from '../lib/i18n';
-import { LanguageToggle } from './LanguageToggle';
+import { LeatherShell } from './dash/Leather';
+import { AdminHome } from './AdminHome';
+import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
 import { ListingEditor } from './AdminListingEdit';
@@ -61,8 +65,8 @@ const Badge = ({ label, variant = 'neutral', icon: Icon }) => {
     amber: 'bg-amber-50 text-amber-900 border-amber-200/80',
     blue: 'bg-sky-50 text-sky-800 border-sky-200/80',
     purple: 'bg-purple-50 text-purple-900 border-purple-200/80',
-    terracotta: 'bg-[#f5ece6] text-[#bd6b46] border-[#e8d2c4]',
-    neutral: 'bg-[#f0ede6] text-[#55605b] border-[#ded7cb]',
+    terracotta: 'bg-[#f5ece6] text-[#9a4f28] border-[#e8d2c4]',
+    neutral: 'bg-[#f0ede6] text-[#5c4f45] border-[#ded7cb]',
   };
   return (
     <span
@@ -119,12 +123,12 @@ const ContactPill = ({ icon: Icon, value, href, label }) => {
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
         copied
           ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-          : 'bg-white/80 hover:bg-white text-[#19221f] border border-[#e5e0d8] hover:border-[#bd6b46] shadow-2xs'
+          : 'bg-white/80 hover:bg-white text-[#2a211c] border border-[#e5e0d8] hover:border-[#9a4f28] shadow-2xs'
       }`}
     >
-      {Icon && <Icon className={`w-3.5 h-3.5 ${copied ? 'text-emerald-600' : 'text-[#bd6b46]'}`} />}
+      {Icon && <Icon className={`w-3.5 h-3.5 ${copied ? 'text-emerald-600' : 'text-[#9a4f28]'}`} />}
       <span>{copied ? 'Copié !' : value}</span>
-      {!href && <Copy className="w-3 h-3 text-[#7d8882] opacity-60 ml-0.5" />}
+      {!href && <Copy className="w-3 h-3 text-[#6f6055] opacity-60 ml-0.5" />}
     </a>
   );
 };
@@ -133,12 +137,12 @@ const ContactPill = ({ icon: Icon, value, href, label }) => {
 const ContactBlock = ({ person, label = 'CONTACT CONFIDENTIEL' }) => {
   if (!person) return null;
   return (
-    <div className="bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl p-3.5 mt-3 shadow-2xs">
-      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#bd6b46] tracking-wider uppercase mb-2">
+    <div className="bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl p-3.5 mt-3 shadow-2xs">
+      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#9a4f28] tracking-wider uppercase mb-2">
         <Lock className="w-3 h-3" />
         <span>🔒 {label}</span>
       </div>
-      <div className="font-semibold text-sm text-[#19221f] mb-2">{person.name}</div>
+      <div className="font-semibold text-sm text-[#2a211c] mb-2">{person.name}</div>
       <div className="flex flex-wrap gap-2">
         <ContactPill icon={Mail} value={person.email} href={`mailto:${person.email}`} label="Envoyer un e-mail" />
         <ContactPill icon={Phone} value={person.phone} href={`tel:${person.phone}`} label="Appeler" />
@@ -147,34 +151,13 @@ const ContactBlock = ({ person, label = 'CONTACT CONFIDENTIEL' }) => {
   );
 };
 
-/* ─── Stat Card Component ────────────────────────────────────── */
-const StatCard = ({ label, value, sub, accentColor, icon: Icon }) => (
-  <motion.div
-    whileHover={{ y: -2 }}
-    className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco flex flex-col justify-between transition-all"
-  >
-    <div className="flex items-center justify-between mb-3">
-      <span className="text-[11px] font-bold tracking-widest text-[#7d8882] uppercase">{label}</span>
-      <div className={`p-2 rounded-xl ${accentColor}`}>
-        <Icon className="w-4 h-4" />
-      </div>
-    </div>
-    <div>
-      <div className="text-3xl font-bold font-serif text-[#19221f] tabular-nums tracking-tight leading-none mb-1">
-        {value != null ? value : '—'}
-      </div>
-      {sub && <div className="text-xs text-[#55605b] font-medium">{sub}</div>}
-    </div>
-  </motion.div>
-);
-
 /* ─── Section Header ───────────────────────────────────────── */
 const SectionTitle = ({ children, count, action }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
     <div className="flex items-baseline gap-3">
-      <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#19221f] tracking-tight">{children}</h2>
+      <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#2a211c] tracking-tight">{children}</h2>
       {count != null && (
-        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#f0ede6] text-[#55605b] border border-[#ded7cb]">
+        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#f0ede6] text-[#5c4f45] border border-[#ded7cb]">
           {count} entrée{count !== 1 ? 's' : ''}
         </span>
       )}
@@ -188,13 +171,7 @@ const Btn = ({ children, onClick, danger, small, disabled, icon: Icon }) => (
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`inline-flex items-center gap-1.5 font-medium rounded-lg transition-all cursor-pointer ${
-      small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'
-    } ${
-      danger
-        ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs'
-        : 'bg-[#19221f] hover:bg-[#2c3a35] text-[#f9f8f5] shadow-xs'
-    } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+    className={danger ? 'lx-btn-danger' : 'lx-btn'}
   >
     {Icon && <Icon className={small ? 'w-3.5 h-3.5' : 'w-4 h-4'} />}
     {children}
@@ -212,7 +189,7 @@ const Thumb = ({ images, size = 64 }) => {
       {url ? (
         <img src={resolveMediaUrl(url)} alt="" className="w-full h-full object-cover" />
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-[#7d8882]">
+        <div className="w-full h-full flex items-center justify-center text-[#6f6055]">
           <Building2 className="w-6 h-6 stroke-1" />
         </div>
       )}
@@ -236,7 +213,7 @@ function OwnerAssign({ listing, token, onDone }) {
   const field = (key) => ({
     value: form[key],
     onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })),
-    className: 'w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl px-3 py-2 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46]'
+    className: 'w-full bg-[#fdfbf7] border border-[#e0d6c9] rounded-xl px-3 py-2 text-xs text-[#2a211c] focus:outline-none focus:border-[#9a4f28]'
   });
 
   const submit = async (e) => {
@@ -267,7 +244,7 @@ function OwnerAssign({ listing, token, onDone }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+        className="mt-2 lx-btn-paper"
       >
         <UserCheck className="w-3.5 h-3.5" /> {listing.owner ? 'Changer le propriétaire' : 'Attribuer un propriétaire'}
       </button>
@@ -275,8 +252,8 @@ function OwnerAssign({ listing, token, onDone }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl p-3 space-y-2">
-      <p className="text-[11px] font-semibold text-[#55605b]">
+    <form onSubmit={submit} className="mt-3 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl p-3 space-y-2">
+      <p className="text-[11px] font-semibold text-[#5c4f45]">
         Adresse e-mail du propriétaire. Il reçoit chaque demande de réservation et peut la confirmer lui-même.
       </p>
       <input type="email" required placeholder="proprietaire@exemple.ma" {...field('email')} />
@@ -288,7 +265,7 @@ function OwnerAssign({ listing, token, onDone }) {
         <button
           type="button"
           onClick={() => { setOpen(false); setError(''); setDone(''); }}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+          className="lx-btn-paper"
         >
           Annuler
         </button>
@@ -355,8 +332,8 @@ function ListingsTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des annonces…</span>
       </div>
     );
@@ -368,13 +345,13 @@ function ListingsTab({ token }) {
         count={filtered.length}
         action={
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#7d8882]" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6f6055]" />
             <input
               type="text"
               placeholder="Rechercher annonce, ville, nom…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white border border-[#e7e2d8] rounded-xl text-xs text-[#19221f] placeholder:text-[#7d8882] focus:outline-none focus:border-[#bd6b46]"
+              className="w-full pl-9 pr-4 py-2 bg-white border border-[#e0d6c9] rounded-xl text-xs text-[#2a211c] placeholder:text-[#6f6055] focus:outline-none focus:border-[#9a4f28]"
             />
           </div>
         }
@@ -390,8 +367,8 @@ function ListingsTab({ token }) {
             onClick={() => setFilter(s.id)}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all ${
               filter === s.id
-                ? 'bg-[#19221f] text-[#f9f8f5] shadow-xs'
-                : 'bg-white text-[#55605b] border border-[#e7e2d8] hover:border-[#bd6b46]'
+                ? 'bg-[#33281f] text-[#fbeedf] shadow-xs'
+                : 'bg-white text-[#5c4f45] border border-[#e0d6c9] hover:border-[#9a4f28]'
             }`}
           >
             {s.label}
@@ -407,21 +384,21 @@ function ListingsTab({ token }) {
             layout
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco transition-all hover:border-[#ded7cb]"
+            className="lx-card p-5 transition-all hover:border-[#ded7cb]"
           >
             <div className="flex flex-col md:flex-row gap-5 items-start">
               <Thumb images={l.images} size={76} />
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                  <span className="text-lg font-bold font-serif text-[#19221f] leading-snug">{l.title}</span>
+                  <span className="text-lg font-bold font-serif text-[#2a211c] leading-snug">{l.title}</span>
                   {statusBadge(l.status)}
                   {l.isFeatured && (
                     <Badge label="Mis en avant" variant="terracotta" icon={Star} />
                   )}
                 </div>
 
-                <div className="text-xs text-[#55605b] font-medium flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
-                  <span className="font-semibold text-[#bd6b46] font-mono text-sm">{fmt(l.price)}</span>
+                <div className="text-xs text-[#5c4f45] font-medium flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+                  <span className="font-semibold text-[#9a4f28] font-mono text-sm">{fmt(l.price)}</span>
                   <span>•</span>
                   <span>{l.city}</span>
                   <span>•</span>
@@ -431,9 +408,9 @@ function ListingsTab({ token }) {
                   <span>•</span>
                   <span>{relDate(l.createdAt)}</span>
                   <span>•</span>
-                  <span className="text-[#19221f] font-semibold">{l._count?.offers || 0} offres</span>
+                  <span className="text-[#2a211c] font-semibold">{l._count?.offers || 0} offres</span>
                   <span>,</span>
-                  <span className="text-[#19221f] font-semibold">{l._count?.inquiries || 0} demandes</span>
+                  <span className="text-[#2a211c] font-semibold">{l._count?.inquiries || 0} demandes</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -451,11 +428,11 @@ function ListingsTab({ token }) {
                     onClick={() => toggleFeatured(l.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                       l.isFeatured
-                        ? 'bg-[#f5ece6] text-[#bd6b46] border-[#e6d0c2] hover:bg-[#eadbd0]'
-                        : 'bg-white text-[#55605b] border-[#e7e2d8] hover:border-[#bd6b46]'
+                        ? 'bg-[#f5ece6] text-[#9a4f28] border-[#e6d0c2] hover:bg-[#eadbd0]'
+                        : 'bg-white text-[#5c4f45] border-[#e0d6c9] hover:border-[#9a4f28]'
                     }`}
                   >
-                    <Star className={`w-3.5 h-3.5 ${l.isFeatured ? 'fill-[#bd6b46] text-[#bd6b46]' : 'text-[#7d8882]'}`} />
+                    <Star className={`w-3.5 h-3.5 ${l.isFeatured ? 'fill-[#9a4f28] text-[#9a4f28]' : 'text-[#6f6055]'}`} />
                     <span>{l.isFeatured ? 'Mis en avant' : 'Mettre en avant'}</span>
                   </button>
                   <Btn small icon={Pencil} onClick={() => setEditing(editing === `edit-${l.id}` ? null : `edit-${l.id}`)}>
@@ -479,8 +456,8 @@ function ListingsTab({ token }) {
         ))}
 
         {filtered.length === 0 && (
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
-            <Inbox className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+          <div className="lx-card p-12 text-center text-[#6f6055]">
+            <Inbox className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#9a4f28]" />
             <p className="text-sm font-medium">Aucune annonce trouvée dans cette catégorie.</p>
           </div>
         )}
@@ -521,8 +498,8 @@ function RequestsTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des demandes client…</span>
       </div>
     );
@@ -539,7 +516,7 @@ function RequestsTab({ token }) {
             layout
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco"
+            className="lx-card p-5"
           >
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <Badge
@@ -548,23 +525,23 @@ function RequestsTab({ token }) {
               />
               <Badge label={req.type || 'Tout type'} variant="neutral" />
               {statusBadge(req.status)}
-              <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(req.createdAt)}</span>
+              <span className="text-xs text-[#6f6055] ml-auto font-medium">{relDate(req.createdAt)}</span>
             </div>
 
-            <div className="text-sm font-semibold text-[#19221f] mb-2 flex flex-wrap gap-x-4 gap-y-1">
-              <span>📍 Ville : <span className="text-[#bd6b46]">{req.city}</span>{req.neighborhood && ` (${req.neighborhood})`}</span>
-              {req.maxBudget && <span>💰 Budget max : <span className="font-mono text-[#bd6b46]">{fmt(req.maxBudget)}</span></span>}
+            <div className="text-sm font-semibold text-[#2a211c] mb-2 flex flex-wrap gap-x-4 gap-y-1">
+              <span>📍 Ville : <span className="text-[#9a4f28]">{req.city}</span>{req.neighborhood && ` (${req.neighborhood})`}</span>
+              {req.maxBudget && <span>💰 Budget max : <span className="font-mono text-[#9a4f28]">{fmt(req.maxBudget)}</span></span>}
               {req.minBedrooms && <span>🛏 Min. {req.minBedrooms} ch.</span>}
             </div>
 
-            <div className="bg-[#fcfaf7] border-l-3 border-[#bd6b46] rounded-r-xl p-3.5 my-3 text-sm text-[#30403a] leading-relaxed italic">
+            <div className="bg-[#fcfaf7] border-l-3 border-[#9a4f28] rounded-r-xl p-3.5 my-3 text-sm text-[#453930] leading-relaxed italic">
               "{req.description}"
             </div>
 
             {req.amenities?.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {req.amenities.map(a => (
-                  <span key={a} className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#f0ede6] text-[#55605b]">
+                  <span key={a} className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#f0ede6] text-[#5c4f45]">
                     {a}
                   </span>
                 ))}
@@ -589,8 +566,8 @@ function RequestsTab({ token }) {
         ))}
 
         {data.length === 0 && (
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
-            <ClipboardList className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+          <div className="lx-card p-12 text-center text-[#6f6055]">
+            <ClipboardList className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#9a4f28]" />
             <p className="text-sm font-medium">Aucune demande soumise pour le moment.</p>
           </div>
         )}
@@ -632,8 +609,8 @@ function OffersTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des offres d'achat…</span>
       </div>
     );
@@ -650,35 +627,35 @@ function OffersTab({ token }) {
             layout
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco"
+            className="lx-card p-5"
           >
             <div className="flex flex-col md:flex-row gap-4 items-start">
               <Thumb images={o.listing?.images} size={68} />
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2.5 mb-1">
-                  <span className="text-xl font-bold font-mono text-[#bd6b46]">{fmt(o.amount)}</span>
+                  <span className="text-xl font-bold font-mono text-[#9a4f28]">{fmt(o.amount)}</span>
                   {statusBadge(o.status)}
-                  <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(o.createdAt)}</span>
+                  <span className="text-xs text-[#6f6055] ml-auto font-medium">{relDate(o.createdAt)}</span>
                 </div>
 
-                <div className="text-xs font-semibold text-[#19221f] mb-3">
+                <div className="text-xs font-semibold text-[#2a211c] mb-3">
                   Annonce : {o.listing?.title || 'Bien non disponible'} — {o.listing?.city}
                 </div>
 
                 {o.message && (
-                  <div className="bg-[#fcfaf7] border-l-3 border-[#bd6b46] rounded-r-xl p-3 my-2 text-xs text-[#30403a] leading-relaxed italic">
+                  <div className="bg-[#fcfaf7] border-l-3 border-[#9a4f28] rounded-r-xl p-3 my-2 text-xs text-[#453930] leading-relaxed italic">
                     "{o.message}"
                   </div>
                 )}
 
                 {o.conditions && (
-                  <div className="text-xs text-[#55605b] mb-2 font-medium">
-                    Conditions : <span className="text-[#19221f]">{o.conditions}</span>
+                  <div className="text-xs text-[#5c4f45] mb-2 font-medium">
+                    Conditions : <span className="text-[#2a211c]">{o.conditions}</span>
                   </div>
                 )}
 
-                <div className="text-xs text-[#7d8882] mb-3">
-                  Mode de contact préféré : <span className="font-semibold text-[#19221f] uppercase">{o.contactPreference || 'Téléphone'}</span>
+                <div className="text-xs text-[#6f6055] mb-3">
+                  Mode de contact préféré : <span className="font-semibold text-[#2a211c] uppercase">{o.contactPreference || 'Téléphone'}</span>
                 </div>
 
                 {/* Admin Note field */}
@@ -688,7 +665,7 @@ function OffersTab({ token }) {
                     onChange={e => setNotes(n => ({ ...n, [o.id]: e.target.value }))}
                     placeholder="Note interne / message à transmettre..."
                     rows={2}
-                    className="w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl p-3 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46]"
+                    className="w-full bg-[#fdfbf7] border border-[#e0d6c9] rounded-xl p-3 text-xs text-[#2a211c] focus:outline-none focus:border-[#9a4f28]"
                   />
                 </div>
 
@@ -710,7 +687,7 @@ function OffersTab({ token }) {
                   )}
                   <button
                     onClick={() => updateOffer(o.id, o.status)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+                    className="lx-btn-paper"
                   >
                     💾 Enregistrer note
                   </button>
@@ -727,8 +704,8 @@ function OffersTab({ token }) {
         ))}
 
         {data.length === 0 && (
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
-            <MessageSquareQuote className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+          <div className="lx-card p-12 text-center text-[#6f6055]">
+            <MessageSquareQuote className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#9a4f28]" />
             <p className="text-sm font-medium">Aucune offre soumise pour le moment.</p>
           </div>
         )}
@@ -786,8 +763,8 @@ function BookingsTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des réservations…</span>
       </div>
     );
@@ -796,43 +773,43 @@ function BookingsTab({ token }) {
   return (
     <div>
       <SectionTitle count={data.length}>Réservations de séjours</SectionTitle>
-      <p className="-mt-3 mb-6 text-sm text-[#55605b]">Appelez le client, puis confirmez ou refusez. Le client reçoit un e-mail, et les dates confirmées se ferment sur le site.</p>
+      <p className="-mt-3 mb-6 text-sm text-[#5c4f45]">Appelez le client, puis confirmez ou refusez. Le client reçoit un e-mail, et les dates confirmées se ferment sur le site.</p>
 
       <div className="space-y-4">
         {data.map(b => (
-          <div key={b.id} className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco">
+          <div key={b.id} className="lx-card p-5">
             <div className="flex flex-col md:flex-row gap-4 items-start">
               <Thumb images={b.listing?.images} size={68} />
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2.5 mb-1">
-                  <span className="text-xl font-bold font-mono text-[#bd6b46]">{fmt(b.total)}</span>
+                  <span className="text-xl font-bold font-mono text-[#9a4f28]">{fmt(b.total)}</span>
                   {statusBadge(b.status)}
-                  <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(b.createdAt)}</span>
+                  <span className="text-xs text-[#6f6055] ml-auto font-medium">{relDate(b.createdAt)}</span>
                 </div>
-                <div className="text-xs font-semibold text-[#19221f] mb-2">
-                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}{b.unit && <> · <span className="text-[#bd6b46]">{b.unit.name}</span></>}
+                <div className="text-xs font-semibold text-[#2a211c] mb-2">
+                  {b.listing?.title || 'Bien non disponible'} — {b.listing?.city}{b.unit && <> · <span className="text-[#9a4f28]">{b.unit.name}</span></>}
                 </div>
-                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#19221f] mb-2">
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#2a211c] mb-2">
                   <span><strong>Arrivée</strong> {dayFr(b.checkIn)}</span>
                   <span><strong>Départ</strong> {dayFr(b.checkOut)}</span>
                   <span dir="ltr">{nightsOf(b)} nuit{nightsOf(b) > 1 ? 's' : ''} · {b.guests} pers.</span>
                 </div>
                 {b.message && (
-                  <div className="bg-[#fcfaf7] border-l-3 border-[#bd6b46] rounded-r-xl p-3 my-2 text-xs text-[#30403a] leading-relaxed italic">"{b.message}"</div>
+                  <div className="bg-[#fcfaf7] border-l-3 border-[#9a4f28] rounded-r-xl p-3 my-2 text-xs text-[#453930] leading-relaxed italic">"{b.message}"</div>
                 )}
                 <textarea
                   value={notes[b.id] !== undefined ? notes[b.id] : (b.adminNote || '')}
                   onChange={e => setNotes(n => ({ ...n, [b.id]: e.target.value }))}
                   placeholder="Note interne (acompte reçu, heure d’arrivée…)"
                   rows={2}
-                  className="w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl p-3 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46] mb-3"
+                  className="w-full bg-[#fdfbf7] border border-[#e0d6c9] rounded-xl p-3 text-xs text-[#2a211c] focus:outline-none focus:border-[#9a4f28] mb-3"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   {b.status !== 'CONFIRMED' && <Btn small icon={Check} onClick={() => update(b.id, 'CONFIRMED')}>Confirmer</Btn>}
                   {b.status === 'PENDING' && <Btn small danger icon={X} onClick={() => update(b.id, 'DECLINED')}>Refuser</Btn>}
                   {b.status === 'CONFIRMED' && <Btn small danger icon={X} onClick={() => update(b.id, 'CANCELLED')}>Annuler le séjour</Btn>}
                   {b.status !== 'PENDING' && <Btn small icon={RefreshCw} onClick={() => update(b.id, 'PENDING')}>Remettre en attente</Btn>}
-                  <button onClick={() => update(b.id, b.status)} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer">Enregistrer la note</button>
+                  <button onClick={() => update(b.id, b.status)} className="lx-btn-paper">Enregistrer la note</button>
                 </div>
                 {errors[b.id] && <p role="alert" className="mt-2 text-sm text-rose-700">{errors[b.id]}</p>}
                 <ContactBlock person={{ ...b.guest, phone: b.phone || b.guest?.phone }} label="CLIENT" />
@@ -844,8 +821,8 @@ function BookingsTab({ token }) {
         {loadError && <p role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800">{loadError}</p>}
 
         {data.length === 0 && !loadError && (
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
-            <CalendarCheck className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+          <div className="lx-card p-12 text-center text-[#6f6055]">
+            <CalendarCheck className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#9a4f28]" />
             <p className="text-sm font-medium">Aucune demande de réservation pour le moment.</p>
           </div>
         )}
@@ -885,21 +862,21 @@ function ReviewsAdmin({ token }) {
       <SectionTitle count={data.length}>Avis des voyageurs</SectionTitle>
       {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
       {data.length === 0 ? (
-        <p className="text-sm text-[#7d8882]">Aucun avis pour le moment. Un client peut noter un séjour confirmé une fois la date de départ passée. La note moyenne s’affiche sur le site à partir de 3 avis.</p>
+        <p className="text-sm text-[#6f6055]">Aucun avis pour le moment. Un client peut noter un séjour confirmé une fois la date de départ passée. La note moyenne s’affiche sur le site à partir de 3 avis.</p>
       ) : (
         <div className="space-y-3">
           {data.map(r => (
-            <div key={r.id} className={`border border-[#e7e2d8] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-start ${r.hidden ? 'bg-[#f0ede6]' : 'bg-white'}`}>
+            <div key={r.id} className={`border border-[#e0d6c9] rounded-2xl p-4 flex flex-col sm:flex-row gap-3 sm:items-start ${r.hidden ? 'bg-[#f0ede6]' : 'bg-white'}`}>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-bold text-[#bd6b46]" aria-label={`${r.rating} sur 5`}>{'★'.repeat(r.rating)}<span className="text-[#d8d2c6]">{'★'.repeat(5 - r.rating)}</span></span>
-                  <strong className="text-[#19221f]">{r.name}</strong>
-                  <span className="text-xs text-[#7d8882]">{relDate(r.createdAt)} · {r.listingTitle}{r.room ? ` · ${r.room}` : ''}</span>
-                  {r.hidden && <span className="px-2 py-0.5 rounded-full bg-white border border-[#e7e2d8] text-[11px] text-[#55605b]">Retiré du site</span>}
+                  <span className="font-bold text-[#9a4f28]" aria-label={`${r.rating} sur 5`}>{'★'.repeat(r.rating)}<span className="text-[#d8d2c6]">{'★'.repeat(5 - r.rating)}</span></span>
+                  <strong className="text-[#2a211c]">{r.name}</strong>
+                  <span className="text-xs text-[#6f6055]">{relDate(r.createdAt)} · {r.listingTitle}{r.room ? ` · ${r.room}` : ''}</span>
+                  {r.hidden && <span className="px-2 py-0.5 rounded-full bg-white border border-[#e0d6c9] text-[11px] text-[#5c4f45]">Retiré du site</span>}
                 </div>
-                {r.comment && <p className="mt-1.5 text-sm text-[#30403a] whitespace-pre-line" dir="auto">{r.comment}</p>}
+                {r.comment && <p className="mt-1.5 text-sm text-[#453930] whitespace-pre-line" dir="auto">{r.comment}</p>}
                 {r.hasIssue && <p className="mt-1.5 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2" dir="auto"><strong>Problème signalé (privé) :</strong> {r.issueText}</p>}
-                {r.ownerReply && <p className="mt-1.5 text-xs text-[#30403a] border-s-2 border-[#19221f] ps-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
+                {r.ownerReply && <p className="mt-1.5 text-xs text-[#453930] border-s-2 border-[#2a211c] ps-2" dir="auto"><strong>Réponse du propriétaire :</strong> {r.ownerReply}</p>}
               </div>
               {r.hidden
                 ? <Btn small icon={Check} onClick={() => setHidden(r.id, false)}>Remettre sur le site</Btn>
@@ -932,20 +909,20 @@ function OwnersTab({ token }) {
   return (
     <div dir="ltr">
       <SectionTitle count={owners.length}>Propriétaires d’hôtels et de résidences</SectionTitle>
-      <p className="text-sm text-[#55605b] mb-5 max-w-2xl">Chaque propriétaire a son propre espace sur <strong>/espace-proprietaire</strong> : réservations, revenus, calendrier et avis de ses établissements seulement. Pour en ajouter un, ouvrez « Annonces », choisissez l’hôtel puis « Propriétaire » : il reçoit un e-mail pour choisir son mot de passe. Chiffres du mois en cours, séjours confirmés comptés à la date d’arrivée.</p>
+      <p className="text-sm text-[#5c4f45] mb-5 max-w-2xl">Chaque propriétaire a son propre espace sur <strong>/espace-proprietaire</strong> : réservations, revenus, calendrier et avis de ses établissements seulement. Pour en ajouter un, ouvrez « Annonces », choisissez l’hôtel puis « Propriétaire » : il reçoit un e-mail pour choisir son mot de passe. Chiffres du mois en cours, séjours confirmés comptés à la date d’arrivée.</p>
       {error && <p role="alert" className="text-sm text-rose-700 mb-3">{error}</p>}
-      {!data && !error && <Loader2 className="w-6 h-6 animate-spin text-[#bd6b46]" />}
-      {data && owners.length === 0 && <p className="text-sm text-[#7d8882] mb-6">Aucun propriétaire pour le moment.</p>}
+      {!data && !error && <Loader2 className="w-6 h-6 animate-spin text-[#9a4f28]" />}
+      {data && owners.length === 0 && <p className="text-sm text-[#6f6055] mb-6">Aucun propriétaire pour le moment.</p>}
       <div className="space-y-4">
         {owners.map((o) => (
-          <div key={o.id} className="bg-white border border-[#e7e2d8] rounded-2xl p-4 sm:p-5">
+          <div key={o.id} className="lx-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
               <div>
-                <strong className="text-[#19221f]">{o.name}</strong>
-                <p className="text-xs text-[#7d8882]">{o.email}{o.phone ? ` · ${o.phone}` : ''}</p>
+                <strong className="text-[#2a211c]">{o.name}</strong>
+                <p className="text-xs text-[#6f6055]">{o.email}{o.phone ? ` · ${o.phone}` : ''}</p>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-full bg-[#f6f3ed] text-[#19221f]"><strong>{mad(o.revenueThisMonth)}</strong> ce mois</span>
+                <span className="px-2.5 py-1 rounded-full bg-[#f6f3ed] text-[#2a211c]"><strong>{mad(o.revenueThisMonth)}</strong> ce mois</span>
                 {o.pending > 0 && <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900">{o.pending} en attente</span>}
                 {o.openProblems > 0 && <span className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-900">{o.openProblems} problème{o.openProblems > 1 ? 's' : ''} sans réponse</span>}
               </div>
@@ -957,8 +934,8 @@ function OwnersTab({ token }) {
       {teamPlaces.length > 0 && (
         <div className="mt-8">
           <SectionTitle count={teamPlaces.length}>Établissements sans propriétaire</SectionTitle>
-          <p className="text-sm text-[#55605b] mb-3">Gérés par l’équipe Atlassi. Ajoutez un propriétaire depuis « Annonces » pour lui ouvrir son espace.</p>
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-4"><PlacesTable places={teamPlaces} mad={mad} /></div>
+          <p className="text-sm text-[#5c4f45] mb-3">Gérés par l’équipe Atlassi. Ajoutez un propriétaire depuis « Annonces » pour lui ouvrir son espace.</p>
+          <div className="lx-card p-4"><PlacesTable places={teamPlaces} mad={mad} /></div>
         </div>
       )}
     </div>
@@ -970,14 +947,14 @@ function PlacesTable({ places, mad }) {
     <div className="overflow-x-auto">
       <table className="w-full text-xs min-w-[520px]">
         <thead>
-          <tr className="text-[#7d8882] text-start">
+          <tr className="text-[#6f6055] text-start">
             <th className="font-medium pb-2 text-start">Établissement</th><th className="font-medium pb-2 text-start">Logements</th><th className="font-medium pb-2 text-end">Ce mois</th><th className="font-medium pb-2 text-end">En attente</th><th className="font-medium pb-2 text-end">Avis</th>
           </tr>
         </thead>
         <tbody>
           {places.map((p) => (
             <tr key={p.id} className="border-t border-[#efeae1]">
-              <td className="py-2 pe-2 text-[#19221f] font-semibold">{p.title}{p.status !== 'PUBLISHED' && <span className="ms-1.5 font-normal text-[#7d8882]">(hors ligne)</span>}</td>
+              <td className="py-2 pe-2 text-[#2a211c] font-semibold">{p.title}{p.status !== 'PUBLISHED' && <span className="ms-1.5 font-normal text-[#6f6055]">(hors ligne)</span>}</td>
               <td className="py-2">{p.rooms || 1}</td>
               <td className="py-2 text-end">{mad(p.revenueThisMonth)}</td>
               <td className="py-2 text-end">{p.pending}</td>
@@ -1020,8 +997,8 @@ function ContactsTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des messages de contact…</span>
       </div>
     );
@@ -1038,22 +1015,22 @@ function ContactsTab({ token }) {
             layout
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`bg-white border rounded-2xl p-5 shadow-morocco ${
-              c.status === 'UNREAD' ? 'border-amber-300 ring-2 ring-amber-100' : 'border-[#e7e2d8]'
+            className={`bg-white border rounded-2xl p-5 ${
+              c.status === 'UNREAD' ? 'border-amber-300 ring-2 ring-amber-100' : 'border-[#e0d6c9]'
             }`}
           >
             <div className="flex flex-col md:flex-row gap-4 items-start">
               <Thumb images={c.listing?.images} size={60} />
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="text-base font-bold font-serif text-[#19221f]">
+                  <span className="text-base font-bold font-serif text-[#2a211c]">
                     {c.listing?.title || 'Bien non spécifié'}
                   </span>
                   {statusBadge(c.status)}
-                  <span className="text-xs text-[#7d8882] ml-auto font-medium">{relDate(c.createdAt)}</span>
+                  <span className="text-xs text-[#6f6055] ml-auto font-medium">{relDate(c.createdAt)}</span>
                 </div>
 
-                <div className="bg-[#fcfaf7] border-l-3 border-[#bd6b46] rounded-r-xl p-3.5 my-2 text-xs text-[#30403a] leading-relaxed">
+                <div className="bg-[#fcfaf7] border-l-3 border-[#9a4f28] rounded-r-xl p-3.5 my-2 text-xs text-[#453930] leading-relaxed">
                   "{c.message}"
                 </div>
 
@@ -1063,7 +1040,7 @@ function ContactsTab({ token }) {
                     onChange={e => setNotes(n => ({ ...n, [c.id]: e.target.value }))}
                     placeholder="Note interne d'accompagnement…"
                     rows={2}
-                    className="w-full bg-[#fdfbf7] border border-[#e7e2d8] rounded-xl p-3 text-xs text-[#19221f] focus:outline-none focus:border-[#bd6b46]"
+                    className="w-full bg-[#fdfbf7] border border-[#e0d6c9] rounded-xl p-3 text-xs text-[#2a211c] focus:outline-none focus:border-[#9a4f28]"
                   />
                 </div>
 
@@ -1075,7 +1052,7 @@ function ContactsTab({ token }) {
                   )}
                   <button
                     onClick={() => update(c.id, c.status)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0ede6] hover:bg-[#e5e0d8] text-[#19221f] border border-[#ded7cb] cursor-pointer"
+                    className="lx-btn-paper"
                   >
                     💾 Enregistrer note
                   </button>
@@ -1091,8 +1068,8 @@ function ContactsTab({ token }) {
         ))}
 
         {data.length === 0 && (
-          <div className="bg-white border border-[#e7e2d8] rounded-2xl p-12 text-center text-[#7d8882]">
-            <Mail className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#bd6b46]" />
+          <div className="lx-card p-12 text-center text-[#6f6055]">
+            <Mail className="w-10 h-10 mx-auto mb-3 stroke-1 text-[#9a4f28]" />
             <p className="text-sm font-medium">Aucun message de contact enregistré.</p>
           </div>
         )}
@@ -1124,8 +1101,8 @@ function UsersTab({ token }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#55605b] gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#bd6b46]" />
+      <div className="flex items-center justify-center py-20 text-[#5c4f45] gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#9a4f28]" />
         <span>Chargement des utilisateurs inscrits…</span>
       </div>
     );
@@ -1142,16 +1119,16 @@ function UsersTab({ token }) {
             layout
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white border border-[#e7e2d8] rounded-2xl p-5 shadow-morocco flex flex-col justify-between"
+            className="lx-card p-5 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#19221f] to-[#bd6b46] text-white flex items-center justify-center font-bold text-lg shadow-xs flex-shrink-0">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#2a211c] to-[#9a4f28] text-white flex items-center justify-center font-bold text-lg shadow-xs flex-shrink-0">
                   {u.name?.[0]?.toUpperCase() || 'U'}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm text-[#19221f] truncate">{u.name}</div>
-                  <div className="text-xs text-[#7d8882]">Inscrit {relDate(u.createdAt)}</div>
+                  <div className="font-semibold text-sm text-[#2a211c] truncate">{u.name}</div>
+                  <div className="text-xs text-[#6f6055]">Inscrit {relDate(u.createdAt)}</div>
                 </div>
                 {u.phoneVerified && (
                   <Badge label="Vérifié" variant="green" icon={CheckCircle2} />
@@ -1164,7 +1141,7 @@ function UsersTab({ token }) {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#f0ede6] flex items-center justify-between text-xs text-[#55605b] font-medium">
+            <div className="pt-3 border-t border-[#f0ede6] flex items-center justify-between text-xs text-[#5c4f45] font-medium">
               <span>🏠 {u.listingsCount || 0} annonces</span>
               <span>📋 {u.requestsCount || 0} demandes</span>
               <span>💬 {u.offersCount || 0} offres</span>
@@ -1220,17 +1197,17 @@ function AdminLogin({ onLogin }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#f9f8f5] flex items-center justify-center p-4 font-sans text-[#19221f]">
+    <div className="lx flex items-center justify-center p-4 font-sans text-[#2a211c]">
       <div className="w-full max-w-md">
         {/* Editorial Brand Header */}
         <div className="text-center mb-8">
           <a href="/" className="inline-flex items-center gap-1.5 group select-none">
-            <span className="text-3xl font-bold tracking-tighter text-[#19221f] font-serif">
+            <span className="text-3xl font-bold tracking-tighter text-[#2a211c] font-serif">
               atlassi
             </span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[#bd6b46] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#9a4f28] inline-block" />
           </a>
-          <div className="text-xs uppercase tracking-widest text-[#7d8882] font-semibold mt-2">
+          <div className="text-xs uppercase tracking-widest text-[#6f6055] font-semibold mt-2">
             Console d'Administration
           </div>
         </div>
@@ -1239,21 +1216,21 @@ function AdminLogin({ onLogin }) {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-[#e7e2d8] rounded-3xl p-8 shadow-morocco"
+          className="lx-card p-8"
         >
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 bg-[#f5ece6] text-[#bd6b46] rounded-2xl">
+            <div className="p-3 bg-[#f5ece6] text-[#9a4f28] rounded-2xl">
               <ShieldCheck className="w-6 h-6 stroke-1.5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold font-serif text-[#19221f]">Accès Administrateur</h1>
-              <p className="text-xs text-[#7d8882]">Veuillez vous authentifier pour continuer</p>
+              <h1 className="text-lg font-bold font-serif text-[#2a211c]">Accès Administrateur</h1>
+              <p className="text-xs text-[#6f6055]">Veuillez vous authentifier pour continuer</p>
             </div>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#55605b] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c4f45] mb-1.5">
                 Adresse e-mail
               </label>
               <input
@@ -1261,13 +1238,13 @@ function AdminLogin({ onLogin }) {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl text-sm text-[#19221f] focus:outline-none focus:border-[#bd6b46] transition-colors"
+                className="w-full px-4 py-2.5 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28] transition-colors"
                 placeholder="admin@atlassi.ma"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#55605b] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5c4f45] mb-1.5">
                 Mot de passe
               </label>
               <input
@@ -1275,7 +1252,7 @@ function AdminLogin({ onLogin }) {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl text-sm text-[#19221f] focus:outline-none focus:border-[#bd6b46] transition-colors"
+                className="w-full px-4 py-2.5 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28] transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -1289,11 +1266,11 @@ function AdminLogin({ onLogin }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#19221f] hover:bg-[#2c3a35] text-[#f9f8f5] font-semibold text-sm rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 lx-btn font-semibold text-sm rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-[#bd6b46]" />
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#9a4f28]" />
                   <span>Connexion en cours…</span>
                 </>
               ) : (
@@ -1302,7 +1279,7 @@ function AdminLogin({ onLogin }) {
             </button>
           </form>
 
-          <p className="text-center text-[11px] text-[#7d8882] mt-6">
+          <p className="text-center text-[11px] text-[#6f6055] mt-6">
             Accès sécurisé réservé à l'équipe Atlassi Maroc
           </p>
         </motion.div>
@@ -1315,183 +1292,91 @@ function AdminLogin({ onLogin }) {
    DASHBOARD SHELL
 ══════════════════════════════════════════════════════════════ */
 const TABS = [
-  { id: 'publish', label: 'Publier un bien', icon: FilePlus2 },
+  { id: 'home', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard },
   { id: 'listings', label: 'Annonces', icon: Building2 },
-  { id: 'requests', label: 'Demandes', icon: ClipboardList },
-  { id: 'bookings', label: 'Réservations', icon: CalendarCheck },
-  { id: 'owners', label: 'Propriétaires', icon: KeyRound },
-  { id: 'offers', label: 'Offres', icon: MessageSquareQuote },
+  { id: 'bookings', label: 'Réservations', short: 'Séjours', icon: CalendarCheck },
+  { id: 'publish', label: 'Publier un bien', short: 'Publier', icon: FilePlus2 },
   { id: 'contacts', label: 'Messages', icon: Mail },
+  { id: 'requests', label: 'Demandes', icon: ClipboardList },
+  { id: 'offers', label: 'Offres', icon: MessageSquareQuote },
+  { id: 'owners', label: 'Propriétaires', icon: KeyRound },
   { id: 'users', label: 'Utilisateurs', icon: Users },
 ];
 
-function Dashboard({ token, admin, onLogout }) {
-  const [tab, setTab] = useState('publish');
-  const [stats, setStats] = useState(null);
-  const { isRtl } = useLanguage();
+const tabFromHash = () => {
+  const id = window.location.hash.slice(1);
+  return TABS.some((t) => t.id === id) ? id : 'home';
+};
 
-  const loadStats = useCallback(() => {
+function Dashboard({ token, admin, onLogout }) {
+  const [tab, setTab] = useState(tabFromHash);
+  const [stats, setStats] = useState(null);
+
+  // The numbers in the menu follow the work done on each page
+  useEffect(() => {
     fetch(`${API}/admin/stats`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
       .then(j => setStats(j.data))
       .catch(() => {});
-  }, [token]);
+  }, [token, tab]);
 
-  useEffect(() => { loadStats(); }, [loadStats]);
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const open = (id) => {
+    setTab(id);
+    window.history.replaceState(null, '', `/admin#${id}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const waiting = {
+    listings: stats?.pendingListings, bookings: stats?.pendingBookings, contacts: stats?.unreadContacts,
+    offers: stats?.pendingOffers, requests: stats?.activeRequests
+  };
+  const items = TABS.map((t) => ({ ...t, count: waiting[t.id] || 0, alert: ['bookings', 'contacts', 'listings'].includes(t.id) }));
+  const pending = waiting.bookings || 0;
 
   return (
-    <div className="min-h-screen bg-[#f9f8f5] text-[#19221f] font-sans antialiased">
-      {/* Editorial Navbar Header */}
-      <header className="sticky top-0 z-40 w-full bg-[#f9f8f5]/92 backdrop-blur-md border-b border-[#e5e0d8] transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Brand & Admin Badge */}
-          <div className="flex items-center gap-3">
-            <a href="/" className="flex items-center gap-1.5 group select-none">
-              <span className="text-2xl font-bold tracking-tighter text-[#19221f] font-serif transition-colors group-hover:text-[#bd6b46]">
-                atlassi
-              </span>
-              <span className="w-2 h-2 rounded-full bg-[#bd6b46] inline-block" />
-            </a>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-[#19221f] text-[#f9f8f5]">
-              <ShieldCheck className="w-3 h-3 text-[#bd6b46]" /> Admin
-            </span>
-          </div>
-
-          {/* Right Header Controls */}
-          <div className="flex items-center gap-3">
-            <LanguageToggle className="hidden sm:inline-flex" />
-
-            <div className="flex items-center gap-2 pl-3 border-l border-[#e5e0d8]">
-              <div className="hidden md:block text-right">
-                <div className="text-xs font-bold text-[#19221f]">{admin.name}</div>
-                <div className="text-[10px] text-[#7d8882]">Administrateur</div>
-              </div>
-              <button
-                onClick={onLogout}
-                title="Déconnexion"
-                className="p-2 rounded-xl border border-[#e5e0d8] bg-white hover:bg-[#f0ede6] text-[#55605b] hover:text-rose-700 transition-all cursor-pointer"
-              >
-                <LogOut className="w-4 h-4 stroke-1.5" />
-              </button>
-            </div>
-          </div>
+    <LeatherShell
+      items={items}
+      active={tab}
+      onSelect={open}
+      label="Administration"
+      menuLabel="Menu"
+      closeLabel="Fermer le menu"
+      barItems={['home', 'listings', 'bookings', 'publish']}
+      title={TABS.find((t) => t.id === tab).label}
+      subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+      brand={<a href="/" aria-label="Voir le site"><Logo light /></a>}
+      actions={(
+        <>
+          <button type="button" onClick={() => open('bookings')} aria-label={pending ? `${pending} réservation(s) à confirmer` : 'Réservations'} className="lx-btn-paper relative !px-2.5 !min-h-10">
+            <Bell className="w-4.5 h-4.5" aria-hidden="true" />
+            {pending > 0 && <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-[#c22f24] ring-2 ring-[#ece5db]" aria-hidden="true" />}
+          </button>
+          {tab !== 'publish' && <button type="button" onClick={() => open('publish')} aria-label="Nouveau bien" className="lx-btn !min-h-10"><Plus className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">Nouveau bien</span></button>}
+        </>
+      )}
+      footer={(
+        <div className="flex items-center gap-3 pt-3 border-t border-white/10">
+          <span className="lx-tan w-9 h-9 shrink-0 rounded-full grid place-items-center font-semibold" aria-hidden="true">{admin.name?.[0]?.toUpperCase() || 'A'}</span>
+          <span className="flex-1 min-w-0 text-sm text-white"><strong className="block truncate font-semibold">{admin.name}</strong><span className="block text-xs text-[#c4b6a7]">Administrateur</span></span>
+          <button type="button" onClick={onLogout} title="Déconnexion" aria-label="Déconnexion" className="p-2.5 -me-2 rounded-lg text-[#d9cdc0] hover:text-white hover:bg-black/30 cursor-pointer"><LogOut className="w-4.5 h-4.5" aria-hidden="true" /></button>
         </div>
-      </header>
-
-      {/* Main Admin Content Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Summary Stat Cards */}
-        {stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-8">
-            <StatCard
-              label="À valider"
-              value={stats.pendingListings}
-              sub="Annonces clients en attente"
-              accentColor="bg-amber-50 text-amber-800"
-              icon={AlertCircle}
-            />
-            <StatCard
-              label="Annonces"
-              value={stats.publishedListings}
-              sub={`/ ${stats.totalListings} au total`}
-              accentColor="bg-emerald-50 text-emerald-700"
-              icon={Building2}
-            />
-            <StatCard
-              label="Demandes Actives"
-              value={stats.activeRequests}
-              sub={`/ ${stats.totalRequests} au total`}
-              accentColor="bg-sky-50 text-sky-700"
-              icon={ClipboardList}
-            />
-            <StatCard
-              label="Offres en attente"
-              value={stats.pendingOffers}
-              sub={`/ ${stats.totalOffers} au total`}
-              accentColor="bg-amber-50 text-amber-800"
-              icon={MessageSquareQuote}
-            />
-            <StatCard
-              label="Messages non lus"
-              value={stats.unreadContacts}
-              sub={`/ ${stats.totalContacts} au total`}
-              accentColor="bg-rose-50 text-rose-700"
-              icon={Mail}
-            />
-            <StatCard
-              label="Membres Inscrits"
-              value={stats.totalUsers}
-              sub="Comptes clients"
-              accentColor="bg-[#f5ece6] text-[#bd6b46]"
-              icon={Users}
-            />
-          </div>
-        )}
-
-        {/* Tab Navigation Pill Bar */}
-        <div className="bg-[#f0ede6] p-1.5 rounded-2xl flex gap-1 sm:gap-2 mb-8 overflow-x-auto border border-[#e5e0d8] custom-scrollbar">
-          {TABS.map(t => {
-            const Icon = t.icon;
-            const pending = t.id === 'listings' ? (stats?.pendingListings || 0) : t.id === 'bookings' ? (stats?.pendingBookings || 0) : 0;
-            const count =
-              t.id === 'listings' ? (pending > 0 ? pending : stats?.totalListings) :
-              t.id === 'requests' ? stats?.totalRequests :
-              t.id === 'bookings' ? (pending > 0 ? pending : stats?.totalBookings) :
-              t.id === 'offers' ? stats?.totalOffers :
-              t.id === 'contacts' ? stats?.totalContacts :
-              t.id === 'users' ? stats?.totalUsers : null;
-            const countHighlight = (t.id === 'listings' || t.id === 'bookings') && pending > 0;
-
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
-                  tab === t.id
-                    ? 'bg-[#19221f] text-[#f9f8f5] shadow-sm'
-                    : 'text-[#55605b] hover:text-[#19221f] hover:bg-white/60'
-                }`}
-              >
-                <Icon className="w-4 h-4 stroke-1.5" />
-                <span>{t.label}</span>
-                {count != null && (
-                  <span
-                    title={countHighlight ? (t.id === 'bookings' ? `${pending} réservation(s) à confirmer` : `${pending} annonce(s) en attente de validation`) : undefined}
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                      countHighlight
-                        ? 'bg-amber-400 text-amber-950 ring-2 ring-amber-200 animate-pulse'
-                        : tab === t.id ? 'bg-[#bd6b46] text-white' : 'bg-[#e5e0d8] text-[#55605b]'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Tab View */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={tab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.15 }}
-          >
-            {tab === 'publish' && <PublishTab token={token} />}
-            {tab === 'listings' && <ListingsTab token={token} />}
-            {tab === 'requests' && <RequestsTab token={token} />}
-            {tab === 'bookings' && <BookingsTab token={token} />}
-            {tab === 'owners' && <OwnersTab token={token} />}
-            {tab === 'offers' && <OffersTab token={token} />}
-            {tab === 'contacts' && <ContactsTab token={token} />}
-            {tab === 'users' && <UsersTab token={token} />}
-          </motion.div>
-        </AnimatePresence>
-      </main>
-    </div>
+      )}
+    >
+      {tab === 'home' && <AdminHome token={token} stats={stats} onOpen={open} />}
+      {tab === 'publish' && <PublishTab token={token} />}
+      {tab === 'listings' && <ListingsTab token={token} />}
+      {tab === 'requests' && <RequestsTab token={token} />}
+      {tab === 'bookings' && <BookingsTab token={token} />}
+      {tab === 'owners' && <OwnersTab token={token} />}
+      {tab === 'offers' && <OffersTab token={token} />}
+      {tab === 'contacts' && <ContactsTab token={token} />}
+      {tab === 'users' && <UsersTab token={token} />}
+    </LeatherShell>
   );
 }
 

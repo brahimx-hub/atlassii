@@ -4,8 +4,8 @@ import { PhotoManager, uploadPhotos } from './AdminPhotos';
 import { UnitsEditor } from './AdminStay';
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
-const FIELD = 'w-full px-3 py-2 bg-white border border-[#e7e2d8] rounded-lg text-base sm:text-sm text-[#19221f] focus:outline-none focus:border-[#bd6b46] focus:ring-2 focus:ring-[#bd6b46]/20';
-const LABEL = 'block text-xs font-semibold text-[#19221f] mb-1';
+const FIELD = 'w-full px-3 py-2 bg-white border border-[#e0d6c9] rounded-lg text-base sm:text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28] focus:ring-2 focus:ring-[#9a4f28]/20';
+const LABEL = 'block text-xs font-semibold text-[#2a211c] mb-1';
 
 /** The listing's own photos (a residence's room photos are edited with the rooms), in their order */
 const ownPhotos = (listing) => [...(listing.images || [])]
@@ -85,7 +85,7 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
 
   return (
     <div className="mt-4 mb-2">
-    <form onSubmit={save} className="p-4 rounded-xl border border-[#e7e2d8] bg-[#fcfaf7] space-y-4" aria-label={`Modifier ${listing.title}`}>
+    <form onSubmit={save} className="p-4 rounded-xl border border-[#e0d6c9] bg-[#fcfaf7] space-y-4" aria-label={`Modifier ${listing.title}`}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={LABEL} htmlFor={`edit-title-${listing.id}`}>Titre (français)</label>
@@ -98,7 +98,7 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
         <div>
           <label className={LABEL} htmlFor={`edit-price-${listing.id}`}>{isStay ? 'Prix par nuit « à partir de » (MAD)' : listing.purpose === 'RENT' ? 'Loyer par mois (MAD)' : 'Prix (MAD)'}</label>
           <input id={`edit-price-${listing.id}`} className={FIELD} type="number" inputMode="numeric" min="0" step="1" value={form.price} onChange={set('price')} placeholder="0 = prix sur demande" />
-          {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#7d8882] mt-1">Le prix de chaque logement se change plus bas, dans « Logements ».</p>}
+          {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#6f6055] mt-1">Le prix de chaque logement se change plus bas, dans « Logements ».</p>}
         </div>
       </div>
 
@@ -116,15 +116,15 @@ export function ListingEditor({ listing, token, onSaved, onClose }) {
       <fieldset>
         <legend className={LABEL}>Photos ({photos.length}) — la première est la photo de couverture</legend>
         <PhotoManager photos={photos} setPhotos={(next) => { setDone(false); setPhotos(next); }} />
-        {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#7d8882] mt-2">Ce sont les photos de la résidence. Celles de chaque logement se changent plus bas, dans « Logements ».</p>}
+        {isStay && listing.unitCount > 0 && <p className="text-[11px] text-[#6f6055] mt-2">Ce sont les photos de la résidence. Celles de chaque logement se changent plus bas, dans « Logements ».</p>}
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={Boolean(busy)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#19221f] text-white text-sm font-semibold hover:bg-[#2b3631] disabled:opacity-60 cursor-pointer">
+        <button type="submit" disabled={Boolean(busy)} className="lx-btn !min-h-11 !px-5">
           {busy && <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />}
           {busy || 'Enregistrer'}
         </button>
-        <button type="button" onClick={onClose} disabled={Boolean(busy)} className="px-4 py-2.5 rounded-lg text-sm font-semibold text-[#55605b] hover:text-[#19221f] cursor-pointer">Fermer</button>
+        <button type="button" onClick={onClose} disabled={Boolean(busy)} className="px-4 py-2.5 rounded-lg text-sm font-semibold text-[#5c4f45] hover:text-[#2a211c] cursor-pointer">Fermer</button>
         <p role="status" className="text-sm">
           {error && <span className="text-[#b3261e] font-medium">{error}</span>}
           {done && !error && <span className="text-[#1f7a4d] font-medium">Enregistré. Le site est à jour.</span>}

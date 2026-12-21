@@ -1,0 +1,159 @@
+/* The workshop look of /admin and /espace-proprietaire: stitched leather, brass and paper.
+   Everything is scoped to .lx, so the public site is untouched. */
+.lx {
+  --lx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.1' lighting-color='%23989898'%3E%3CfeDistantLight azimuth='50' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  --lx-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='70' elevation='62'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23p)'/%3E%3C/svg%3E");
+  --lx-tan: #8c4824;
+  --lx-ink: #2a211c;
+  --lx-thread: #f3dfc6;
+  min-height: 100dvh;
+  color: var(--lx-ink);
+  background-color: #ddd5ca;
+  background-image: var(--lx-paper);
+  background-blend-mode: soft-light;
+}
+.lx ::selection { background: #e3b98f; }
+.lx :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid #b4602f; outline-offset: 2px; }
+
+/* Leather */
+.lx-tan, .lx-black {
+  position: relative;
+  background-image: var(--lx-grain), linear-gradient(170deg, #a65a30, #8c4824 45%, #763a1b);
+  background-blend-mode: soft-light, normal;
+  color: #fbeedf;
+  box-shadow: inset 0 1px 0 rgb(255 220 185 / .35), inset 0 0 0 1px rgb(70 28 8 / .55), inset 0 -10px 24px rgb(60 22 5 / .28), 0 1px 1px rgb(60 35 15 / .35), 0 8px 18px -8px rgb(60 35 15 / .5);
+}
+.lx-black { background-image: var(--lx-grain), linear-gradient(180deg, #3a312d, #241d1a 40%, #1d1715); }
+/* A row of thread just inside the edge */
+.lx-stitch::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgb(243 223 198 / .72);
+  border-radius: 9px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / .45));
+}
+
+/* Side menu: black leather in a tan border */
+.lx-side {
+  border: 4px solid #9a5029;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .6), inset 0 6px 18px rgb(0 0 0 / .4), 0 0 0 1px #6b3214, 0 10px 24px -10px rgb(40 22 10 / .7);
+}
+.lx-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 .8rem;
+  border-radius: 8px;
+  color: #d9cdc0;
+  font-size: .875rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  text-shadow: 0 1px 1px rgb(0 0 0 / .6);
+}
+.lx-link:hover { background: rgb(0 0 0 / .32); color: #fff; }
+.lx-link[aria-current='page'] { color: #fff; font-weight: 600; background: none; }
+.lx-link > :not(.lx-tag) { position: relative; z-index: 1; }
+
+/* The strap that marks the open page: comes over the edge, ends in a point with a stud */
+.lx-tag { position: absolute; inset-block: 2px; inset-inline: -16px 0; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .5)); }
+.lx-tag > i {
+  position: absolute;
+  inset: 0;
+  background-image: var(--lx-grain), linear-gradient(180deg, #b7683a, #8f4a25 60%, #7a3c1c);
+  background-blend-mode: soft-light, normal;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+[dir='rtl'] .lx-tag > i { transform: scaleX(-1); }
+.lx-tag > i::before { content: ''; position: absolute; inset: 4px 26px 4px 0; border-block: 1.5px dashed rgb(243 223 198 / .75); }
+.lx-tag > i::after { content: ''; position: absolute; inset-block-start: calc(50% - 5.5px); right: 9px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9c0b6 40%, #6f665e 85%); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
+
+.lx-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; background: #f0e2d0; color: #3a2a20; font-size: 11px; font-weight: 700; line-height: 1; text-shadow: none; box-shadow: 0 1px 2px rgb(0 0 0 / .6); font-variant-numeric: tabular-nums; }
+.lx-count[data-alert='true'] { background: #c22f24; color: #fff; }
+.lx-link[aria-current='page'] .lx-count { margin-inline-end: 20px; }
+
+/* Paper cards */
+.lx-card {
+  background: linear-gradient(180deg, #fffdfa, #f6f2ec);
+  border: 1px solid #e6ddd1;
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(70 50 30 / .16), 0 7px 16px -9px rgb(70 50 30 / .38);
+}
+
+/* Buttons and fields */
+.lx-btn, .lx-btn-paper, .lx-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 36px;
+  padding: .35rem .85rem;
+  border-radius: 9px;
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lx-btn {
+  position: relative;
+  color: #fff6ea;
+  background-image: var(--lx-grain), linear-gradient(180deg, #ab5e33, #87431f);
+  background-blend-mode: soft-light, normal;
+  text-shadow: 0 1px 1px rgb(50 18 4 / .7);
+  box-shadow: inset 0 1px 0 rgb(255 220 185 / .45), inset 0 0 0 1px rgb(80 33 10 / .7), 0 2px 4px rgb(70 40 20 / .4);
+}
+.lx-btn::after { content: ''; position: absolute; inset: 3px; border: 1px dashed rgb(243 223 198 / .55); border-radius: 6px; pointer-events: none; }
+.lx-btn:hover { filter: brightness(1.1); }
+.lx-btn-paper { color: #3a2c24; background: linear-gradient(180deg, #fff, #f0eae1); border: 1px solid #d9cec0; box-shadow: 0 1px 2px rgb(70 50 30 / .22); }
+.lx-btn-paper:hover { background: #fff; }
+.lx-btn-danger { color: #96231b; background: linear-gradient(180deg, #fffafa, #f8e6e3); border: 1px solid #e3bcb6; box-shadow: 0 1px 2px rgb(70 50 30 / .18); }
+.lx-btn-danger:hover { background: #fbdfdb; }
+:is(.lx-btn, .lx-btn-paper, .lx-btn-danger):active { transform: translateY(1px); }
+:is(.lx-btn, .lx-btn-paper, .lx-btn-danger):disabled { opacity: .5; cursor: not-allowed; filter: none; }
+
+.lx-field, .lx :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea) {
+  background-color: #faf6f0;
+  border-color: #d6cabb;
+  color: var(--lx-ink);
+  box-shadow: inset 0 1px 3px rgb(80 55 30 / .2);
+}
+
+/* Pressed-in tray holding the choices, the chosen one is raised */
+.lx-tray { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #cfc5b8; box-shadow: inset 0 1px 3px rgb(60 40 20 / .4), 0 1px 0 rgb(255 255 255 / .6); }
+.lx-tray button { min-height: 32px; padding: 0 .75rem; border-radius: 8px; font-size: .78rem; font-weight: 600; color: #54463b; white-space: nowrap; cursor: pointer; }
+.lx-tray button[aria-pressed='true'] { background: linear-gradient(180deg, #fff, #f3ede4); color: #2a211c; box-shadow: 0 1px 2px rgb(60 40 20 / .45); }
+.lx-tan .lx-tray { background: rgb(50 18 4 / .42); box-shadow: inset 0 1px 4px rgb(30 8 0 / .6); }
+.lx-tan .lx-tray button[aria-pressed='false'] { color: #f3dfc6; }
+
+/* Stitched strip in a groove */
+.lx-groove { height: 9px; border-radius: 99px; background: #e0d7cb; box-shadow: inset 0 1px 2px rgb(60 40 20 / .4); overflow: hidden; }
+.lx-groove > span { display: block; height: 100%; border-radius: 99px; background: repeating-linear-gradient(90deg, var(--lx-thread) 0 5px, transparent 5px 9px) center / 100% 1.5px no-repeat, linear-gradient(180deg, #ab5e33, #7f3f1d); }
+
+/* Belt with its buckle: a percentage */
+.lx-belt { position: relative; height: 38px; border-radius: 8px; background-image: var(--lx-grain), linear-gradient(180deg, #3b312c, #1f1917); background-blend-mode: soft-light, normal; box-shadow: inset 0 2px 5px rgb(0 0 0 / .7), 0 1px 0 rgb(255 255 255 / .6); }
+.lx-belt > .strap { position: absolute; inset-block: 3px; inset-inline-start: 0; min-width: 14px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .5)); }
+.lx-belt > .strap > i { position: absolute; inset: 0; background-image: var(--lx-grain), linear-gradient(180deg, #b26437, #87441f); background-blend-mode: soft-light, normal; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
+[dir='rtl'] .lx-belt > .strap > i { transform: scaleX(-1); }
+.lx-belt > .strap > i::before { content: ''; position: absolute; inset: 5px 12px 5px 0; border-block: 1.5px dashed rgb(243 223 198 / .75); }
+.lx-belt > .buckle { position: absolute; inset-block: -5px; inset-inline-end: -2px; width: 42px; border: 6px solid; border-color: #e6e1da #a39b92 #8b837a #cbc4bb; border-radius: 9px; box-shadow: 0 2px 5px rgb(30 15 5 / .6), inset 0 1px 3px rgb(0 0 0 / .6); }
+.lx-belt > .buckle::after { content: ''; position: absolute; inset-block-start: calc(50% - 3px); inset-inline: -4px 4px; height: 6px; border-radius: 4px; background: linear-gradient(180deg, #f3efe9, #8d857c); box-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+
+/* Bottom bar on phones */
+.lx-bar { border-top: 3px solid #9a5029; padding-bottom: env(safe-area-inset-bottom); border-radius: 0; }
+.lx-bar::before { content: ''; position: absolute; inset: 4px 8px auto; border-top: 1.5px dashed rgb(243 223 198 / .6); }
+.lx-bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 60px; padding: 8px 2px 4px; font-size: 11px; font-weight: 600; color: #cbbeb0; cursor: pointer; }
+.lx-bar button[aria-current='page'] { color: #fff; }
+.lx-bar button[aria-current='page'] .ico { background: linear-gradient(180deg, #b7683a, #843f1c); box-shadow: inset 0 1px 0 rgb(255 220 185 / .5), 0 2px 3px rgb(0 0 0 / .5); }
+.lx-bar .ico { position: relative; padding: 4px 13px; border-radius: 9px; }
+.lx-bar .lx-count { position: absolute; inset-block-start: -5px; inset-inline-end: -5px; }
+
+/* The thread is sewn from the first month to the last */
+@keyframes lx-sew { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px 0 -12px 0); } }
+@keyframes lx-sew-rtl { from { clip-path: inset(-12px 0 -12px 100%); } to { clip-path: inset(-12px 0 -12px 0); } }
+.lx-sew { animation: lx-sew 1.1s cubic-bezier(.4, 0, .2, 1) both; }
+[dir='rtl'] .lx-sew { animation-name: lx-sew-rtl; }

@@ -4,7 +4,7 @@ import { isImageMedia, resolveMediaUrl } from '../lib/mediaUrl';
 import { shrinkPhoto } from './PublishTab';
 
 const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
-const ICON_BTN = 'w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/95 text-[#19221f] shadow-sm hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#bd6b46]';
+const ICON_BTN = 'w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/95 text-[#2a211c] shadow-sm hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9a4f28]';
 
 /** Sends the new photos and returns every address, in order */
 export async function uploadPhotos(token, photos, onProgress) {
@@ -65,12 +65,12 @@ export function PhotoManager({ photos, setPhotos }) {
             const src = p.preview || resolveMediaUrl(p.url);
             const image = p.file || isImageMedia(p.url);
             return (
-              <li key={p.id} className={`relative aspect-[4/3] rounded-lg overflow-hidden bg-[#ece8e0] ${i === 0 ? 'ring-2 ring-[#bd6b46]' : ''}`}>
+              <li key={p.id} className={`relative aspect-[4/3] rounded-lg overflow-hidden bg-[#ece8e0] ${i === 0 ? 'ring-2 ring-[#9a4f28]' : ''}`}>
                 {image
                   ? <img src={src} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
-                  : <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[11px] text-[#55605b]"><Video className="w-5 h-5" aria-hidden="true" />Vidéo / lien</div>}
-                {i === 0 && <span className="absolute top-1.5 start-1.5 px-2 py-0.5 rounded-full bg-[#bd6b46] text-white text-[10px] font-bold">Couverture</span>}
-                {p.file && <span className="absolute top-1.5 end-1.5 px-2 py-0.5 rounded-full bg-[#19221f] text-white text-[10px] font-bold">Nouvelle</span>}
+                  : <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[11px] text-[#5c4f45]"><Video className="w-5 h-5" aria-hidden="true" />Vidéo / lien</div>}
+                {i === 0 && <span className="absolute top-1.5 start-1.5 px-2 py-0.5 rounded-full bg-[#9a4f28] text-white text-[10px] font-bold">Couverture</span>}
+                {p.file && <span className="absolute top-1.5 end-1.5 px-2 py-0.5 rounded-full bg-[#2a211c] text-white text-[10px] font-bold">Nouvelle</span>}
                 <div className="absolute inset-x-0 bottom-0 p-1.5 flex justify-between gap-1 bg-gradient-to-t from-black/50 to-transparent" dir="ltr">
                   <button type="button" className={ICON_BTN} onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Photo ${i + 1} : avancer`}><ArrowLeft className="w-4 h-4" /></button>
                   <button type="button" className={ICON_BTN} onClick={() => move(i, 0)} disabled={i === 0} aria-label={`Photo ${i + 1} : mettre en couverture`}><Star className="w-4 h-4" /></button>
@@ -81,8 +81,8 @@ export function PhotoManager({ photos, setPhotos }) {
             );
           })}
           <li>
-            <label className="aspect-[4/3] rounded-lg border-2 border-dashed border-[#d8d0c2] hover:border-[#bd6b46] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-[#55605b] cursor-pointer focus-within:ring-2 focus-within:ring-[#bd6b46]">
-              <ImagePlus className="w-5 h-5 text-[#bd6b46]" aria-hidden="true" />
+            <label className="aspect-[4/3] rounded-lg border-2 border-dashed border-[#d8d0c2] hover:border-[#9a4f28] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-[#5c4f45] cursor-pointer focus-within:ring-2 focus-within:ring-[#9a4f28]">
+              <ImagePlus className="w-5 h-5 text-[#9a4f28]" aria-hidden="true" />
               {reading ? 'Préparation…' : 'Ajouter des photos'}
               <input type="file" accept="image/*" multiple className="sr-only" onChange={addFiles} />
             </label>

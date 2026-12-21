@@ -2,63 +2,42 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, BedDouble, CalendarClock, ClipboardCheck, LogIn, LogOut, Star, Users } from 'lucide-react';
 import { ownerApi } from '../../lib/api';
 import { useLanguage } from '../../lib/i18n';
+import { Belt, StitchChart, StitchedBar } from '../dash/Leather';
 import { CARD, Loading, LoadError, SectionTitle, STATUS_STYLE, useFormat } from './shared';
 
-/** One bar per month: a single series in the site's teal, a tooltip on hover or focus, and a table for screen readers */
+/** One line of thread, a point per month; the numbers are also in a table */
 function RevenueChart({ data }) {
-  const { t } = useLanguage();
-  const { money, monthName, number } = useFormat();
-  const [active, setActive] = useState(null);
-  const max = Math.max(...data.months.map((m) => m.revenue), 1);
-  const shown = active ?? data.months.findIndex((m) => m.month === data.best?.month);
+  const { t, lang } = useLanguage();
+  const { money, monthName } = useFormat();
+  const compact = (n) => new Intl.NumberFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  const rows = data.months.map((m) => ({
+    key: m.month, value: m.revenue, tick: monthName(m.month, lang === 'ar' ? 'short' : 'narrow'), title: monthName(m.month),
+    text: `${money(m.revenue)} · ${m.stays} ${t('owner.stays').toLowerCase()}`
+  }));
 
   return (
-    <div className={`${CARD} p-4 sm:p-5`}>
-      <SectionTitle aside={data.best && <span className="text-xs text-stone-600">{t('owner.bestMonth')} · <strong className="text-[#0d3d45]">{monthName(data.best.month)}</strong></span>}>
-        {t('owner.chartTitle')}
-      </SectionTitle>
-      <div className="h-6 text-xs text-stone-700" aria-live="polite">
-        {shown >= 0 && data.months[shown] && (
-          <span><strong className="text-[#0d3d45]">{monthName(data.months[shown].month)}</strong> · {money(data.months[shown].revenue)} · {data.months[shown].stays} {t('owner.stays').toLowerCase()}</span>
-        )}
+    <section className="lx-tan lx-stitch rounded-2xl p-5 sm:p-6 min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div>
+          <h2 className="text-sm text-[#f7e4cd]">{t('owner.chartTitle')}</h2>
+          <p className="text-3xl sm:text-4xl font-display font-semibold tabular-nums mt-1">{money(data.total)}</p>
+        </div>
+        {data.best && <p className="text-xs text-[#f7e4cd] sm:text-end">{t('owner.bestMonth')}<strong className="block text-sm text-white">{monthName(data.best.month)}</strong></p>}
       </div>
-      <div className="relative h-40 flex items-end gap-1 sm:gap-2 border-b border-stone-300" onMouseLeave={() => setActive(null)}>
-        {/* recessive gridline at the top value */}
-        <div className="absolute inset-x-0 top-0 border-t border-dashed border-stone-200" aria-hidden="true" />
-        <span className="absolute -top-0.5 end-0 -translate-y-full text-[10px] text-stone-500" dir="ltr">{number(max)}</span>
-        {data.months.map((m, i) => (
-          <button
-            key={m.month}
-            type="button"
-            onMouseEnter={() => setActive(i)}
-            onFocus={() => setActive(i)}
-            onBlur={() => setActive(null)}
-            aria-label={`${monthName(m.month)} : ${money(m.revenue)}`}
-            className="group relative flex-1 h-full flex items-end cursor-default focus:outline-none"
-          >
-            <span
-              className={`w-full max-w-7 mx-auto rounded-t-[4px] transition-colors ${i === shown ? 'bg-[#0d3d45]' : 'bg-[#0d3d45]/55 group-hover:bg-[#0d3d45]'} group-focus-visible:ring-2 group-focus-visible:ring-[#c2412a]`}
-              style={{ height: m.revenue ? `${Math.max(2, (m.revenue / max) * 100)}%` : '2px' }}
-            />
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-1 sm:gap-2 mt-1.5" aria-hidden="true">
-        {data.months.map((m) => <span key={m.month} className="flex-1 text-center text-[10px] text-stone-500 truncate">{monthName(m.month, 'narrow')}</span>)}
-      </div>
-      <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-[#0d3d45] font-semibold">{t('owner.chartTable')}</summary>
+      <StitchChart rows={rows} axis={compact} label={t('owner.chartTitle')} />
+      <details className="mt-3 text-xs relative z-10">
+        <summary className="cursor-pointer font-semibold py-1">{t('owner.chartTable')}</summary>
         <table className="mt-2 w-full text-start">
-          <thead><tr className="text-stone-500"><th className="text-start font-medium py-1">{t('owner.month')}</th><th className="text-end font-medium">{t('owner.revenue')}</th><th className="text-end font-medium">{t('owner.staysCol')}</th></tr></thead>
+          <thead><tr className="text-[#f7e4cd]"><th className="text-start font-medium py-1">{t('owner.month')}</th><th className="text-end font-medium">{t('owner.revenue')}</th><th className="text-end font-medium">{t('owner.staysCol')}</th></tr></thead>
           <tbody>
             {data.months.map((m) => (
-              <tr key={m.month} className="border-t border-stone-100"><td className="py-1">{monthName(m.month)}</td><td className="text-end tabular-nums">{money(m.revenue)}</td><td className="text-end tabular-nums">{m.stays}</td></tr>
+              <tr key={m.month} className="border-t border-white/20"><td className="py-1">{monthName(m.month)}</td><td className="text-end tabular-nums">{money(m.revenue)}</td><td className="text-end tabular-nums">{m.stays}</td></tr>
             ))}
           </tbody>
         </table>
       </details>
-      <p className="mt-3 text-[11px] text-stone-500">{t('owner.revenueNote')} {t('owner.revenueTotal')} : <strong className="text-stone-700">{money(data.total)}</strong></p>
-    </div>
+      <p className="mt-2 text-xs text-[#f7e4cd]">{t('owner.revenueNote')}</p>
+    </section>
   );
 }
 
@@ -66,7 +45,7 @@ function Tile({ label, value, hint, icon: Icon }) {
   return (
     <div className={`${CARD} p-4 flex flex-col gap-1`}>
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500">{Icon && <Icon className="w-3.5 h-3.5" aria-hidden="true" />}{label}</span>
-      <strong className="text-2xl font-bold text-[#0d3d45] tabular-nums">{value}</strong>
+      <strong className="text-2xl font-bold text-[#2a211c] tabular-nums">{value}</strong>
       {hint && <span className="text-[11px] text-stone-600">{hint}</span>}
     </div>
   );
@@ -76,12 +55,12 @@ function PeopleList({ title, icon: Icon, items }) {
   const { t } = useLanguage();
   return (
     <div>
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 mb-1.5"><Icon className="w-3.5 h-3.5" aria-hidden="true" />{title} <span className="text-[#0d3d45] tabular-nums">{items.length}</span></span>
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 mb-1.5"><Icon className="w-3.5 h-3.5" aria-hidden="true" />{title} <span className="text-[#2a211c] tabular-nums">{items.length}</span></span>
       {items.length === 0
         ? <p className="text-xs text-stone-400">{t('owner.none')}</p>
         : (
           <ul className="space-y-1">
-            {items.map((x) => <li key={x.bookingId} className="text-xs text-stone-700"><strong className="text-[#0d3d45]">{x.room}</strong> · {x.guestName} · {x.guests} {t('ownerBookings.guests')}</li>)}
+            {items.map((x) => <li key={x.bookingId} className="text-xs text-stone-700"><strong className="text-[#2a211c]">{x.room}</strong> · {x.guestName} · {x.guests} {t('ownerBookings.guests')}</li>)}
           </ul>
         )}
     </div>
@@ -155,6 +134,9 @@ export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
         </section>
       )}
 
+      <RevenueChart data={revenue} />
+      <Belt label={t('owner.occupancy')} pct={data.occupancy.pct} value={`${number(data.occupancy.pct)} %`} hint={t('owner.nightsBooked', data.occupancy.bookedNights)} />
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile
           label={t('owner.revenueMonth')}
@@ -169,7 +151,7 @@ export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
         <button type="button" onClick={() => onOpenTab('bookings')} className="text-start cursor-pointer">
           <Tile label={t('owner.pendingTitle')} icon={CalendarClock} value={number(data.bookings.pending)} hint={data.bookings.pending ? t('owner.pendingHint') : null} />
         </button>
-        <Tile label={t('owner.occupancy')} icon={BedDouble} value={`${number(data.occupancy.pct)} %`} hint={t('owner.nightsBooked', data.occupancy.bookedNights)} />
+        <Tile label={t('owner.inHouse')} icon={BedDouble} value={number(data.today.inHouse.length)} hint={`${t('owner.arrivals')} ${number(data.today.arrivals.length)} · ${t('owner.departures')} ${number(data.today.departures.length)}`} />
         <Tile
           label={t('owner.reviewsMonth')}
           icon={Star}
@@ -177,7 +159,6 @@ export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
           hint={data.reviews.average != null ? `${t('owner.avgRating')} ${number(data.reviews.average, 2)} / 5` : null}
         />
       </div>
-      <p className="-mt-2 text-[11px] text-stone-500">{t('owner.revenueNote')}</p>
 
       {data.places.length > 1 && (
         <section className={`${CARD} p-4 sm:p-5`}>
@@ -185,12 +166,12 @@ export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
           <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {data.places.map((x) => (
               <li key={x.listingId}>
-                <button type="button" onClick={() => onPickPlace(x.listingId)} className="w-full h-full text-start p-3.5 rounded-xl border border-[#d9e3e2] hover:border-[#0d3d45] hover:bg-[#f4f7f6] cursor-pointer flex flex-col gap-2">
+                <button type="button" onClick={() => onPickPlace(x.listingId)} className="w-full h-full text-start p-3.5 rounded-xl border border-[#e0d6c9] hover:border-[#2a211c] hover:bg-[#f3ece2] cursor-pointer flex flex-col gap-2">
                   <span className="flex items-start justify-between gap-2">
-                    <strong className="text-sm text-[#0d3d45] leading-snug">{localizeListing({ title: x.title, i18n: x.i18n }).title}</strong>
+                    <strong className="text-sm text-[#2a211c] leading-snug">{localizeListing({ title: x.title, i18n: x.i18n }).title}</strong>
                     {x.openProblems > 0 && <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-900"><AlertTriangle className="w-3 h-3" aria-hidden="true" />{x.openProblems}</span>}
                   </span>
-                  <span className="text-xl font-bold text-[#0d3d45]">{money(x.revenueThisMonth)}</span>
+                  <span className="text-xl font-bold text-[#2a211c]">{money(x.revenueThisMonth)}</span>
                   <span className="grid grid-cols-3 gap-2 text-[11px] text-stone-600">
                     <span><strong className="block text-sm text-stone-900">{number(x.occupancyPct)} %</strong>{t('owner.occupancy')}</span>
                     <span><strong className="block text-sm text-stone-900">{number(x.pending)}</strong>{t('owner.pendingShort')}</span>
@@ -213,46 +194,26 @@ export function OwnerOverview({ scope, onOpenTab, onPickPlace }) {
         </div>
       </section>
 
-      <RevenueChart data={revenue} />
-
       <div className="grid lg:grid-cols-2 gap-5">
         <section className={`${CARD} p-4 sm:p-5`}>
           <SectionTitle>{t('owner.roomsTable')}</SectionTitle>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-stone-500"><th className="text-start font-medium pb-2">{t('owner.room')}</th><th className="text-end font-medium pb-2">{t('owner.occupancy')}</th><th className="text-end font-medium pb-2">{t('owner.avgRate')}</th></tr>
-            </thead>
-            <tbody>
-              {occupancyRooms.map((r) => (
-                <tr key={r.key} className="border-t border-stone-100">
-                  <td className="py-2">
-                    <strong className="text-[#0d3d45]">{r.name}</strong>
-                    <span className="block text-[11px] text-stone-500">{t('owner.nightsBooked', r.bookedNights)}</span>
-                  </td>
-                  <td className="py-2 text-end">
-                    <span className="inline-flex items-center gap-2">
-                      <span className="hidden sm:block w-16 h-1.5 rounded-full bg-stone-100 overflow-hidden" aria-hidden="true">
-                        <span className="block h-full rounded-full bg-[#0d3d45]" style={{ width: `${Math.min(100, r.occupancyPct)}%` }} />
-                      </span>
-                      <span className="tabular-nums">{number(r.occupancyPct)} %</span>
-                    </span>
-                  </td>
-                  <td className="py-2 text-end tabular-nums">{r.averageNightlyRate == null ? '—' : money(r.averageNightlyRate)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-[11px] text-stone-500">{t('owner.occupancyNote')}</p>
+          <div className="flex flex-col gap-3.5">
+            {occupancyRooms.map((r) => (
+              <StitchedBar key={r.key} label={r.name} share={r.occupancyPct / 100} value={`${number(r.occupancyPct)} %`}
+                hint={r.averageNightlyRate == null ? t('owner.nightsBooked', r.bookedNights) : `${t('owner.avgRate')} ${money(r.averageNightlyRate)}`} />
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-stone-500">{t('owner.occupancyNote')}</p>
         </section>
 
         <div className="flex flex-col gap-5">
           <section className={`${CARD} p-4 sm:p-5`}>
             <SectionTitle>{t('owner.guestsTitle')}</SectionTitle>
             <dl className="grid grid-cols-2 gap-3 text-xs">
-              <div><dt className="text-stone-500">{t('owner.stays')}</dt><dd className="text-lg font-bold text-[#0d3d45] tabular-nums">{number(data.guests.stays)}</dd></div>
-              <div><dt className="text-stone-500">{t('owner.guestsCount')}</dt><dd className="text-lg font-bold text-[#0d3d45] tabular-nums">{number(data.guests.guests)}</dd></div>
-              <div><dt className="text-stone-500">{t('owner.avgNights')}</dt><dd className="text-lg font-bold text-[#0d3d45] tabular-nums">{data.guests.averageNights == null ? '—' : `${number(data.guests.averageNights, 1)} ${t('owner.nightsUnit')}`}</dd></div>
-              <div><dt className="text-stone-500">{t('owner.avgGuests')}</dt><dd className="text-lg font-bold text-[#0d3d45] tabular-nums">{data.guests.averageGuests == null ? '—' : number(data.guests.averageGuests, 1)}</dd></div>
+              <div><dt className="text-stone-500">{t('owner.stays')}</dt><dd className="text-lg font-bold text-[#2a211c] tabular-nums">{number(data.guests.stays)}</dd></div>
+              <div><dt className="text-stone-500">{t('owner.guestsCount')}</dt><dd className="text-lg font-bold text-[#2a211c] tabular-nums">{number(data.guests.guests)}</dd></div>
+              <div><dt className="text-stone-500">{t('owner.avgNights')}</dt><dd className="text-lg font-bold text-[#2a211c] tabular-nums">{data.guests.averageNights == null ? '—' : `${number(data.guests.averageNights, 1)} ${t('owner.nightsUnit')}`}</dd></div>
+              <div><dt className="text-stone-500">{t('owner.avgGuests')}</dt><dd className="text-lg font-bold text-[#2a211c] tabular-nums">{data.guests.averageGuests == null ? '—' : number(data.guests.averageGuests, 1)}</dd></div>
             </dl>
           </section>
           <section className={`${CARD} p-4 sm:p-5`}>

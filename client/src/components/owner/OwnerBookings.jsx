@@ -77,14 +77,13 @@ export function OwnerBookings({ scope, onShowToast }) {
   if (!bookings) return <Loading />;
 
   const count = (s) => inScope.filter((b) => s === 'ALL' || b.status === s).length;
-  const btn = 'px-3 py-1.5 rounded-full text-xs font-semibold disabled:opacity-50 cursor-pointer';
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Statut">
         {['ALL', ...STATUSES].map((s) => (
           <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}
-            className={`px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${status === s ? 'bg-[#0d3d45] text-white border-[#0d3d45]' : 'bg-white text-stone-700 border-[#d9e3e2] hover:border-[#0d3d45]/40'}`}>
+            className={`px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${status === s ? 'bg-[#33281f] text-white border-[#33281f]' : 'bg-[#fffdfa] text-stone-700 border-[#d6cabb] hover:border-[#9a4f28]'}`}>
             {s === 'ALL' ? t('owner.filterAll') : t(`ownerBookings.status${s}`)} <span className="tabular-nums opacity-75">{count(s)}</span>
           </button>
         ))}
@@ -115,7 +114,7 @@ export function OwnerBookings({ scope, onShowToast }) {
         return (
           <article key={b.id} className={`${CARD} p-4 sm:p-5`}>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="text-lg font-bold text-[#c2412a] tabular-nums">{money(b.total)}</span>
+              <span className="text-lg font-bold text-[#9a4f28] tabular-nums">{money(b.total)}</span>
               <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${STATUS_STYLE[b.status] || STATUS_STYLE.PENDING}`}>{t(`ownerBookings.status${b.status}`)}</span>
             </div>
             <p className="text-xs font-semibold text-stone-800 mb-2">{b.listing?.title}{b.unit ? ` · ${b.unit.name}` : ''}</p>
@@ -124,11 +123,11 @@ export function OwnerBookings({ scope, onShowToast }) {
               <span><strong>{t('ownerBookings.departure')}</strong> {day(b.checkOut, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               <span>{nightsOf(b)} {t('ownerBookings.nights')} · {b.guests} {t('ownerBookings.guests')}</span>
             </div>
-            {b.message && <p className="bg-[#f9fbfa] border-s-2 border-[#c2412a] rounded-e-xl p-2.5 my-2 text-xs text-stone-700 italic">{b.message}</p>}
+            {b.message && <p className="bg-[#f8f3ec] border-s-2 border-[#9a4f28] rounded-e-xl p-2.5 my-2 text-xs text-stone-700 italic">{b.message}</p>}
             <div className="text-xs text-stone-700 mb-3 flex flex-wrap gap-x-4 gap-y-1">
               <span className="font-semibold text-stone-800">{b.guest?.name}</span>
-              {(b.phone || b.guest?.phone) && <a href={`tel:${b.phone || b.guest.phone}`} className="inline-flex items-center gap-1 text-[#0d3d45] hover:underline" dir="ltr"><Phone className="w-3.5 h-3.5" />{b.phone || b.guest.phone}</a>}
-              {b.guest?.email && <a href={`mailto:${b.guest.email}`} className="inline-flex items-center gap-1 text-[#0d3d45] hover:underline" dir="ltr"><Mail className="w-3.5 h-3.5" />{b.guest.email}</a>}
+              {(b.phone || b.guest?.phone) && <a href={`tel:${b.phone || b.guest.phone}`} className="inline-flex items-center gap-1 text-[#2a211c] hover:underline" dir="ltr"><Phone className="w-3.5 h-3.5" />{b.phone || b.guest.phone}</a>}
+              {b.guest?.email && <a href={`mailto:${b.guest.email}`} className="inline-flex items-center gap-1 text-[#2a211c] hover:underline" dir="ltr"><Mail className="w-3.5 h-3.5" />{b.guest.email}</a>}
             </div>
             <textarea
               value={notes[b.id] !== undefined ? notes[b.id] : (b.ownerNote || '')}
@@ -136,14 +135,14 @@ export function OwnerBookings({ scope, onShowToast }) {
               placeholder={t('ownerBookings.notePlaceholder')}
               aria-label={t('ownerBookings.note')}
               rows={2}
-              className="w-full bg-[#f9fbfa] border border-[#d9e3e2] rounded-xl p-2.5 text-xs text-stone-800 focus:outline-none focus:border-[#c2412a] mb-3"
+              className="w-full bg-[#f8f3ec] border border-[#e0d6c9] rounded-xl p-2.5 text-xs text-stone-800 focus:outline-none focus:border-[#9a4f28] mb-3"
             />
             <div className="flex flex-wrap items-center gap-2">
-              {b.status !== 'CONFIRMED' && <button type="button" disabled={busy} onClick={() => update(b, 'CONFIRMED')} className={`${btn} bg-[#0d3d45] text-white hover:bg-stone-800 inline-flex items-center gap-1.5`}><Check className="w-3.5 h-3.5" />{t('ownerBookings.confirm')}</button>}
-              {b.status === 'PENDING' && <button type="button" disabled={busy} onClick={() => update(b, 'DECLINED')} className={`${btn} bg-white border border-rose-200 text-rose-700 hover:bg-rose-50`}>{t('ownerBookings.decline')}</button>}
-              {b.status === 'CONFIRMED' && <button type="button" disabled={busy} onClick={() => update(b, 'CANCELLED')} className={`${btn} bg-white border border-rose-200 text-rose-700 hover:bg-rose-50`}>{t('ownerBookings.cancel')}</button>}
-              {b.status !== 'PENDING' && <button type="button" disabled={busy} onClick={() => update(b, 'PENDING')} className={`${btn} bg-stone-100 border border-stone-200 text-stone-700 hover:bg-stone-200`}>{t('ownerBookings.reopen')}</button>}
-              <button type="button" disabled={busy} onClick={() => update(b, b.status)} className={`${btn} bg-stone-100 border border-stone-200 text-stone-700 hover:bg-stone-200`}>{t('ownerBookings.saveNote')}</button>
+              {b.status !== 'CONFIRMED' && <button type="button" disabled={busy} onClick={() => update(b, 'CONFIRMED')} className="lx-btn"><Check className="w-3.5 h-3.5" />{t('ownerBookings.confirm')}</button>}
+              {b.status === 'PENDING' && <button type="button" disabled={busy} onClick={() => update(b, 'DECLINED')} className="lx-btn-danger">{t('ownerBookings.decline')}</button>}
+              {b.status === 'CONFIRMED' && <button type="button" disabled={busy} onClick={() => update(b, 'CANCELLED')} className="lx-btn-danger">{t('ownerBookings.cancel')}</button>}
+              {b.status !== 'PENDING' && <button type="button" disabled={busy} onClick={() => update(b, 'PENDING')} className="lx-btn-paper">{t('ownerBookings.reopen')}</button>}
+              <button type="button" disabled={busy} onClick={() => update(b, b.status)} className="lx-btn-paper">{t('ownerBookings.saveNote')}</button>
             </div>
             {errors[b.id] && <p role="alert" className="mt-2 text-xs text-rose-700">{errors[b.id]}</p>}
           </article>

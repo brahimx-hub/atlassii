@@ -11,8 +11,8 @@ export const STATUS_STYLE = {
   CANCELLED: 'bg-stone-100 text-stone-600 border-stone-200'
 };
 
-export const CARD = 'bg-white border border-[#d9e3e2] rounded-2xl';
-export const FIELD = 'bg-white border border-[#d9e3e2] rounded-xl px-3 py-2 text-sm text-[#0d3d45] focus:outline-none focus:ring-2 focus:ring-[#c2412a]/30';
+export const CARD = 'lx-card';
+export const FIELD = 'lx-field border rounded-xl px-3 py-2 min-h-10 text-sm';
 
 /** Dates and money in the reader's language */
 export function useFormat() {
@@ -48,7 +48,7 @@ export function LoadError({ onRetry }) {
 export function SectionTitle({ children, aside }) {
   return (
     <div className="flex items-end justify-between gap-3 mb-3">
-      <h2 className="text-sm font-bold text-[#0d3d45]">{children}</h2>
+      <h2 className="font-semibold">{children}</h2>
       {aside}
     </div>
   );

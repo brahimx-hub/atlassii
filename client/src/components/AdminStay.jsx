@@ -10,11 +10,11 @@ import { cleanPricingRule } from '../lib/stayPrice';
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const API = API_BASE.endsWith('/') ? API_BASE.slice(0, -1) : API_BASE;
 
-const FIELD = 'w-full px-3 py-2 bg-[#fcfaf7] border border-[#e7e2d8] rounded-xl text-sm text-[#19221f] focus:outline-none focus:border-[#bd6b46]';
-const LABEL = 'text-xs font-semibold text-[#19221f]';
+const FIELD = 'w-full px-3 py-2 bg-[#fcfaf7] border border-[#e0d6c9] rounded-xl text-sm text-[#2a211c] focus:outline-none focus:border-[#9a4f28]';
+const LABEL = 'text-xs font-semibold text-[#2a211c]';
 const BTN = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer disabled:opacity-50';
-const BTN_MAIN = `${BTN} bg-[#19221f] text-white border-[#19221f] hover:bg-[#30403a]`;
-const BTN_SOFT = `${BTN} bg-white text-[#19221f] border-[#e7e2d8] hover:border-[#bd6b46]`;
+const BTN_MAIN = 'lx-btn';
+const BTN_SOFT = `${BTN} bg-white text-[#2a211c] border-[#e0d6c9] hover:border-[#9a4f28]`;
 const BTN_DANGER = `${BTN} bg-white text-rose-700 border-rose-200 hover:bg-rose-50`;
 
 export const UNIT_KINDS = [['ROOM', 'Chambre'], ['APARTMENT', 'Appartement'], ['SUITE', 'Suite'], ['STUDIO', 'Studio']];
@@ -59,7 +59,7 @@ export function StayEditor({ listing, token, onSaved }) {
   return (
     <div className="mt-3 mb-3 flex flex-col gap-3">
       {hasRooms ? (
-        <p className="text-xs text-[#55605b]">Résidence avec plusieurs logements : le prix et le nombre de personnes se règlent sur chaque logement ci-dessous.</p>
+        <p className="text-xs text-[#5c4f45]">Résidence avec plusieurs logements : le prix et le nombre de personnes se règlent sur chaque logement ci-dessous.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <label className={LABEL}>Prix par nuit (MAD)
@@ -74,14 +74,14 @@ export function StayEditor({ listing, token, onSaved }) {
 
       <label className={LABEL}>Emplacement exact (lien Google Maps)
         <input type="url" value={mapsLink} onChange={e => setMapsLink(e.target.value)} placeholder="https://maps.app.goo.gl/…" className={`${FIELD} mt-1`} />
-        <span className="block mt-1 text-[11px] font-normal text-[#7d8882]">
+        <span className="block mt-1 text-[11px] font-normal text-[#6f6055]">
           {pinned ? `Position enregistrée : ${listing.latitude}, ${listing.longitude}. Collez un nouveau lien pour la changer.` : 'Aucune position : la carte montre seulement la ville. Dans Google Maps, touchez le bâtiment, « Partager », puis collez le lien ici.'}
         </span>
       </label>
 
       <fieldset className="p-3 rounded-xl bg-[#fcfaf7] border border-[#efeae1] flex flex-col gap-2">
-        <legend className="px-1 text-xs font-semibold text-[#55605b]">Comparaison des prix (affichée sur la page)</legend>
-        <p className="text-[11px] text-[#7d8882]">Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement : un nom (401) ou plusieurs séparés par des virgules (101, 102, 103) ; vide = toute la résidence. Le nom du site s’affiche flouté sur la page.</p>
+        <legend className="px-1 text-xs font-semibold text-[#5c4f45]">Comparaison des prix (affichée sur la page)</legend>
+        <p className="text-[11px] text-[#6f6055]">Prix par nuit du même logement sur un autre site, frais compris, avec la date où vous l’avez vu. Un prix vu il y a plus de 30 jours n’est plus affiché. Logement : un nom (401) ou plusieurs séparés par des virgules (101, 102, 103) ; vide = toute la résidence. Le nom du site s’affiche flouté sur la page.</p>
         {compare.map((r, i) => {
           const setRow = (key) => (e) => setCompare(list => list.map((x, j) => (j === i ? { ...x, [key]: e.target.value } : x)));
           return (
@@ -122,7 +122,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
   const toggle = (key, item) => setForm(f => ({ ...f, [key]: f[key].includes(item) ? f[key].filter(x => x !== item) : [...f[key], item] }));
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave(form, own); }} className="flex flex-col gap-3 p-3 rounded-xl border border-[#e7e2d8] bg-white">
+    <form onSubmit={(e) => { e.preventDefault(); onSave(form, own); }} className="flex flex-col gap-3 p-3 rounded-xl border border-[#e0d6c9] bg-white">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <label className={LABEL}>Nom
           <input required maxLength={80} value={form.name} onChange={set('name')} placeholder="Chambre 101" className={`${FIELD} mt-1`} />
@@ -146,7 +146,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
         </label>
       </div>
       <fieldset className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-[#fcfaf7] border border-[#efeae1]">
-        <legend className="px-1 text-xs font-semibold text-[#55605b]">Séjour long (facultatif)</legend>
+        <legend className="px-1 text-xs font-semibold text-[#5c4f45]">Séjour long (facultatif)</legend>
         <label className={LABEL}>À partir de (nuits)
           <input type="number" min="2" max="365" inputMode="numeric" value={form.longStayNights} onChange={set('longStayNights')} placeholder="7" className={`${FIELD} mt-1`} />
         </label>
@@ -156,7 +156,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
         <label className={LABEL}>Sur appel à partir de (nuits)
           <input type="number" min="2" max="365" inputMode="numeric" value={form.callFromNights} onChange={set('callFromNights')} placeholder="30" className={`${FIELD} mt-1`} />
         </label>
-        <p className="col-span-full text-[11px] text-[#7d8882]">Exemple : 7 nuits et plus à 350 MAD la nuit ; à partir de 30 nuits, le client appelle pour négocier (pas de réservation en ligne). Laissez vide pour ne rien changer.</p>
+        <p className="col-span-full text-[11px] text-[#6f6055]">Exemple : 7 nuits et plus à 350 MAD la nuit ; à partir de 30 nuits, le client appelle pour négocier (pas de réservation en ligne). Laissez vide pour ne rien changer.</p>
       </fieldset>
       <div>
         <span className={`${LABEL} block mb-1`}>Équipements du logement</span>
@@ -165,7 +165,7 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
             const on = form.amenities.includes(key);
             return (
               <button key={key} type="button" aria-pressed={on} onClick={() => toggle('amenities', key)}
-                className={`px-2.5 py-1.5 rounded-xl border text-xs inline-flex items-center gap-1.5 cursor-pointer ${on ? 'bg-[#0d3d45] border-[#0d3d45] text-white' : 'bg-white border-[#e7e2d8] text-[#30403a]'}`}>
+                className={`px-2.5 py-1.5 rounded-xl border text-xs inline-flex items-center gap-1.5 cursor-pointer ${on ? 'bg-[#2a211c] border-[#2a211c] text-white' : 'bg-white border-[#e0d6c9] text-[#453930]'}`}>
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />{t(`stay.amenity.${key}`)}
               </button>
             );
@@ -175,14 +175,14 @@ function UnitForm({ value, photos, onSave, onCancel, busy }) {
       <fieldset>
         <legend className={`${LABEL} mb-1`}>Photos de ce logement ({own.length}) — la première est la photo principale</legend>
         <PhotoManager photos={own} setPhotos={setOwn} />
-        <p className="text-[11px] text-[#7d8882] mt-2">Une photo retirée d’ici retourne dans les photos de la résidence.</p>
+        <p className="text-[11px] text-[#6f6055] mt-2">Une photo retirée d’ici retourne dans les photos de la résidence.</p>
         {others.length > 0 && (
           <details className="mt-2">
-            <summary className="text-xs font-semibold text-[#19221f] cursor-pointer">Choisir parmi les photos déjà sur le site ({others.length})</summary>
+            <summary className="text-xs font-semibold text-[#2a211c] cursor-pointer">Choisir parmi les photos déjà sur le site ({others.length})</summary>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mt-2">
               {others.map((url, i) => (
                 <button key={url} type="button" aria-label={`Ajouter la photo ${i + 1} à ce logement`} onClick={() => setOwn((list) => [...list, { id: url, url }])}
-                  className="relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#bd6b46] cursor-pointer">
+                  className="relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-[#9a4f28] cursor-pointer">
                   {isImageMedia(url) ? <img src={resolveMediaUrl(url)} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="text-[10px]">vidéo</span>}
                 </button>
               ))}
@@ -241,28 +241,28 @@ export function UnitsEditor({ listing, token, onChanged }) {
   const kindLabel = (k) => UNIT_KINDS.find(([key]) => key === k)?.[1] || k;
 
   return (
-    <div className="flex flex-col gap-2 pt-3 border-t border-[#e7e2d8]">
+    <div className="flex flex-col gap-2 pt-3 border-t border-[#e0d6c9]">
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-sm text-[#19221f]">Logements ({units.length})</strong>
+        <strong className="text-sm text-[#2a211c]">Logements ({units.length})</strong>
         {editing !== 'new' && (
           <button type="button" className={BTN_SOFT} onClick={() => setEditing('new')}><Plus className="w-3.5 h-3.5" />Ajouter un logement</button>
         )}
       </div>
       {units.length === 0 && editing !== 'new' && (
-        <p className="text-xs text-[#7d8882]">Aucun logement ajouté : le bien se réserve en entier. Pour une résidence, ajoutez ses chambres ou appartements (chacun a son prix, sa capacité et son calendrier).</p>
+        <p className="text-xs text-[#6f6055]">Aucun logement ajouté : le bien se réserve en entier. Pour une résidence, ajoutez ses chambres ou appartements (chacun a son prix, sa capacité et son calendrier).</p>
       )}
       {editing === 'new' && <UnitForm value={blankUnit(units.length)} photos={photos} busy={busy} onSave={save} onCancel={() => setEditing(null)} />}
       {units.map((u) => (editing === u.id ? (
         <UnitForm key={u.id} value={formOf(u)} photos={photos} busy={busy} onSave={save} onCancel={() => setEditing(null)} />
       ) : (
-        <div key={u.id} className={`flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-[#e7e2d8] ${u.status === 'PAUSED' ? 'bg-[#f0ede6] opacity-75' : 'bg-white'}`}>
+        <div key={u.id} className={`flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-[#e0d6c9] ${u.status === 'PAUSED' ? 'bg-[#f0ede6] opacity-75' : 'bg-white'}`}>
           {u.images?.[0] && isImageMedia(u.images[0].url)
             ? <img src={resolveMediaUrl(u.images[0].url)} alt="" className="w-12 h-12 rounded-lg object-cover" />
             : <span className="w-12 h-12 rounded-lg bg-[#f0ede6]" />}
           <div className="flex-1 min-w-40 text-sm">
-            <strong className="text-[#19221f]">{u.name}</strong>
-            <span className="text-xs text-[#55605b]"> · {kindLabel(u.kind)}{u.status === 'PAUSED' && ' · en pause'}</span>
-            <div className="text-xs text-[#55605b]" dir="ltr">
+            <strong className="text-[#2a211c]">{u.name}</strong>
+            <span className="text-xs text-[#5c4f45]"> · {kindLabel(u.kind)}{u.status === 'PAUSED' && ' · en pause'}</span>
+            <div className="text-xs text-[#5c4f45]" dir="ltr">
               {u.basePrice > 0 ? `${new Intl.NumberFormat('fr-MA').format(u.basePrice)} MAD / nuit` : 'Prix sur demande'}{u.pricingRule?.longStayNights ? ` (${new Intl.NumberFormat('fr-MA').format(u.pricingRule.longStayPrice)} dès ${u.pricingRule.longStayNights} nuits)` : ''}{u.pricingRule?.callFromNights ? ` · sur appel dès ${u.pricingRule.callFromNights} nuits` : ''} · {u.maxGuests} pers. · {u.images?.length || 0} photos · {u.bookingCount} réservations
             </div>
           </div>
