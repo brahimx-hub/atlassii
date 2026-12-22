@@ -1,7 +1,8 @@
-// node render.cjs        whole video -> out.mp4 (4 browsers side by side)
-// node render.cjs s      check stills -> stills/
+// node render.cjs apartment            whole video -> apartment.mp4 (4 browsers side by side)
+// node render.cjs offer s [1,2.5,...]   check stills -> stills/
+// if NAME.wav is there it becomes the sound
 const { chromium } = require('playwright'), fs = require('fs'), { execFileSync } = require('child_process');
-const FPS = 30, STILLS = process.argv[2] === 's', DIR = STILLS ? 'stills' : 'frames', WORKERS = 4;
+const FPS = 30, NAME = process.argv[2] || 'apartment', STILLS = process.argv[3] === 's', DIR = STILLS ? 'stills' : 'frames', WORKERS = 4;
 process.chdir(__dirname);
 fs.rmSync(DIR, { recursive: true, force: true });
 fs.mkdirSync(DIR);
@@ -11,10 +12,10 @@ fs.mkdirSync(DIR);
     const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
     const p = await b.newPage();
     p.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
-    await p.goto('file://' + __dirname + '/apartment.html');
+    await p.goto('file://' + __dirname + `/${NAME}.html`);
     await p.evaluate(() => ready.then(() => 1));
     const end = await p.evaluate(() => END);
-    list ||= STILLS ? (process.argv[3] || '.5,1,1.1,1.2,2,2.9,3.4,3.6,4,4.3,5,5.6,6.1,6.8,7.75,7.85,7.95,8.1,8.5,9.8').split(',').map(Number)
+    list ||= STILLS ? (process.argv[4] || '.5,1,1.1,1.2,2,2.9,3.4,3.6,4,4.3,5,5.6,6.1,6.8,7.75,7.85,7.95,8.1,8.5,9.8').split(',').map(Number)
       : Array.from({ length: Math.round(end * FPS) }, (_, i) => i / FPS);
     while (next < list.length) {
       const n = next++;
@@ -23,6 +24,6 @@ fs.mkdirSync(DIR);
     }
     await b.close();
   }));
-  if (!STILLS) execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', 'frames/%04d.jpg', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-    '-c:v', 'libx264', '-crf', '21', '-maxrate', '12M', '-bufsize', '24M', '-preset', 'medium', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', 'out.mp4'], { stdio: 'inherit' });
+  if (!STILLS) execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', 'frames/%04d.jpg', ...(fs.existsSync(NAME + '.wav') ? ['-i', NAME + '.wav', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []), '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    '-c:v', 'libx264', '-crf', '21', '-maxrate', '12M', '-bufsize', '24M', '-preset', 'medium', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', NAME + '.mp4'], { stdio: 'inherit' });
 })();

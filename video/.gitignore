@@ -3,3 +3,5 @@ stills
 frames
 *.mp4
 package-lock.json
+*.wav
+clips
