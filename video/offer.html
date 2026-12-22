@@ -190,9 +190,9 @@ function price(){const a=S.price,win=S.win;
   const wk=io(P(S.week,S.week+.45)),y=mix(900,1010,wk),k=out(P(win,win+.22)),rl=io(P(S.week+1.05,S.week+1.6));const bump=1+.09*Math.exp(-6*Math.max(0,t-S.week-1.6))*(t>S.week+1.6?1:0);
   g.save();g.translate(540,y);const z=mix(2.6,1,k)*(1+.02*L*(1-wk))*bump;g.scale(z,z);const sh=(1-P(win,win+.35))*18;g.translate(Math.sin(t*90)*sh,Math.cos(t*77)*sh);if(rl>0)roll(mix(400,350,rl),0,0,500,rl>=1?RED:TEAL);else roll(400,0,0,500,TEAL);g.restore();
   ring(540,960,win,WHITE,1100,50);ring(540,960,win+.12,TEAL,900,24);
-  T('درهم لليلة',540,mix(1275,1345,wk),130,TEAL,win+.4,{al:'center'});T('حنا غير',540,560,130,TEAL,win+.25,{al:'center',b:S.week+.15});
+  T('درهم لليلة',540,mix(1275,1345,wk),130,TEAL,win+.4,{al:'center'});T('كتبدا من',540,560,130,TEAL,win+.25,{al:'center',b:S.week+.15});
   T('حجزتي 7 أيام؟',540,440,130,TEAL,S.week+.15,{al:'center'});for(let i=0;i<7;i++){const q=back(P(S.week+.3+i*.1,S.week+.5+i*.1));if(q>0){const x=540+(3-i)*142;g.save();g.translate(x,620);g.scale(q,q);g.fillStyle=TEAL;g.beginPath();g.arc(0,0,60,0,7);g.fill();num(i+1,0,0,66,WHITE);g.restore()}}
-  T('كتبقى بـ',540,775,84,TEAL,S.week+.95,{al:'center'});ring(540,1010,S.week+1.6,WHITE,900,30)}}
+  T('كتبدا من',540,775,84,TEAL,S.week+.95,{al:'center'});ring(540,1010,S.week+1.6,WHITE,900,30)}}
 
 const URL='www.atlassii.com';
 function site(v){cream();const a=S.site,L=t-a,z=Math.exp(inn(P(a+2.5,a+3))*1.75);g.save();g.translate(540,980);g.scale(z,z);g.translate(-540,-980);
