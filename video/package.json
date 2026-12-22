@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": { "render": "node render.cjs", "stills": "node render.cjs s" },
+  "dependencies": { "@fontsource/alexandria": "^5.0.0" }
+}
