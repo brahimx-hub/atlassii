@@ -5,10 +5,10 @@
 @font-face{font-family:Alx;font-weight:700;src:url(node_modules/@fontsource/alexandria/files/alexandria-latin-700-normal.woff2);unicode-range:U+0000-00FF}
 body{margin:0;background:#000}</style><canvas id=c width=1080 height=1920></canvas><script src=clips/list.js></script><script>
 // Atlassi offer reel. The saffron dot of the logo tells the whole story. Cuts sit on a 120 BPM grid (0.5 s).
-const W=1080,H=1920,g=c.getContext('2d'),END=47.5;
+const W=1080,H=1920,g=c.getContext('2d'),END=49.5;
 const TEAL='#0d3d45',DEEP='#061f24',SAF='#f2b544',SAND='#e8d6b8',RED='#c2412a',WHITE='#fff';
 // scene starts
-const S={hook:0,city:2.5,brand:5.5,hotel:7.5,enter:10,types:12,bed:15.5,salon:18,gear:20.5,wet:23,view:25.5,park:28,wifi:30.5,price:33,win:36,week:38,site:40.5,bye:43.5};
+const S={hook:0,city:2.5,brand:5.5,hotel:7.5,desk:10,enter:12,types:14,bed:17.5,salon:20,gear:22.5,wet:25,view:27.5,park:30,wifi:32.5,price:35,win:38,week:40,site:42.5,bye:45.5};
 let t=0,frame=-1;
 const cl=x=>Math.min(1,Math.max(0,x)),P=(a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
 const out=x=>1-Math.pow(1-x,4),io=x=>x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2,soft=x=>x*x*(3-2*x),inn=x=>x*x*x;
@@ -124,6 +124,10 @@ function card(x,a,tiles,l1,l2,num){const L=t-a;if(L<-.05)return;const e=out(P(a-
  tiles.forEach(([k,fx,fy],i)=>{const q=out(P(a+.05+i*.1,a+.35+i*.1));shot(k,a,-w+(1-q)*2*w,i*th+(i?5:0),2*w,th-(i?5:0),1.08+Math.max(0,L)*.03,fx,fy)});g.restore();g.restore();
  g.fillStyle=SAF;const b=back(P(a+.45,a+.75));if(b>0){g.save();g.translate(x,1350);g.scale(b,b);g.beginPath();g.arc(0,0,62,0,7);g.fill();g.fillStyle=TEAL;g.direction='ltr';g.textAlign='center';g.font='700 76px Alx';g.fillText(num,0,27);g.restore()}
  T(l1,x,1520,96,WHITE,a+.5,{al:'center'});T(l2,x,1625,70,SAND,a+.65,{al:'center',wt:400})}
+// the front desk; the shot is cut below the official portrait on the wall
+function desk(v){teal();const a=S.desk,L=Math.max(0,t-a),y=662+(1-out(P(a-.1,a+.5)))*260;T('استقبال',540,470,215,WHITE,a+.15,{al:'center',how:'rise',d:.4});T('فالمستوى',540,612,110,SAF,a+.5,{al:'center'});
+ g.save();g.fillStyle=SAF;rr(-20,y-12,W+40,H,[96,96,0,0]);g.fill();rr(0,y,W,H,[84,84,0,0]);g.clip();shot('desk',a-.1,0,y,W,H-662,1.01+L*.03,.45,.3);g.restore()}
+
 function enter(){shot('walk',S.enter,0,0,W,H,1.02+Math.max(0,t-S.enter)*.03);topShade(.75);T('مرحبا',990,500,260,WHITE,S.enter+.25,{how:'rise',d:.4});T('بيك',990,730,200,SAF,S.enter+.6)}
 
 function types(){teal();
@@ -190,7 +194,7 @@ function price(){const a=S.price,win=S.win;
   T('حجزتي 7 أيام؟',540,440,130,TEAL,S.week+.15,{al:'center'});for(let i=0;i<7;i++){const q=back(P(S.week+.3+i*.1,S.week+.5+i*.1));if(q>0){const x=540+(3-i)*142;g.save();g.translate(x,620);g.scale(q,q);g.fillStyle=TEAL;g.beginPath();g.arc(0,0,60,0,7);g.fill();num(i+1,0,0,66,WHITE);g.restore()}}
   T('كتبقى بـ',540,775,84,TEAL,S.week+.95,{al:'center'});ring(540,1010,S.week+1.6,WHITE,900,30)}}
 
-const URL='www.atlassi.com';
+const URL='www.atlassii.com';
 function site(v){cream();const a=S.site,L=t-a,z=Math.exp(inn(P(a+2.5,a+3))*1.75);g.save();g.translate(540,980);g.scale(z,z);g.translate(-540,-980);
  ['دخل','ختار','ريزيرفي'].forEach((w,i)=>T(w,[950,725,330][i],400,i==2?120:96,i==2?RED:TEAL,a+[.35,.95,1.7][i],{al:'center'}));
  const up=(1-out(P(a-.1,a+.6)))*700,x=180,y=520+up+v*.3,w=720,h=1240;g.save();g.shadowColor='rgba(6,31,36,.45)';g.shadowBlur=90;g.shadowOffsetY=50;g.fillStyle='#0a1d21';rr(x-22,y-22,w+44,h+44,96);g.fill();g.restore();
@@ -210,8 +214,8 @@ function bye(){const a=S.bye,k=io(P(a-.05,a+.9)),s=Math.exp(mix(Math.log(105),Ma
  T(URL,540,1490,80,WHITE,a+1.4,{al:'center',ltr:true})}
 
 /* ---------- edit ---------- */
-const order=[hook,city,brand,hotel,enter,types,bed,salon,kit,wet,view,park,wifi,price,price,price,site,bye],starts=Object.values(S);
-const whips={hotel:'y',enter:'x',types:'y',bed:'x',salon:'x',wet:'y',park:'y',site:'y'},wt=Object.entries(whips).map(([k,d])=>[S[k],d]);
+const order=[hook,city,brand,hotel,desk,enter,types,bed,salon,kit,wet,view,park,wifi,price,price,price,site,bye],starts=Object.values(S);
+const whips={hotel:'y',desk:'y',enter:'x',types:'y',bed:'x',salon:'x',wet:'y',park:'y',site:'y'},wt=Object.entries(whips).map(([k,d])=>[S[k],d]);
 const whip=T0=>{const p=P(T0-.25,T0+.45);return p<.36?.5*Math.pow(p/.36,3):1-.5*Math.pow(cl(1-(p-.36)/.64),4)};
 function scene(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.fillStyle='#000';g.fillRect(0,0,W,H);
  const w=wt.find(([T0])=>t>T0-.25&&t<T0+.45);

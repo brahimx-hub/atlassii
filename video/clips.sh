@@ -19,6 +19,7 @@ cut tv     "$1" 41.14 1.2 "$slow" &
 cut ac     "$1" 51.04 1.2 "$slow" &
 cut fridge "$1" 92.26 1.1 "$slow" &
 cut heater "$1" 93.54 0.6 "$slow" &
+cut desk   "$2" 1.21 2.24 "fps=30,crop=720:836:0:444" &
 cut walk   "$2" 9.14 2.02 "fps=30" &
 wait
 # how many frames each shot has

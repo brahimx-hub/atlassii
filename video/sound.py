@@ -73,13 +73,14 @@ put('fx', 5.0, bell(n2f(86)), .22); put('fx', 4.5, riser(1.), .3)
 # --- the tour
 beat(S['brand'], S['price']); music(S['brand'], S['price'])
 put('fx', S['brand'], impact(), .8)
-for k in ('hotel', 'enter', 'types', 'bed', 'salon', 'wet', 'park', 'site'): put('fx', S[k] - .33, whoosh(), .5)
+for k in ('hotel', 'desk', 'enter', 'types', 'bed', 'salon', 'wet', 'park', 'site'): put('fx', S[k] - .33, whoosh(), .5)
 for t in (S['types'] + .3, S['types'] + 1.2): put('fx', t + .25, pop(300), .4)
 put('fx', S['salon'] + 1.15, bell(n2f(81)), .25); put('fx', S['gear'] - .45, whoosh(.6, .7), .5)
 for i in range(4): put('fx', S['gear'] + .28 + i * .5, clap(), .5); put('fx', S['gear'] + .28 + i * .5, pop(220), .5)
 put('fx', S['view'] - .4, whoosh(.8), .45); put('fx', S['view'] + .3, bell(n2f(78)), .2)
 put('fx', S['park'] + .15, filt(rng.standard_normal(int(SR * .9)), [1700, 2600], 'band') * np.sin(np.linspace(0, np.pi, int(SR * .9))) ** 2, .16); put('fx', S['park'] + 1.2, impact(.8), .5)
 for i in range(3): put('fx', S['wifi'] + .3 + i * .25, pop(600 + 200 * i), .4)
+for i in range(2): put('fx', S['desk'] + .5 + i * .16, bell(n2f(88)), .3)  # the desk bell
 # --- the price: drums stop, three hits, silence, then the drop
 p, w = S['price'], S['win']
 put('fx', p, impact(), .6); put('mus', p, pad([n2f(38), n2f(39)], 2.4, .1), .12)
@@ -92,7 +93,7 @@ beat(w, S['bye'] + 2); music(w, S['bye'] + 2, 1.15)
 for i in range(7): put('fx', S['week'] + .32 + i * .1, pop(480 + 60 * i), .3)
 for i in range(6): put('fx', S['week'] + 1.12 + i * .075, hat(.01), .25)
 put('fx', S['week'] + 1.6, impact(1.), .7); put('fx', S['week'] + 1.6, bell(n2f(86)), .3)
-for i in range(9): put('fx', S['site'] + .32 + i * .07, hat(.008), .28)
+for i in range(10): put('fx', S['site'] + .32 + i * .07, hat(.008), .28)
 put('fx', S['site'] + 2.1, pop(900), .6); put('fx', S['site'] + 2.2, bell(n2f(81)), .3); put('fx', S['site'] + 2.5, whoosh(.8, .6), .45)
 # --- goodbye
 b = S['bye']; put('fx', b + .1, whoosh(.8), .4); put('fx', b + .85, pop(500), .5)
