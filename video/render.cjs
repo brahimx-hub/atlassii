@@ -1,9 +1,28 @@
-const {chromium}=require('playwright'),{spawn}=require('child_process');
-require('fs').mkdirSync('stills',{recursive:true});
-(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const p=await b.newPage();p.on('pageerror',e=>console.log(e.message));
-await p.goto('file://'+__dirname+'/apartment.html');await p.evaluate(()=>ready.then(()=>1));
-const f=t=>p.evaluate(t=>{render(t);return c.toDataURL('image/jpeg',.97).split(',')[1]},t).then(s=>Buffer.from(s,'base64'));
-if(process.argv[2]=='s'){for(const t of [3,3.4,3.55,3.65,3.75,3.9,4.2,4.5,4.8,4.95,5.05,5.15,5.4,5.8,6.4,7.9])require('fs').writeFileSync(`stills/s_${t.toFixed(2)}.jpg`,await f(t))}
-else{const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-r','30','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-crf','16','-preset','slow','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart','out.mp4'],{stdio:['pipe','inherit','inherit']});
-for(let i=0;i<240;i++)if(!ff.stdin.write(await f(i/30)))await new Promise(r=>ff.stdin.once('drain',r));ff.stdin.end();await new Promise(r=>ff.on('close',r))}
-await b.close()})()
+// node render.cjs        whole video -> out.mp4 (4 browsers side by side)
+// node render.cjs s      check stills -> stills/
+const { chromium } = require('playwright'), fs = require('fs'), { execFileSync } = require('child_process');
+const FPS = 30, STILLS = process.argv[2] === 's', DIR = STILLS ? 'stills' : 'frames', WORKERS = 4;
+process.chdir(__dirname);
+fs.rmSync(DIR, { recursive: true, force: true });
+fs.mkdirSync(DIR);
+(async () => {
+  let list, next = 0;
+  await Promise.all(Array.from({ length: WORKERS }, async () => {
+    const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
+    const p = await b.newPage();
+    p.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
+    await p.goto('file://' + __dirname + '/apartment.html');
+    await p.evaluate(() => ready.then(() => 1));
+    const end = await p.evaluate(() => END);
+    list ||= STILLS ? (process.argv[3] || '.5,1,1.1,1.2,2,2.9,3.4,3.6,4,4.3,5,5.6,6.1,6.8,7.75,7.85,7.95,8.1,8.5,9.8').split(',').map(Number)
+      : Array.from({ length: Math.round(end * FPS) }, (_, i) => i / FPS);
+    while (next < list.length) {
+      const n = next++;
+      const s = await p.evaluate((t) => { render(t); return c.toDataURL('image/jpeg', .96).split(',')[1]; }, list[n]);
+      fs.writeFileSync(`${DIR}/${String(n).padStart(4, '0')}.jpg`, Buffer.from(s, 'base64'));
+    }
+    await b.close();
+  }));
+  if (!STILLS) execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', 'frames/%04d.jpg', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    '-c:v', 'libx264', '-crf', '21', '-maxrate', '12M', '-bufsize', '24M', '-preset', 'medium', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', 'out.mp4'], { stdio: 'inherit' });
+})();

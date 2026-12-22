@@ -11,34 +11,61 @@ const out=x=>1-Math.pow(1-x,4),io=x=>x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2,soft=x=>
 const back=x=>{const s=1.5;return 1+(s+1)*(x-1)**3+s*(x-1)**2};
 const img={};
 const load=(k,f)=>new Promise(r=>{const i=new Image;i.onload=()=>{img[k]=i;r()};i.src=f});
-window.ready=Promise.all([load('salon','../client/public/media/homes/sr-41af9ccd.jpg'),load('bed','../client/public/media/homes/sr-a3a7a1fb.jpg'),load('balc','../client/public/media/homes/sr-ebea08db.jpg'),
+window.ready=Promise.all([load('dsalon','depth/depth-41af9ccd.png'),load('dbed','depth/depth-a3a7a1fb.png'),load('dbalc','depth/depth-ebea08db.png'),load('salon','../client/public/media/homes/sr-41af9ccd.jpg'),load('bed','../client/public/media/homes/sr-a3a7a1fb.jpg'),load('balc','../client/public/media/homes/sr-ebea08db.jpg'),
  document.fonts.load('400 40px Alx','أa1'),document.fonts.load('600 40px Alx','أa1')]);
 g.imageSmoothingQuality='high';
-// photo covering the frame; z zoom, (fx,fy) point of the photo kept in view 0..1
-function photo(k,z,fx,fy){const i=img[k],s=Math.max(W/i.width,H/i.height)*z,w=i.width*s,h=i.height*s;g.drawImage(i,(W-w)*fx,(H-h)*fy,w,h)}
+// photo with real depth: near things move more than far ones when the camera moves (mx,my) or walks in (dz)
+const gc=document.createElement('canvas');gc.width=W;gc.height=H;const G=gc.getContext('webgl',{preserveDrawingBuffer:true});let U,tex={};
+function gl0(){const sh=(t,c)=>{const o=G.createShader(t);G.shaderSource(o,c);G.compileShader(o);if(!G.getShaderParameter(o,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(o));return o},p=G.createProgram();
+ G.attachShader(p,sh(G.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a*vec2(.5,-.5)+.5;gl_Position=vec4(a,0,1);}'));
+ G.attachShader(p,sh(G.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D c,d;uniform vec2 o,s,m;uniform float z;
+ void main(){vec2 u=o+v*s,q=u;for(int i=0;i<14;i++){float k=texture2D(d,q).r-.45;q=mix(q,u-m*k-(u-.5)*z*k,.6);}gl_FragColor=texture2D(c,clamp(q,.002,.998));}`));
+ G.linkProgram(p);G.useProgram(p);G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),G.STATIC_DRAW);G.enableVertexAttribArray(0);G.bindAttribLocation(p,0,'a');G.vertexAttribPointer(G.getAttribLocation(p,'a'),2,G.FLOAT,false,0,0);
+ U=n=>G.getUniformLocation(p,n);for(const k in img){const t=tex[k]=G.createTexture();G.bindTexture(G.TEXTURE_2D,t);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,img[k]);for(const w of [G.TEXTURE_WRAP_S,G.TEXTURE_WRAP_T])G.texParameteri(G.TEXTURE_2D,w,G.CLAMP_TO_EDGE);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR)}}
+function photo(k,z,fx,fy,mx=0,my=0,dz=0){if(!U)gl0();const i=img[k],s=Math.max(W/i.width,H/i.height)*z,w=W/(i.width*s),h=H/(i.height*s);
+ G.activeTexture(G.TEXTURE0);G.bindTexture(G.TEXTURE_2D,tex[k]);G.activeTexture(G.TEXTURE1);G.bindTexture(G.TEXTURE_2D,tex['d'+k]);G.uniform1i(U('c'),0);G.uniform1i(U('d'),1);
+ G.uniform2f(U('o'),(1-w)*fx,(1-h)*fy);G.uniform2f(U('s'),w,h);G.uniform2f(U('m'),mx,my);G.uniform1f(U('z'),dz);G.drawArrays(G.TRIANGLE_STRIP,0,4);g.drawImage(gc,0,0)}
 const outer=new Path2D('M4 60V32a28 28 0 0 1 56 0v28Z'),door=new Path2D('M18 60V34a14 14 0 0 1 28 0v26Z');
 const arch=new Path2D('M4 60V32a28 28 0 0 1 56 0v28H46V34a14 14 0 0 0-28 0v26H4Z');
 function bg(){const r=g.createRadialGradient(540,760,60,540,900,1250);r.addColorStop(0,'#1d5c66');r.addColorStop(.5,TEAL);r.addColorStop(1,DEEP);g.fillStyle=r;g.fillRect(0,0,W,H)}
 function shade(a){const l=g.createLinearGradient(0,820,0,H);l.addColorStop(0,'rgba(8,42,48,0)');l.addColorStop(.5,`rgba(8,42,48,${.74*a})`);l.addColorStop(1,`rgba(8,42,48,${.93*a})`);g.fillStyle=l;g.fillRect(-3000,800,7000,6000)}
 // text line rising out of a mask. p in, q out
-function line(s,x,y,size,wt,col,p,q=0,al='right'){if(p<=0||q>=1)return;g.save();g.direction='rtl';g.font=`${wt} ${size}px Alx`;g.textAlign=al;
- g.beginPath();g.rect(0,y-size*1.12,W,size*1.6);g.clip();g.globalAlpha=cl(p*1.6)*(1-q);g.fillStyle=col;g.fillText(s,x,y+(1-out(p))*size*1.5-soft(q)*size*.7);g.restore()}
+// every word rises out of its own mask, one after the other (gap in units of p)
+function line(s,x,y,size,wt,col,p,q=0,al='right',gap=.28){if(p<=0||q>=1)return;g.save();g.direction='rtl';g.font=`${wt} ${size}px Alx`;g.textAlign='right';
+ g.beginPath();g.rect(0,y-size*1.12,W,size*1.6);g.clip();g.fillStyle=col;const ws=s[0]=='\u2066'?[s]:s.split(' '),full=g.measureText(s).width,sp=g.measureText(' ').width;let X=al=='center'?x+full/2:x;
+ ws.forEach((w,i)=>{const k=cl(p*(1+gap*(ws.length-1))-gap*i);if(k>0){g.globalAlpha=cl(k*1.6)*(1-q);g.fillText(w,X,y+(1-out(k))*size*1.5-soft(q)*size*.7)}X-=g.measureText(w).width+sp});g.restore()}
 function pill(x,y,w,h,col,k){if(k<=0)return;g.save();g.translate(x,y);g.scale(k,k);g.fillStyle=col;g.beginPath();g.roundRect(-w/2,-h/2,w,h,h/2);g.fill();g.restore()}
-// the next room opens as a door in the middle of the current one and the camera walks through it
-function wipe(p,draw){if(p<=0)return;if(p>=1){draw();return}
- const S=Math.exp(mix(Math.log(1.5),Math.log(105),io(p)))*out(P(p,0,.3)),cy=mix(900,960,p),z=mix(.5,1,io(p));
- const shape=d=>{const hw=14*S+d,top=cy-11*S;g.beginPath();g.moveTo(540-hw,cy+15*S+d);g.lineTo(540-hw,top);g.arc(540,top,hw,Math.PI,0);g.lineTo(540+hw,cy+15*S+d);g.closePath()};
- g.fillStyle=SAF;shape(Math.min(16,S*1.5));g.fill();g.save();shape(0);g.clip();g.translate(540,cy);g.scale(z,z);g.translate(-540,-960);draw();g.restore()}
-const push=(t,a)=>1+.3*io(P(t,a-.15,a+.8));
+// smallest photo scale that still fills the doorway on screen
+const fill=(S,cy,y)=>1.02*Math.max(Math.min(14*S,540)/540,(y-Math.max(cy-25*S,0))/960,(Math.min(cy+15*S,H)-y)/960);
 function gate(S,cy,inside,dotK,archA=1){g.save();g.translate(540,cy);g.scale(S,S);g.translate(-32,-45);
  g.save();g.clip(door);const m=g.getTransform();g.setTransform(1,0,0,1,0,0);inside();g.restore();
  g.globalAlpha=archA;g.fillStyle='#fff';g.fill(arch);
  g.globalAlpha=1;if(dotK>0){g.fillStyle=SAF;g.beginPath();g.arc(32,43,7*dotK,0,7);g.fill()}g.restore()}
-const T1=3.3,T2=4.7,T3=6.1;
-function label(s,sub,t,a,b){const q=P(t,b-.3,b);line(sub,970,1375,46,400,SAND,P(t,a,a+.6),q);line(s,970,1500,112,600,'#fff',P(t,a+.1,a+.8),q);
+const T1=3.5,T2=6,T3=7.5,END=10; // cuts sit on a 120 BPM grid
+function salon(t){const p=P(t,0,T1+.5);photo('salon',mix(1.08,1.16,p),mix(.2,.34,p),.45,mix(-.03,.035,soft(p)),mix(.012,-.012,p),mix(-.02,.16,p))}
+function balc(t){const p=P(t,T2-.4,T3+.9);g.filter='brightness(1.22)';photo('balc',mix(1.06,1.14,p),mix(.3,.42,p),.25,mix(.035,-.03,soft(p)),0,mix(0,.16,p));g.filter='none'}
+function label(s,sub,t,a,b){const q=P(t,b-.3,b);line(sub,970,1375,46,400,SAND,P(t,a,a+.6),q);line(s,970,1500,112,600,'#fff',P(t,a+.1,a+.9),q);
  const u=out(P(t,a+.25,a+.95));if(u>0&&q<1){g.globalAlpha=1-q;g.fillStyle=SAF;g.fillRect(970-150*u,1556,150*u,8);g.globalAlpha=1}}
-function salon(t){photo('salon',mix(1.02,1.16,P(t,0,4.2))*push(t,T1),mix(.2,.32,P(t,0,4.2)),.45)}
-function title(t){const q=P(t,T1-.25,T1+.1);shade(soft(P(t,1.3,2)));
+// the bedroom as a printed poster: layers at different depths, each with its own share of the camera move (v = whip offset)
+function poster(t,v){const L=t-T1,dr=L*14,lay=f=>v*f;
+ const r=g.createRadialGradient(540,820,80,540,900,1250);r.addColorStop(0,'#fffdf8');r.addColorStop(.55,'#f0e4cf');r.addColorStop(1,'#c9b48e');g.fillStyle=r;g.fillRect(0,0,W,H);
+ g.save();g.translate(0,lay(.1)-dr*.4);g.strokeStyle='rgba(13,61,69,.22)';g.lineWidth=2;for(const [x,y,R] of [[540,60,520],[540,1860,520]]){g.beginPath();g.arc(x,y,R,0,7);g.stroke()}g.restore();
+ const sc=out(P(t,T1-.1,T1+.7));g.fillStyle=SAF;g.beginPath();g.arc(690,560+lay(.25)-dr*.8,350*sc,0,7);g.fill();
+ g.save();g.translate(690,560+lay(.25)-dr*.8);g.rotate(L*.12);g.setLineDash([3,17]);g.lineCap='round';g.lineWidth=6;g.strokeStyle='#c2412a';g.beginPath();g.arc(0,0,410*sc,0,7);g.stroke();g.restore();
+ // arch print hanging from its top, swinging to rest
+ const sw=L>-.2?.085*Math.exp(-2.1*Math.max(0,L))*Math.cos(5.2*L+.4):.085,z=1+.05*P(t,T1,T2);
+ g.save();g.translate(500,250+lay(.55)-dr*1.6);g.rotate(sw);g.scale(z,z);const a=d=>{g.beginPath();g.moveTo(-330-d,1010+d);g.lineTo(-330-d,330);g.arc(0,330,330+d,Math.PI,0);g.lineTo(330+d,1010+d);g.closePath()};
+ g.shadowColor='rgba(8,42,48,.45)';g.shadowBlur=70;g.shadowOffsetY=40;g.shadowOffsetX=20;g.fillStyle='#fff';a(20);g.fill();g.shadowColor='transparent';a(0);g.clip();
+ g.translate(-405,-130);g.scale(.75,.75);const p=P(t,T1-.3,T2+.3);photo('bed',mix(1.12,1.05,p),.78,.75,mix(.045,-.045,p),0,mix(0,.12,p));g.restore();
+ // small print
+ g.fillStyle=TEAL;g.save();g.translate(80,110+lay(.2));g.scale(1.05,1.05);g.fill(arch);g.fillStyle='#c2412a';g.beginPath();g.arc(32,43,7,0,7);g.fill();g.restore();
+ g.save();g.globalAlpha=1;g.direction='rtl';g.textAlign='right';g.font='600 34px Alx';g.fillStyle=TEAL;g.fillText('إقامة الرمال الحمراء',1000,1640+lay(.35));g.font='400 28px Alx';g.fillText('العيون',1000,1690+lay(.35));g.fillRect(80,1628+lay(.35),440,2);g.restore();
+ // headline over the print
+ const y=lay(.8)-dr*2.2;g.save();g.translate(0,y);g.shadowColor='rgba(8,42,48,.55)';g.shadowBlur=26;line('بيت',785,1190,110,400,'#fff',P(t,T1+.45,T1+.95));g.restore();
+ g.save();g.translate(0,y);line('النعاس',980,1500,230,600,TEAL,P(t,T1+.65,T1+1.3));g.restore();
+ // out-of-focus number passing in front of the lens
+ g.save();g.filter='blur(13px)';g.direction='ltr';g.textAlign='center';g.font='600 430px Alx';g.fillStyle='rgba(8,42,48,.93)';g.fillText('601',330-L*46,1990+lay(1.5)-dr*5);g.restore()}
+function title(t){const q=P(t,T1-.3,T1-.05);shade(soft(P(t,1.3,2)));
  line('إقامة الرمال الحمراء',970,1240,52,400,SAND,P(t,1.45,2.05),q);
  const n=Math.round(601*out(P(t,1.55,2.6)));const p=P(t,1.55,2.1);
  // fixed digit cells so the counter never shifts
@@ -46,21 +73,29 @@ function title(t){const q=P(t,T1-.25,T1+.1);shade(soft(P(t,1.3,2)));
   const s=String(n).padStart(3,'0');for(let i=0;i<3;i++)g.fillText(s[i],[540,730,910][i],1500+(1-out(p))*320-soft(q)*80);g.restore()}
  const v=back(P(t,2.5,2.95));if(P(t,2.5,2.95)>0&&q<1){g.globalAlpha=1-q;pill(300,1392,210,104,SAF,v);g.save();g.translate(300,1392);g.scale(v,v);g.direction='ltr';g.font='600 60px Alx';g.textAlign='center';g.fillStyle=TEAL;g.fillText('VIP',0,21);g.restore();g.globalAlpha=1}
  line('شقة بالليلة فالعيون',970,1610,52,400,'#fff',P(t,2.2,2.8),q)}
-window.render=t=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);
+const whip=(t,T)=>{const p=P(t,T-.45,T+.65);return p<.41?.5*Math.pow(p/.41,3.4):1-.5*Math.pow(cl(1-(p-.41)/.59),4.5)}; // speeds up, cuts at full speed, brakes
+function scene(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);
  if(t<T3){
-  const k=io(P(t,.35,1.75));const S=mix(Math.log(9.5),Math.log(105),k);
-  if(k<1){bg();const pz=mix(.42,1,k);gate(Math.exp(S)*mix(.94,1,out(P(t,0,.5))),mix(1010,960,k),()=>{g.translate(540,mix(985,960,k));g.scale(pz,pz);g.translate(-540,-960);salon(t);g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(8,42,48,${.35*(1-k)})`;g.fillRect(0,0,W,H)},1-soft(P(t,.2,.6)))}
-  else salon(t);
-  title(t);
-  wipe(P(t,T1-.15,T1+.8),()=>{photo('bed',mix(1.03,1.1,P(t,T1-.1,T2+.6))*push(t,T2),mix(.75,.6,P(t,T1,T2)),.6);shade(1);label('بيت النعاس','\u2066601 VIP\u2069',t,T1+.5,T2+.1)});
-  wipe(P(t,T2-.15,T2+.8),()=>{balc(t);shade(.8);label('بالكون','\u2066601 VIP\u2069',t,T2+.5,T3+.1)});
+  const k=io(P(t,.35,1.75)),S=mix(Math.log(9.5),Math.log(105),k),a=whip(t,T1),b=whip(t,T2);
+  const at=(y,f)=>{g.save();g.translate(0,y);g.beginPath();g.rect(0,-1,W,H+2);g.clip();f();g.restore()};
+  if(k<1){bg();const SS=Math.exp(S)*mix(.94,1,out(P(t,0,.5))),cy=mix(1010,960,k),py=mix(985,960,k),pz=Math.max(mix(.42,1,k),fill(SS,cy,py));gate(SS,cy,()=>{g.translate(540,py);g.scale(pz,pz);g.translate(-540,-960);salon(t);g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(8,42,48,${.35*(1-k)})`;g.fillRect(0,0,W,H)},1-soft(P(t,.2,.6)));title(t)}
+  else{if(a<1)at(-a*H,()=>{salon(t);title(t)});if(a>0&&b<1)at((1-a)*H-b*H,()=>poster(t,(1-a)*900-b*900));
+   if(b>0)at((1-b)*H,()=>{balc(t);shade(.8);label('بالكون','\u2066601 VIP\u2069',t,T2+.25,T3+.1)})}
  }else{
   const k=io(P(t,T3,T3+.95));const S=Math.exp(mix(Math.log(105),Math.log(8),k)),cy=mix(960,790,k);bg();
   const f=soft(P(t,T3+.55,T3+1)),d=P(t,T3+.8,T3+1.2);
-  gate(S,cy,()=>{const z=mix(1,.4,k);g.save();g.translate(540,cy);g.scale(z,z);g.translate(-540,-960);balc(t);shade(.8);g.restore();g.fillStyle=TEAL;g.globalAlpha=f;g.fillRect(0,0,W,H);g.globalAlpha=1},d>0?back(d):0);
+  gate(S,cy,()=>{const z=Math.max(mix(1,.4,k),fill(S,cy,cy));g.save();g.translate(540,cy);g.scale(z,z);g.translate(-540,-960);balc(t);shade(.8);g.restore();g.fillStyle=TEAL;g.globalAlpha=f;g.fillRect(0,0,W,H);g.globalAlpha=1},d>0?back(d):0);
   line('أطلسي',540,1130,150,600,'#fff',P(t,T3+.75,T3+1.35),0,'center');
   line('إقامتك فالعيون',540,1268,54,400,SAND,P(t,T3+.9,T3+1.5),0,'center');
   const b=P(t,T3+1.05,T3+1.5);if(b>0){const v=back(b)*(1+.025*Math.sin(Math.PI*P(t,T3+1.55,T3+1.95)));pill(540,1440,470,136,SAF,v);g.save();g.translate(540,1440);g.scale(v,v);g.direction='rtl';g.textAlign='center';g.font='600 58px Alx';g.fillStyle=TEAL;g.fillText('احجز دابا',0,16);g.restore()}
  }};
-function balc(t){g.filter='brightness(1.22)';photo('balc',mix(1.04,1.15,P(t,T2-.1,T3+.9)),mix(.3,.42,P(t,T2,T3)),.25);g.filter='none'}
+// film finish: light grain and dark corners
+const gr=[0,1,2,3].map(n=>{const k=document.createElement('canvas');k.width=k.height=540;const x=k.getContext('2d'),d=x.createImageData(540,540);let q=n*7919+1;for(let i=0;i<d.data.length;i+=4){q=(q*16807)%2147483647;d.data[i]=d.data[i+1]=d.data[i+2]=q&255;d.data[i+3]=255}x.putImageData(d,0,0);return k});
+const acc=document.createElement('canvas');acc.width=W;acc.height=H;const A=acc.getContext('2d');
+const fast=t=>[T1,T2].some(T=>t>T-.3&&t<T+.35)||(t>.8&&t<1.35)||(t>T3+.25&&t<T3+.75);
+window.render=t=>{const n=fast(t)?16:1;
+ for(let i=0;i<n;i++){scene(Math.max(0,t+(n>1?(i/n-.5)*.022:0)));if(n>1){A.globalAlpha=1/(i+1);A.drawImage(c,0,0)}}
+ g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(n>1)g.drawImage(acc,0,0);
+ const v=g.createRadialGradient(540,900,700,540,960,1250);v.addColorStop(0,'rgba(8,42,48,0)');v.addColorStop(1,'rgba(8,42,48,.32)');g.fillStyle=v;g.fillRect(0,0,W,H);
+ const f=Math.round(t*30);g.globalCompositeOperation='overlay';g.globalAlpha=.09;for(let x=0;x<2;x++)for(let y=0;y<4;y++)g.drawImage(gr[(f+x+y)%4],x*540,y*540);g.globalCompositeOperation='source-over';g.globalAlpha=1};
 </script>

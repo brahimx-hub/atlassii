@@ -1,4 +1,5 @@
 node_modules
 stills
+frames
 *.mp4
 package-lock.json
