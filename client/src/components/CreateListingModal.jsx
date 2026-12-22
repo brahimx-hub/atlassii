@@ -13,8 +13,8 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
 
   const [formData, setFormData] = useState({
     title: '',
-    purpose: 'SALE',
-    type: 'VILLA',
+    purpose: 'STAY', // the site is only about reservations
+    type: 'APARTMENT',
     city: 'Laayoune',
     neighborhood: '',
     price: '',
@@ -38,11 +38,10 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
-  const isRent = formData.purpose !== 'SALE'; // no title deed question for rentals and stays
   const isStay = formData.purpose === 'STAY';
 
   const moroccanCities = ['Laayoune'];
-  const moroccanTypes = ['Villa', 'Riad', 'Apartment', 'House', 'Studio', 'Land', 'Hotel', 'Room'];
+  const moroccanTypes = ['Apartment', 'Studio', 'Room', 'Hotel', 'Villa', 'Riad', 'House'];
   const availableConditions = ['New build', 'Excellent', 'Renovated', 'Restored heritage'];
   const availableAmenities = [
     'Private pool', 'Terrace', 'Sea view', 'Historic zellige', 
@@ -302,38 +301,18 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
               />
             </div>
 
-            {/* Purpose & Type */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">{t('createListing.purposeLabel')}</label>
-                <div className="flex gap-1 bg-[#ddebeb] p-1 rounded-xl">
-                  {['SALE', 'RENT', 'STAY'].map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, purpose: p })}
-                      className={`flex-1 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
-                        formData.purpose === p ? 'bg-white text-[#0d3d45] shadow-2xs' : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                    >
-                      {p === 'SALE' ? t('createListing.forSale') : p === 'RENT' ? t('createListing.forRent') : t('createListing.forStay')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">{t('createListing.typeLabel')}</label>
-                <select
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
-                >
-                  {moroccanTypes.map((typeName) => (
-                    <option key={typeName} value={typeName.toUpperCase()}>{translateType(typeName)}</option>
-                  ))}
-                </select>
-              </div>
+            {/* Type (every listing here is a stay by the night) */}
+            <div>
+              <label className="block font-semibold text-stone-700 mb-1">{t('createListing.typeLabel')}</label>
+              <select
+                value={formData.type}
+                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#c2412a] cursor-pointer"
+              >
+                {moroccanTypes.map((typeName) => (
+                  <option key={typeName} value={typeName.toUpperCase()}>{translateType(typeName)}</option>
+                ))}
+              </select>
             </div>
 
             {/* City & Neighborhood */}
@@ -375,7 +354,7 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                   min="1"
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                  placeholder="e.g. 3500000"
+                  placeholder="e.g. 400"
                   className="w-full bg-white border border-[#d9e3e2] rounded-xl px-3.5 py-2.5 font-mono font-bold text-[#0d3d45] focus:outline-none focus:ring-1 focus:ring-[#c2412a]"
                 />
               </div>
@@ -441,40 +420,6 @@ export function CreateListingModal({ onClose, currentUser, onListingCreated, onS
                     <option key={cond} value={cond}>{translateCondition(cond)}</option>
                   ))}
                 </select>
-              </div>
-            </div>
-
-            {/* Title Status (Statut Foncier) — only applicable to sale */}
-            <div className={`transition-opacity duration-300 ${isRent ? 'opacity-50' : 'opacity-100'}`}>
-              <label className="block font-semibold text-stone-700 mb-1 flex items-center gap-2">
-                <span>{t('createListing.titleStatusLabel')}</span>
-                {isRent && (
-                  <span className="text-[10px] font-medium text-stone-400 normal-case">
-                    {isRtl ? '(غير متاح للإيجار)' : '(non applicable en location)'}
-                  </span>
-                )}
-              </label>
-              <div className="flex gap-2 bg-[#ddebeb] p-1 rounded-xl">
-                {[
-                  { val: 'titled', labelKey: 'createListing.titled' },
-                  { val: 'untitled', labelKey: 'createListing.untitled' }
-                ].map(({ val, labelKey }) => (
-                  <button
-                    key={val}
-                    type="button"
-                    disabled={isRent}
-                    onClick={() => { if (!isRent) setFormData({ ...formData, titleStatus: val }); }}
-                    className={`flex-1 py-1.5 rounded-lg font-semibold transition-all duration-300 ${
-                      isRent
-                        ? 'cursor-not-allowed text-stone-400'
-                        : formData.titleStatus === val
-                          ? 'bg-white text-[#0d3d45] shadow-2xs cursor-pointer'
-                          : 'text-stone-600 hover:text-stone-900 cursor-pointer'
-                    }`}
-                  >
-                    {t(labelKey)}
-                  </button>
-                ))}
               </div>
             </div>
 

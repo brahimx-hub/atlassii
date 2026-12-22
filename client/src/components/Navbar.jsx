@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Heart, User, LogOut, FileText, ChevronDown, Menu, X, CheckCircle, CalendarCheck, LayoutDashboard } from 'lucide-react';
+import { Plus, Heart, User, LogOut, ChevronDown, Menu, X, CheckCircle, CalendarCheck, LayoutDashboard } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { Logo } from './Logo';
@@ -10,11 +10,10 @@ export function Navbar({
   savedCount,
   onOpenAuth,
   onOpenCreateListing,
-  onOpenCreateRequest,
   onOpenOwnerSpace,
   onOpenMyStays,
   onLogout,
-  onFilterByPurpose,
+  onShowStays,
   onShowFavoritesOnly,
   isFavoritesFilterActive,
   solid = false // a page with no photo under the bar (a stay's own page)
@@ -63,11 +62,8 @@ export function Navbar({
         {/* Desktop Nav */}
         <nav className="hidden xl:flex items-center gap-7 text-sm">
           {[
-            [t('nav.buy'), () => { onFilterByPurpose('SALE'); scrollTo('discover'); }],
-            [t('nav.rent'), () => { onFilterByPurpose('RENT'); scrollTo('discover'); }],
-            [t('stay.navLabel'), () => scrollTo('stays')],
-            [t('home.navAreas'), () => scrollTo('quartiers')],
-            [t('home.navRequest'), onOpenCreateRequest],
+            [t('reserve.nav'), onShowStays],
+            [t('myStays.menu'), onOpenMyStays],
             [t('home.navAbout'), () => scrollTo('about')],
           ].map(([label, onClick]) => (
             <button key={label} type="button" onClick={onClick} className="py-2 hover:underline underline-offset-8 decoration-2 cursor-pointer">
@@ -88,7 +84,7 @@ export function Navbar({
             className="hidden md:inline-flex items-center gap-2 px-5 h-11 rounded-full text-sm font-medium whitespace-nowrap bg-white text-ink border border-line hover:border-brand transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#c2412a]" />
-            <span>{t('nav.postProperty')}</span>
+            <span>{t('reserve.addPlace')}</span>
           </button>
 
           {/* Saved Homes Button (phones use the bottom tabs) */}
@@ -97,8 +93,8 @@ export function Navbar({
             className={`relative h-11 min-w-11 px-3 rounded-full border hidden md:flex items-center justify-center gap-1.5 text-sm font-medium transition-colors cursor-pointer ${
               isFavoritesFilterActive ? 'bg-brand text-white border-brand' : 'bg-white text-ink border-line hover:border-brand'
             }`}
-            aria-label={t('nav.savedHomes')}
-            title={t('nav.savedHomes')}
+            aria-label={t('reserve.saved')}
+            title={t('reserve.saved')}
           >
             <Heart className={`w-4 h-4 ${savedCount > 0 ? 'fill-[#c2412a] text-[#c2412a]' : ''}`} />
             {savedCount > 0 && (
@@ -151,7 +147,7 @@ export function Navbar({
                         }}
                         className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-[#c2412a]" /> {t('nav.postNewProperty')}
+                        <Plus className="w-3.5 h-3.5 text-[#c2412a]" /> {t('reserve.addPlace')}
                       </button>
                       <button
                         onClick={() => {
@@ -173,15 +169,6 @@ export function Navbar({
                           <LayoutDashboard className="w-3.5 h-3.5 text-[#c2412a]" /> {t('owner.menu')}
                         </button>
                       )}
-                      <button
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          scrollTo('requests');
-                        }}
-                        className="w-full text-start px-4 py-2 hover:bg-[#f4f7f6] flex items-center gap-2.5 text-stone-700 cursor-pointer"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-stone-500" /> {t('nav.buyerRenterRequests')}
-                      </button>
                     </div>
 
                     <div className="border-t border-stone-100 pt-1">
@@ -239,43 +226,16 @@ export function Navbar({
             </div>
 
             <button
-              onClick={() => { onFilterByPurpose('ALL'); scrollTo('discover'); }}
+              onClick={() => { setMobileMenuOpen(false); onShowStays(); }}
               className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
-              {t('nav.allMoroccanHomes')}
-            </button>
-            <button
-              onClick={() => { onFilterByPurpose('SALE'); scrollTo('discover'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
-            >
-              {t('nav.propertiesForSale')}
-            </button>
-            <button
-              onClick={() => { onFilterByPurpose('RENT'); scrollTo('discover'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
-            >
-              {t('nav.propertiesForRent')}
-            </button>
-            <button
-              onClick={() => { setMobileMenuOpen(false); scrollTo('stays'); }}
-              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
-            >
-              {t('stay.navLabel')}
-            </button>
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenCreateRequest();
-              }}
-              className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer font-semibold"
-            >
-              {isRtl ? 'طلب مخصص' : 'Demande sur-mesure'}
+              {t('reserve.nav')}
             </button>
             <button
               onClick={() => scrollTo('about')}
               className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
-              {t('nav.philosophy')}
+              {t('home.navAbout')}
             </button>
             {currentUser && (
               <>
@@ -308,7 +268,7 @@ export function Navbar({
               }}
               className="text-start py-2 text-[#c2412a] font-semibold flex items-center gap-2 border-t border-[#d9e3e2] pt-3 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> {t('nav.postProperty')}
+              <Plus className="w-4 h-4" /> {t('reserve.addPlace')}
             </button>
           </motion.div>
         )}

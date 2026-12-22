@@ -3,6 +3,26 @@
 const s = (n) => (n === 1 ? '' : 's');
 
 export const english = {
+  reserve: {
+    savedTitle: 'Your saved places',
+    saved: 'Saved places',
+    familyTitle: 'A stay is planned together.',
+    familyDesc: 'Save the places you like, then send the list to your family. They open it without an account.',
+    familyStart: 'Choose places',
+    familyEmpty: 'Tap the heart on a place to start your list.',
+    headline: 'Book your stay in Laâyoune.',
+    sub: 'Apartments and rooms by the night, booked directly with Atlassi.',
+    nav: 'Book',
+    tabStays: 'Stays',
+    tabTrips: 'My stays',
+    addPlace: 'Add my place',
+    p1Title: 'Direct booking',
+    p1Desc: 'You book with Atlassi, with no middleman. The price shown is the price per night.',
+    p2Title: 'A real person in Laâyoune',
+    p2Desc: 'After your request, we call you to confirm. During your stay, we stay reachable on WhatsApp.',
+    p3Title: 'No payment on the site',
+    p3Desc: 'Nothing to pay on the site to send a booking request.',
+  },
   siteTitle: 'Atlassi',
   brandName: 'atlassi',
   ownerBookings: {

@@ -1,6 +1,26 @@
 // Comprehensive translations dictionary for Arabic and Français
 export const translations = {
   ar: {
+    reserve: {
+      savedTitle: 'الشقق اللي سجلتي',
+      saved: 'الشقق المسجلة',
+      familyTitle: 'الإقامة كتختارها مع العائلة.',
+      familyDesc: 'سجّل الشقق اللي عجباتك، ومن بعد صيفط اللائحة لعائلتك. كيحلّوها بلا ما يديرو حساب.',
+      familyStart: 'اختار الشقق',
+      familyEmpty: 'ضغط على القلب فوق شي شقة باش تبدا اللائحة ديالك.',
+      headline: 'احجز إقامتك فالعيون.',
+      sub: 'شقق وغرف بالليلة، كتحجزها مباشرة مع أطلسي.',
+      nav: 'حجز',
+      tabStays: 'إقامات',
+      tabTrips: 'حجوزاتي',
+      addPlace: 'زيد الشقة ديالي',
+      p1Title: 'حجز مباشر',
+      p1Desc: 'كتحجز مع أطلسي بلا وسيط. الثمن اللي كيبان هو ثمن الليلة.',
+      p2Title: 'شخص حقيقي فالعيون',
+      p2Desc: 'من بعد ما ترسل الطلب، كنعيطو ليك باش نأكدو. وخلال الإقامة كنبقاو معاك فالواتساب.',
+      p3Title: 'بلا خلاص فالموقع',
+      p3Desc: 'ما كاين حتى خلاص فالموقع باش ترسل طلب الحجز.',
+    },
     guestRate: {
       newGuest: 'كليان جديد: مازال ما تقيم',
       score: (avg, n) => `${avg} / 5 · ${n === 1 ? 'تقييم واحد' : n <= 10 ? `${n} تقييمات` : `${n} تقييم`}`,
@@ -209,8 +229,8 @@ export const translations = {
     // Brand & General
     brandName: 'أطلسي',
     brandTagline: 'دليل العمارة والعقارات الراقية في المغرب',
-    siteTitle: 'أطلسي — عمارة وعقارات راقية في المغرب',
-    siteDescription: 'اكتشف أرقى المساكن المغربية — من رياضات المدينة العتيقة وشقق طنجة المطلة على البحر إلى فيلات الأطلس الهادئة. تفاوض مباشر مع ملّاك موثوقين.',
+    siteTitle: 'أطلسي — احجز إقامتك فالعيون',
+    siteDescription: 'شقق وغرف بالليلة فالعيون، كتحجزها مباشرة مع أطلسي.',
     
     // Navbar
     nav: {
@@ -574,8 +594,8 @@ export const translations = {
     // CreateListingModal
     createListing: {
       kicker: 'أضف عقارك إلى أطلسي',
-      title: 'نشر عقار جديد',
-      subtitle: 'اعرض مسكنك لنخبة من المشترين والمكترين الباحثين عن العمارة المغربية الأصيلة.',
+      title: 'زيد الشقة ديالك',
+      subtitle: 'اعرض الشقة ولا الغرفة ديالك للحجز بالليلة على أطلسي.',
       titleLabel: 'عنوان العقار *',
       titlePlaceholder: 'مثلاً: رياض مجدد بفناء داخلي مشجر في قلب المدينة',
       purposeLabel: 'الغرض *',
@@ -643,7 +663,7 @@ export const translations = {
       registerTab: 'إنشاء حساب جديد',
       welcomeBackTitle: 'مرحباً بك مجدداً',
       joinTitle: 'الانضمام إلى أطلسي',
-      signInDesc: 'سجّل الدخول للوصول إلى عقاراتك المحفوظة، وتقديم العروض، والتواصل المباشر مع الملاك.',
+      signInDesc: 'سجّل الدخول باش تحجز، وتشوف الحجوزات ديالك والشقق اللي سجلتي.',
       registerDesc: 'أنشئ حسابك لإدراج العقارات وحفظ اختياراتك المعمارية المفضلة.',
       fullNameLabel: 'الاسم الكامل',
       fullNamePlaceholder: 'مثلاً: كريم البناني',
@@ -784,6 +804,26 @@ export const translations = {
   },
 
   fr: {
+    reserve: {
+      savedTitle: 'Vos logements enregistrés',
+      saved: 'Logements enregistrés',
+      familyTitle: 'Un séjour se prépare à plusieurs.',
+      familyDesc: 'Enregistrez les logements qui vous plaisent, puis envoyez la liste à vos proches. Ils l’ouvrent sans créer de compte.',
+      familyStart: 'Choisir des logements',
+      familyEmpty: 'Touchez le cœur sur un logement pour commencer votre liste.',
+      headline: 'Réservez votre séjour à Laâyoune.',
+      sub: 'Appartements et chambres à la nuit, réservés directement avec Atlassi.',
+      nav: 'Réserver',
+      tabStays: 'Séjours',
+      tabTrips: 'Mes séjours',
+      addPlace: 'Ajouter mon logement',
+      p1Title: 'Réservation directe',
+      p1Desc: 'Vous réservez avec Atlassi, sans intermédiaire. Le prix affiché est le prix de la nuit.',
+      p2Title: 'Une vraie personne à Laâyoune',
+      p2Desc: 'Après votre demande, on vous appelle pour confirmer. Pendant le séjour, on reste joignable sur WhatsApp.',
+      p3Title: 'Aucun paiement sur le site',
+      p3Desc: 'Rien à payer sur le site pour envoyer une demande de réservation.',
+    },
     guestRate: {
       newGuest: 'Nouveau client : pas encore noté',
       score: (avg, n) => `${avg} / 5 · ${n} avis`,
@@ -992,8 +1032,8 @@ export const translations = {
     // Brand & General
     brandName: 'atlassi',
     brandTagline: "Répertoire d'Immobilier & d'Architecture d'Exception au Maroc",
-    siteTitle: 'Atlassi — Immobilier de Prestige & Architecture au Maroc',
-    siteDescription: "Découvrez des demeures marocaines singulières — des riads historiques et appartements côtiers aux villas secrètes de l'Atlas. Négociation directe avec des propriétaires vérifiés.",
+    siteTitle: 'Atlassi — Réservez votre séjour à Laâyoune',
+    siteDescription: 'Appartements et chambres à la nuit à Laâyoune, réservés directement avec Atlassi.',
 
     // Navbar
     nav: {
@@ -1357,8 +1397,8 @@ export const translations = {
     // CreateListingModal
     createListing: {
       kicker: 'Publier sur Atlassi',
-      title: 'Publier une Demeure',
-      subtitle: "Présentez votre bien à des acheteurs et locataires qualifiés recherchant l'art de vivre marocain.",
+      title: 'Ajouter mon logement',
+      subtitle: 'Proposez votre appartement ou votre chambre à la réservation par nuit sur Atlassi.',
       titleLabel: "Titre de l'annonce *",
       titlePlaceholder: 'ex: Riad d’époque restauré avec patio arboré dans la Médina',
       purposeLabel: "Type d'opération *",
@@ -1426,7 +1466,7 @@ export const translations = {
       registerTab: 'Créer un compte',
       welcomeBackTitle: 'Bon retour parmi nous',
       joinTitle: 'Rejoindre Atlassi',
-      signInDesc: 'Connectez-vous pour retrouver vos biens favoris, formuler des offres et échanger avec les propriétaires.',
+      signInDesc: 'Connectez-vous pour réserver, suivre vos réservations et retrouver vos logements enregistrés.',
       registerDesc: 'Créez votre compte pour publier des biens et sauvegarder vos coups de cœur marocains.',
       fullNameLabel: 'Nom complet',
       fullNamePlaceholder: 'ex: Karim Bennani',

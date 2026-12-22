@@ -1,13 +1,13 @@
-import { Heart, Home, Plus, Search } from 'lucide-react';
+import { BedDouble, CalendarCheck, Heart, Home } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 
-export function MobileTabs({ savedCount, savedActive, onHomes, onSaved, onPost }) {
+export function MobileTabs({ savedCount, savedActive, onStays, onSaved, onTrips }) {
   const { t } = useLanguage();
   const tabs = [
     [Home, t('home.tabHome'), () => window.scrollTo({ top: 0 })],
-    [Search, t('home.tabHomes'), onHomes],
+    [BedDouble, t('reserve.tabStays'), onStays],
     [Heart, t('home.tabSaved'), onSaved, savedActive],
-    [Plus, t('home.tabPost'), onPost],
+    [CalendarCheck, t('reserve.tabTrips'), onTrips],
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-line grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
