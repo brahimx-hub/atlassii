@@ -5,3 +5,4 @@ frames
 package-lock.json
 *.wav
 clips
+voice.mp3
