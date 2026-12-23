@@ -85,3 +85,4 @@
 - The first visitor wears the red cap, denim jacket and green backpack of the guest in the real clips, so drawn and filmed shots can be mixed. The owner is drawn from the founder picture.
 - No voices yet: each character speaks through an instrument. When voices arrive, retime `say(...)`/`talk(...)` and `SAY` to them.
 - The last scene is the first one again (a new visitor, the same question).
+- User feedback on v1: people were too big next to the taxi. Rule: in one shot everything has one scale. Next to `uno` at scale s, a `person` is s x 0.4 (a Uno is 1.42 m high, a man 1.75 m); heads stay natural, not big. The user will send a cartoon portrait of themselves: use it for the owner.
