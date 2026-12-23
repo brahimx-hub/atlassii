@@ -134,7 +134,7 @@ function bye(){const a=S.bye,k=out(P(a-.05,a+.5));teal();g.translate(0,-LOW*.6);
 
 /* ---------- edit ---------- */
 const order=[air,gateS,sq,doors,price,alone,board,alive,offer,ask,book,keyS,salon,bye],starts=Object.values(S);
-const whips={gate:'x',sq:'y',price:'x',ask:'y',salon:'x'},wt=Object.entries(whips).filter(([k])=>!AD||k!='salon').map(([k,d])=>[S[k],d]);
+const whips={gate:'x',sq:'y',price:'x',ask:'y',salon:'x'},wt=Object.entries(whips).map(([k,d])=>[S[k],d]).filter(([q])=>!AD||CUT.some(([a,b])=>q>a&&q<b));
 function scene(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.fillStyle='#000';g.fillRect(0,0,W,H);const w=wt.find(([q])=>t>q-.25&&t<q+.45);
  if(w){const n=starts.indexOf(w[0]),k=whip(w[0]),y=w[1]=='y',D0=y?H:W;for(const [f,o] of [[order[n-1],-k*D0],[order[n],(1-k)*D0]]){if(Math.abs(o)>=D0-.5)continue;g.save();g.translate(y?0:-o,y?o:0);g.beginPath();g.rect(0,0,W,H);g.clip();f();g.restore()}}
  else{let n=0;while(starts[n+1]<=t)n++;g.save();order[n]();g.restore()}

@@ -21,6 +21,7 @@ def moved(t, pre=.02):  # -> [(new time, how long until the picture cuts away)];
         if a - pre <= t < b - .02 and o + t - a > -.02: out.append((max(0., o + t - a), b - t))
         o += b - a
     return out
+def when(t): return sum(min(max(t - a, 0), b - a) for a, b in CUT) if CUT else t  # a moment of the long film, on this film's clock
 T = lambda d: np.arange(int(SR * d)) / SR
 def filt(x, f, kind): return sosfilt(butter(2, np.array(f) / (SR / 2), kind, output='sos'), x, axis=0)
 noise = lambda d: rng.standard_normal(int(SR * d))

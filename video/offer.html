@@ -104,7 +104,7 @@ function city(){dark();const L=t-S.city;let i=0;while(i<3&&t>=hops[i+1])i++;
  if(t<6.55)dot(wx,wy,R*(t>6.1?mix(1,1.3,P(6.1,6.5)):1),2-sq,sq);g.restore();g.restore();
  const f=P(6.72,6.92);if(f>0){g.globalAlpha=f;sun();g.globalAlpha=1}}
 
-function pill(){const a=S.brand+1.1,b=S.price;if(t<a||t>b+.45)return;const k=back(P(a,a+.35)),go=io(P(b-.05,b+.4));g.save();g.globalAlpha=1-P(b+.25,b+.45);g.translate(mix(785,540,go),mix(190,930,go));const beat=1+.045*Math.exp(-7*((t%2)));g.scale(k*beat*mix(1,2,go),k*beat*mix(1,2,go));g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=30;g.fillStyle=t<S.hotel?TEAL:SAF;rr(-215,-52,430,104,52);g.fill();g.shadowColor='transparent';
+function pill(){const a=S.brand+1.1,b=S.price;if(t<a||t>b+.45)return;const k=back(P(a,a+.35)),go=io(P(b-.05,b+.4));g.save();g.globalAlpha=1-P(b+.25,b+.45);g.translate(mix(785,540,go),mix(window.CUT?208:190,930,go));const beat=1+.045*Math.exp(-7*((t%2)));g.scale(k*beat*mix(1,2,go),k*beat*mix(1,2,go));g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=30;g.fillStyle=t<S.hotel?TEAL:SAF;rr(-215,-52,430,104,52);g.fill();g.shadowColor='transparent';
  g.fillStyle=t<S.hotel?WHITE:TEAL;g.direction='rtl';g.textAlign='center';g.font='700 46px Alx';g.fillText('الثمن فاللخر',-32,16);
  g.strokeStyle=g.fillStyle;g.lineWidth=7;g.beginPath();g.arc(160,-9,13,Math.PI,0);g.stroke();rr(141,-9,38,32,7);g.fill();g.restore()}
 
@@ -215,7 +215,7 @@ function bye(){const a=S.bye,k=io(P(a-.05,a+.9)),s=Math.exp(mix(Math.log(105),Ma
 
 /* ---------- edit ---------- */
 const order=[hook,city,brand,hotel,desk,enter,types,bed,salon,kit,wet,view,park,wifi,price,price,price,site,bye],starts=Object.values(S);
-const whips={hotel:'y',desk:'y',enter:'x',types:'y',bed:'x',salon:'x',wet:'y',park:'y',site:'y'},wt=Object.entries(whips).map(([k,d])=>[S[k],d]);
+const whips={hotel:'y',desk:'y',enter:'x',types:'y',bed:'x',salon:'x',wet:'y',park:'y',site:'y'},wt=Object.entries(whips).map(([k,d])=>[S[k],d]).filter(([q])=>!window.CUT||CUT.some(([a,b])=>q>a&&q<b));
 const whip=T0=>{const p=P(T0-.25,T0+.45);return p<.36?.5*Math.pow(p/.36,3):1-.5*Math.pow(cl(1-(p-.36)/.64),4)};
 function scene(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.fillStyle='#000';g.fillRect(0,0,W,H);
  const w=wt.find(([T0])=>t>T0-.25&&t<T0+.45);

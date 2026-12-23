@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><script>
+// 30 s cut of offer.html for paid ads: the questions, the brand, the rooms, the price against the others, the site.
+// CUT = pieces of the long film [from, to], in its own seconds; sound.py (AD=1) moves every note and voice the same way.
+window.CUT=[[0,3],[7,9.5],[18.5,20.5],[23,27],[31,32.5],[35,43],[46,55]];
+const x=new XMLHttpRequest;x.open('GET','offer.html',false);x.send();document.write(x.responseText.replace('END=55','END=30'));
+</script><script>
+const full=window.render;window.render=x=>{let q=x+1e-6;for(const [a,b] of CUT){if(q<b-a)return full(a+q);q-=b-a}full(CUT.at(-1)[1]-1/30)};
+</script>

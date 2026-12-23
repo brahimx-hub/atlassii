@@ -90,3 +90,4 @@
 - Voices are in (`voices/`): owner, first visitor, second visitor; the rest speak through instruments. `story_sound.py` places them (`VO`) and writes `story/mouth.js`, which opens the mouths. "كتبدا من" is said in full silence, "ربعمية" lands with the hit.
 - Check a mix by transcribing it (sherpa-onnx omnilingual model from its GitHub releases reads Darija): every line must still be readable over the music.
 - Paid-ad cut, 30 s: `story-ad.html` lists the kept pieces (`CUT`); `AD=1 python story_sound.py` moves the notes and voices with them, so the music is played for the cut, not chopped. Opens on the price shock with a question on screen; words stay out of the top 250 px (`LOW`).
+- The offer film has a 30 s paid-ad cut too: `offer-ad.html` + `AD=1 python sound.py`. Kept: questions, brand, bedroom, equipment, parking, prices of others then 400, site, logo.

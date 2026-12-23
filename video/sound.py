@@ -1,7 +1,7 @@
 """Sound of offer.html -> offer.wav: voiceover (voice.mp3), score played on recorded instruments, and sound effects.
 The idea: the saffron dot is looking for its melody. Every closed door gives it a wrong note; at Atlassi it finds the
 three notes (At-la-ssi), and they come back with the booking and with the logo.
-Instruments and effects are in soundkit.py."""
+Instruments and effects are in soundkit.py. AD=1 makes offer-ad.wav, the sound of the 30 s cut (offer-ad.html)."""
 from soundkit import *
 p, w, b, end = S['price'], S['win'], S['bye'], S['bye'] + .5
 
@@ -13,6 +13,11 @@ VO = [(0, .92, .1), (1.2, 2.02, 1.2), (2.27, 3.05, 2.2), (3.36, 5.14, 3.55), (5.
       (45.74, 48.38, 46.1), (48.56, 49.18, 48.9), (49.42, 50.01, 49.65), (50.23, 51.6, 51), (51.82, 52.7, 52.5)]
 raw = subprocess.run('ffmpeg -v error -i voice.mp3 -af highpass=f=75,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=3,equalizer=f=3500:t=q:w=1:g=2 -ac 1 -ar 44100 -f f32le -', shell=True, check=True, capture_output=True).stdout
 raw = np.frombuffer(raw, np.float32).astype(float); voice = np.zeros(N)
+if CUT:  # the lines that are kept, never one over the other
+    kept, free = [], 0.
+    for a, b, at in VO:
+        for u, _ in moved(at, .06): u = max(u, free); kept.append((a, b, u)); free = u + b - a + .03
+    VO = kept
 for a, b, at in VO:
     a, b = max(0, a - .05), b + .09; x = raw[int(a * SR):int(b * SR)].copy(); f = int(.02 * SR)
     x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); i = int(max(0, at - .05) * SR); voice[i:i + len(x)] += x
@@ -74,7 +79,8 @@ music = band()
 # MUFFLE: bedroom = behind a wall, TV = small speaker, then the full room again
 def cross(x, y, a, z, f=.12): m = np.clip(np.minimum((time - a) / f, (z - time) / f + 1), 0, 1)[:, None]; return x * (1 - m) + y * m
 wall = filt(filt(music, 420, 'low'), 700, 'low') * 1.5; tv = np.tanh(filt(filt(music, 500, 'high'), 3200, 'low') * .9) * .8
-music = cross(cross(music, wall, S['bed'] - .1, S['salon'] + 1.1), tv, S['salon'] + 1.15, S['gear'] - .2, .06)
+music = cross(music, wall, when(S['bed'] - .1), when(S['salon'] + 1.1))
+if not CUT: music = cross(music, tv, S['salon'] + 1.15, S['gear'] - .2, .06)
 
 
 # ================= effects =================
@@ -133,14 +139,15 @@ talk = env > .8; v = voice / rms(voice[env > .5]) * .16
 def under(x, cut):  # makes room for the voice: a lot in the speech band, little in the bass
     lo = filt(x, 160, 'low'); return lo * 10 ** (-4 * env / 20)[:, None] + (x - lo) * 10 ** (-cut * env / 20)[:, None]  # cut can change over time
 music = np.tanh(music / np.percentile(np.abs(music), 99.8) * 1.1) * duck[:, None]
-music *= np.interp(time, [0, 7, p - .02, p, w - .02, w, END], [1.35, 1.1, 1.05, 1.1, 1.1, 1.25, 1.2])[:, None]
+music *= np.interp(time, [when(q) for q in (0, 7, p - .02, p, w - .02, w)] + [END], [1.35, 1.1, 1.05, 1.1, 1.1, 1.25, 1.2])[:, None]
 fx = np.tanh(fx / np.percentile(np.abs(fx), 99.8) * 1.0)
-hush = np.ones(N); a0, a1 = int(40.36 * SR), int(w * SR) - 600; hush[a0:a1] = 0; hush[a0 - 4000:a0] = np.linspace(1, 0, 4000)  # only her voice before 400
-m_, f_ = under(music * hush[:, None], np.interp(time, [0, 26.9, 27.1, 32.4, 32.6, 34.9, 35, w - .1, w, END], [7, 7, 11, 11, 13, 13, 8, 8, 16, 16])), under(fx * hush[:, None], np.interp(time, [w - .1, w, 42.9, 43], [5, 9, 9, 5]))
+hush = np.ones(N); a0, a1 = int(when(40.36) * SR), int(when(w) * SR) - 600; hush[a0:a1] = 0; hush[a0 - 4000:a0] = np.linspace(1, 0, 4000)  # only her voice before 400
+m_, f_ = under(music * hush[:, None], np.interp(time, [when(q) for q in (0, 26.9, 27.1, 32.4, 32.6, 34.9, 35, w - .1, w)] + [END], [7, 7, 11, 11, 13, 13, 8, 8, 16, 16])), under(fx * hush[:, None], np.interp(time, [when(q) for q in (w - .1, w, 42.9, 43)], [5, 9, 9, 5]))
 m_ *= .16 * 10 ** (-8 / 20) / rms(m_[talk]); f_ *= .16 * 10 ** (-10 / 20) / rms(f_[talk])
-bed = m_ + f_; mid = lambda x: filt(filt(x, 300, 'high'), 4000, 'low'); bm, vm = mid(bed), mid(v); marks = sorted(set(S.values()) | {END, 39.55, 40.4, 52.5})
+bed = m_ + f_; mid = lambda x: filt(filt(x, 300, 'high'), 4000, 'low'); bm, vm = mid(bed), mid(v); marks = sorted({when(q) for q in [*S.values(), 39.55, 40.4, 52.5]} | {END})
 for a, z in zip(marks, marks[1:]):
-    s_ = slice(int(a * SR), int(z * SR)); k = talk[s_]; dB = lambda x: 20 * np.log10(rms(x)); print('%5.1f-%4.1f  music %6.1f  effects %6.1f   voice over both, speech band: %5.1f dB' % (a, z, dB(m_[s_]), dB(f_[s_]), dB(vm[s_][k]) - dB(bm[s_][k])))
+    s_ = slice(int(a * SR), int(z * SR)); k = talk[s_]; k = k if k.any() else ~k; dB = lambda x: 20 * np.log10(rms(x)); print('%5.1f-%4.1f  music %6.1f  effects %6.1f   voice over both, speech band: %5.1f dB' % (a, z, dB(m_[s_]), dB(f_[s_]), dB(vm[s_][k]) - dB(bm[s_][k])))
 mix = ((bed + v[:, None]) * np.clip((END - time) / .06, 0, 1)[:, None])[:int(END * SR)]
-wavfile.write('offer.raw.wav', SR, (np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 1.1) * 30000).astype(np.int16))
-subprocess.run('ffmpeg -v error -y -i offer.raw.wav -af loudnorm=I=-14:TP=-1.2:LRA=11 -ar 44100 offer.wav && rm offer.raw.wav', shell=True, check=True)
+OUT = 'offer-ad' if CUT else 'offer'
+wavfile.write(OUT + '.raw.wav', SR, (np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 1.1) * 30000).astype(np.int16))
+subprocess.run(f'ffmpeg -v error -y -i {OUT}.raw.wav -af loudnorm=I=-14:TP=-1.2:LRA=11 -ar 44100 {OUT}.wav && rm {OUT}.raw.wav', shell=True, check=True)
