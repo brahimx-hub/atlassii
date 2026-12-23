@@ -1,11 +1,11 @@
 // node render.cjs apartment            whole video -> apartment.mp4 (4 browsers side by side)
 // node render.cjs offer s [1,2.5,...]   check stills -> stills/
+// node render.cjs offer p 60-74,900-929  redo only these frames of the last full render, then the video
 // if NAME.wav is there it becomes the sound
 const { chromium } = require('playwright'), fs = require('fs'), { execFileSync } = require('child_process');
-const FPS = 30, NAME = process.argv[2] || 'apartment', STILLS = process.argv[3] === 's', DIR = STILLS ? 'stills' : 'frames', WORKERS = 4;
+const FPS = 30, NAME = process.argv[2] || 'apartment', STILLS = process.argv[3] === 's', PATCH = process.argv[3] === 'p', DIR = STILLS ? 'stills' : 'frames', WORKERS = 4;
 process.chdir(__dirname);
-fs.rmSync(DIR, { recursive: true, force: true });
-fs.mkdirSync(DIR);
+if (!PATCH) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR); }
 (async () => {
   let list, next = 0;
   await Promise.all(Array.from({ length: WORKERS }, async () => {
@@ -16,11 +16,12 @@ fs.mkdirSync(DIR);
     await p.evaluate(() => ready.then(() => 1));
     const end = await p.evaluate(() => END);
     list ||= STILLS ? (process.argv[4] || '.5,1,1.1,1.2,2,2.9,3.4,3.6,4,4.3,5,5.6,6.1,6.8,7.75,7.85,7.95,8.1,8.5,9.8').split(',').map(Number)
+      : PATCH ? process.argv[4].split(',').flatMap((r) => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => (a + i) / FPS); })
       : Array.from({ length: Math.round(end * FPS) }, (_, i) => i / FPS);
     while (next < list.length) {
       const n = next++;
       const s = await p.evaluate((t) => { render(t); return c.toDataURL('image/jpeg', .96).split(',')[1]; }, list[n]);
-      fs.writeFileSync(`${DIR}/${String(n).padStart(4, '0')}.jpg`, Buffer.from(s, 'base64'));
+      fs.writeFileSync(`${DIR}/${String(PATCH ? Math.round(list[n] * FPS) : n).padStart(4, '0')}.jpg`, Buffer.from(s, 'base64'));
     }
     await b.close();
   }));

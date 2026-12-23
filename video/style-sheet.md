@@ -93,3 +93,12 @@
 - The offer film has a 30 s paid-ad cut too: `offer-ad.html` + `AD=1 python sound.py`. Kept: questions, brand, bedroom, equipment, parking, prices of others then 400, site, logo.
 - **Third film: "محكمة الأثمنة"** (40 s, like a scene of an anime episode). The user wants **people** on trial, not prices: a hotel receptionist (unnamed hotel) is the defendant, flashback of the 800 a night, the owner enters as the hero, the offer (400, and 350 for 7 days) plays as motion graphics inside the picture behind the judge, the room is stunned, the defendant panics. Storyboard: `court/board.html`, drawings in `court/` (Canva's image tool, file DAHeiGW2FiY).
 - The owner's character always follows the user's own sheet, `court/hero-sheet.png` (Canva media MAHeiGNfSc8): give it as the reference for every new drawing. Same for the receptionist (MAHeiBIflrE) and the customer (MAHeiNsPAEE).
+
+## Anime film (`court.html`, `court/engine.js`, `court_sound.py`): how it moves
+- Every action has 2-4 drawn key poses with the same framing (made as edits of one picture, then registered on it). Swap poses hard, no cross-fade.
+- Characters move on twos (12 poses a second), the camera on ones. Mouths flap in steps, from the subtitle times in `L`.
+- One shader per drawing: camera with real depth (`court/*.d.png`), soft local warps for breathing, jaw, hair and jacket. Keep |px| under 90 and pz under .2, or edges stretch.
+- Impact = 2 frames of ink (black/white), then shake + focus lines + ring. Focus lines must leave a face within .4 s.
+- A tool or hand that carries the action stays in the frame: check the raised gavel before zooming.
+- Subtitles never survive a cut. `node render.cjs court p 60-74,900-929` redoes only these frames.
+- Until the voices are recorded, instruments "talk" for each character (`TALK=0` removes them). When they come: change the times in `S` and `L`.
