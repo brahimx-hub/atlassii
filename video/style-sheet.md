@@ -87,3 +87,5 @@
 - The last scene is the first one again (a new visitor, the same question).
 - User feedback on v1: people were too big next to the taxi. Rule: in one shot everything has one scale. Next to `uno` at scale s, a `person` is s x 0.4 (a Uno is 1.42 m high, a man 1.75 m); heads stay natural, not big. The user will send a cartoon portrait of themselves: use it for the owner.
 - The owner is the user's own cartoon portrait (`story/me-image.js`), animated in a shader by `story/me.js`: mouth, eyelids, brows, head tilt, tablet. He stands frozen in the billboard, then steps out with his head over the frame. The tablet carries the Atlassi arch, not the maker's logo.
+- Voices are in (`voices/`): owner, first visitor, second visitor; the rest speak through instruments. `story_sound.py` places them (`VO`) and writes `story/mouth.js`, which opens the mouths. "كتبدا من" is said in full silence, "ربعمية" lands with the hit.
+- Check a mix by transcribing it (sherpa-onnx omnilingual model from its GitHub releases reads Darija): every line must still be readable over the music.
