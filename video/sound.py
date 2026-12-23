@@ -16,7 +16,9 @@ raw = np.frombuffer(raw, np.float32).astype(float); voice = np.zeros(N)
 if CUT:  # the lines that are kept, never one over the other
     kept, free = [], 0.
     for a, b, at in VO:
-        for u, _ in moved(at, .06): u = max(u, free); kept.append((a, b, u)); free = u + b - a + .03
+        for u, left in moved(at, .06):
+            if left < (b - a) / 2: continue  # belongs to the next scene, which is not here
+            u = max(u, free); kept.append((a, b, u)); free = u + b - a + .03
     VO = kept
 for a, b, at in VO:
     a, b = max(0, a - .05), b + .09; x = raw[int(a * SR):int(b * SR)].copy(); f = int(.02 * SR)
