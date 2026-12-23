@@ -3,23 +3,36 @@
 @font-face{font-family:Alx;font-weight:700;src:url(../node_modules/@fontsource/alexandria/files/alexandria-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+FE70-FEFF}
 @font-face{font-family:Alx;font-weight:400;src:url(../node_modules/@fontsource/alexandria/files/alexandria-latin-400-normal.woff2);unicode-range:U+0000-00FF}
 @font-face{font-family:Alx;font-weight:700;src:url(../node_modules/@fontsource/alexandria/files/alexandria-latin-700-normal.woff2);unicode-range:U+0000-00FF}
-*{box-sizing:border-box;margin:0}body{width:1600px;background:#0f3b43;color:#fff;font:400 32px/1.55 Alx;direction:rtl;padding:60px}
+*{box-sizing:border-box;margin:0}body{width:1600px;background:#0f3b43;color:#fff;font:400 27px/1.55 Alx;direction:rtl;padding:60px}
 h1{font-size:76px;line-height:1.3}header p{color:#f5b53d;font-size:36px;margin-bottom:50px}
-main{display:grid;grid-template-columns:1fr 1fr;gap:56px 48px}
-.f{position:relative;width:716px;height:1273px;overflow:hidden;border-radius:26px;background:#0f3b43}
-.f>div{position:absolute;left:0;top:0;width:1080px;height:1920px;transform:scale(.663);transform-origin:0 0;direction:ltr}
+main{display:grid;grid-template-columns:1fr 1fr 1fr;gap:50px 35px}
+.f{position:relative;width:470px;height:836px;overflow:hidden;border-radius:26px;background:#0f3b43}
+.f>div{position:absolute;left:0;top:0;width:1080px;height:1920px;transform:scale(.4352);transform-origin:0 0;direction:ltr}
 .f img{position:absolute}.f b{position:absolute;right:20px;top:20px;background:#f5b53d;color:#0f3b43;border-radius:16px;padding:4px 20px;font-size:32px}
-.n{color:#f5b53d;font-weight:700;margin-top:18px}.q{font-weight:700;font-size:36px}
-</style><header><h1>محكمة الأثمنة</h1><p>الستوريبورد · ستيل أنمي · 25 ثانية</p></header><main></main><script>
-// Storyboard of the "price court" ad. The drawings are 1080x1920; the owner's own portrait is set into the judge's picture frame.
+.n{color:#f5b53d;font-weight:700;margin-top:18px}.q{font-weight:700;font-size:29px}
+</style><header><h1>محكمة الأثمنة</h1><p>الستوريبورد · ستيل أنمي · 40 ثانية</p></header><main></main><script>
+// Storyboard of the court ad, version 2: the hotel receptionist is on trial, the owner is the hero. Drawings are 1080x1920.
 const full=(f,z='')=>`<img src=${f}.jpg style="width:1080px;height:1920px;${z}">`;
 const IN='polygon(311px 176px,774px 176px,774px 804px,311px 804px)',OUT='polygon(150px 0,930px 0,930px 330px,774px 330px,774px 804px,311px 804px,311px 330px,150px 330px)';
-const layer=(f,clip)=>`<div style="position:absolute;inset:0;clip-path:${clip}"><img src=${f}.png style="left:225px;top:23px;width:635px"></div>`;
-const owner=`<div style="position:absolute;inset:0;transform:scale(1.62);transform-origin:540px 190px">${full('judge')}${layer('me-bg',IN)}${layer('me',OUT)}</div>`;
-const end=`<svg viewBox="0 0 1080 1920" style="position:absolute;inset:0"><g transform="translate(540 700) scale(7) translate(-32 -34)"><path fill="#fff" d="M4 60V32a28 28 0 0 1 56 0v28H46V34a14 14 0 0 0-28 0v26H4Z"/><circle cx=32 cy=43 r=7 fill="#f5b53d"/></g><g fill="#fff" font-family=Alx text-anchor=middle><text x=540 y=1090 font-size=130 font-weight=700>أطلسي</text><text x=540 y=1250 font-size=60 fill="#f5b53d">الثمن العادل كاين</text><text x=540 y=1400 font-size=58 font-weight=700>www.atlassii.com</text></g></svg>`;
-const T=[['0:00',full('judge'),'المطرقة كتنزل، والمحكمة كتسكت','القاضي: محكمة!'],['0:02',full('p800'),'الضو على المتهم 800، بالمينوط وكيعرق','القاضي: المتهم 800... شنو درتي لهاد السيد؟'],
-['0:04',full('wallet'),'البزطام ملوي بالفاصما وكيبكي','البزطام: ليلة وحدة... خواني!'],['0:08',full('p800','transform:scale(2.05);transform-origin:180px 830px'),'نقربو لوجه 800، والقاعة ساكتة','800: ولكن... عطيتو صابونة فابور!'],
-['0:11',owner,'اللوحة كتحيى، وراسك كيخرج من الكادر','نتا: سيدي القاضي... عندي الحل.'],['0:14',full('star'),'البيبان كيتحلو، و400 كيدخل بحال شي نجم','نتا: إقامة مفرشة، باركينغ فابور، وكتبدا من ربعمية!'],
-['0:19',full('gavel'),'800 كيتقسم على جوج: جوج ديال 400','القاضي: حكمت المحكمة... احجز دابا!'],['0:22',end,'اللوغو والسيت','نتا: أطلسي. الثمن العادل كاين.']];
+const cap=(t,y,sz,c='#fff')=>`<text x=540 y=${y} font-size=${sz} font-weight=700 fill="${c}" stroke="#0a1f24" stroke-width=16 paint-order=stroke>${t}</text>`;
+const svg=t=>`<svg viewBox="0 0 1080 1920" style="position:absolute;inset:0" font-family=Alx text-anchor=middle direction=rtl>${t}</svg>`;
+// what plays inside the picture behind the judge: Atlassi's own motion graphics, clipped to the frame
+const LOGO=(x,y,k,a,d)=>`<g transform="translate(${x} ${y}) scale(${k}) translate(-32 -34)"><path fill="${a}" d="M4 60V32a28 28 0 0 1 56 0v28H46V34a14 14 0 0 0-28 0v26H4Z"/><circle cx=32 cy=43 r=7 fill="${d}"/></g>`;
+const t2=(t,y,z,c)=>`<text x=542 y=${y} font-size=${z} font-weight=700 fill="${c}">${t}</text>`;
+const screen=(bg,body,o='540px 210px')=>`<div style="position:absolute;inset:0;transform:scale(1.62);transform-origin:${o}">${full('judge')}${svg(`<rect x=311 y=176 width=463 height=628 fill="${bg}"/>${body}`)}<div style="position:absolute;left:311px;top:176px;width:463px;height:628px;box-shadow:0 0 120px 30px ${bg}99,inset 0 0 40px #0006"></div></div>`;
+const offer1=screen('#f5b53d',LOGO(542,275,1.9,'#0f3b43','#fff')+t2('كتبدا من',420,62,'#0f3b43')+t2('400',600,205,'#0f3b43')+t2('درهم لليلة',700,56,'#0f3b43'));
+const offer2=screen('#0f3b43',LOGO(542,275,1.9,'#fff','#f5b53d')+t2('7 أيام؟',420,74,'#f5b53d')+t2('كتبدا من',500,48,'#fff')+t2('350',670,190,'#fff')+t2('درهم لليلة',750,48,'#fff'));
+const T=[['0:00',full('judge'),'المطرقة كتنزل، والقاعة كتسكت','القاضي: محكمة!'],
+['0:02',full('clerk'),'المتهم: ريسبسيونيست ديال أوطيل، كيعرق','القاضي: علاش هاد السيد بات فالزنقة؟<br>المتهم: أنا؟ غير قلت ليه الثمن...'],
+['0:08',full('flash-desk')+svg(cap('800 درهم!',1560,170,'#e23b2e')),'فلاش باك: الليل، فالأوطيل','الزبون: بشحال الليلة؟<br>المتهم: 800! ولا بات برا.'],
+['0:13',full('flash-street'),'الزبون فالزنقة، والمش كيشوف فيه بالشفقة','الزبون: حتى نتا قالو ليك 800؟'],
+['0:16',full('judge','transform:scale(2.3);transform-origin:560px 1290px'),'القاضي معصب، قريب للكاميرا','القاضي: واش كاين شي حل لهاد الناس؟!'],
+['0:18',full('hero-in'),'البيبان كيتحلو: الدخلة ديالك','نتا: كاين.'],
+['0:22',full('hero-point'),'كتشير للوحة لي ورا القاضي','نتا: شوفو مزيان.'],
+['0:24',offer1,'اللوحة كتولي موشن غرافيك','نتا: فأطلسي، كتبدا من 400 درهم لليلة.'],
+['0:28',offer2,'الثمن كيتبدل قدام القاضي','نتا: وإلا حجزتي 7 أيام، كتبدا غير من 350!'],
+['0:31',full('crowd'),'القاعة كاملة مبهوطة','كلهم: آآآه؟!'],
+['0:33',full('clerk-panic'),'المتهم: عينيه كيدورو، وشدو الرعب','المتهم: 350؟! مشيت فيها!'],
+['0:36',full('gavel','transform:scale(2.3);transform-origin:530px 1130px')+`<div style="position:absolute;inset:0;background:#0f3b43;clip-path:polygon(0 56%,100% 50%,100% 100%,0 100%)">${svg('<g transform="translate(270 560) scale(.5)">'+LOGO(540,1300,5,'#fff','#f5b53d')+'<text x=540 y=1680 font-size=170 font-weight=700 fill="#fff">أطلسي</text><text x=540 y=1960 font-size=1 >.</text></g><text x=540 y=1620 font-size=66 font-weight=700 fill="#f5b53d">احجز دابا</text><text x=540 y=1740 font-size=62 font-weight=700 fill="#fff">www.atlassii.com</text>')}</div>`,'المطرقة، ومن بعد اللوغو والسيت','القاضي: حكمت المحكمة... احجز فأطلسي!']];
 document.querySelector('main').innerHTML=T.map(([t,p,s,q],i)=>`<section><div class=f><div>${p}</div><b>${t}</b></div><p class=n>${i+1}. ${s}</p><p class=q>${q}</p></section>`).join('');
 </script>
