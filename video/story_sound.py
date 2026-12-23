@@ -150,6 +150,7 @@ def under(x, cut): lo = filt(x, 160, 'low'); return lo * 10 ** (-3 * e / 20) + (
 music *= .1 / rms(music); fx *= .075 / rms(fx); bed = (under(music, 11) + under(fx, 8)) * hush[:, None]
 dB = lambda x: 20 * np.log10(rms(x)); mid = lambda x: filt(filt(x, 300, 'high'), 4000, 'low'); bm, sm = mid(bed), mid(speech)
 for k, a, b, at, _ in VO: s_ = slice(int(at * SR), int((at + b - a) * SR)); print('%5.2f-%5.2f %-4s over the bed: %5.1f dB' % (at, at + b - a, k, dB(sm[s_]) - dB(bm[s_])))
+for k, x in (('music', music), ('effects', fx), ('bed', bed), ('voice', speech)): print('  400, the word itself: %-8s %6.1f dB' % (k, dB(mid(x)[int((W + .1) * SR):int((W + .55) * SR)])))
 mix = ((bed + speech) * np.clip((END - time) / .06, 0, 1)[:, None])[:int(END * SR)]
 wavfile.write('story.raw.wav', SR, (np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 1.1) * 30000).astype(np.int16))
 subprocess.run('ffmpeg -v error -y -i story.raw.wav -af loudnorm=I=-14:TP=-1.2:LRA=11 -ar 44100 story.wav && rm story.raw.wav', shell=True, check=True)
