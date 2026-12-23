@@ -1,14 +1,14 @@
 """Sound of story.html -> story.wav and story/mouth.js. Three people have voices (voices/*.mp3): the owner and two visitors.
-The others speak through instruments: driver = oud, clerk = muted trumpet, doors = oboe and bassoon.
+The others speak through instruments: driver = oud, clerk = muted trumpet, doors = oboe and bassoon. AD=1 makes story-ad.wav, the sound of the 30 s cut (story-ad.html).
 The three notes of Atlassi (At-la-ssi) are missing until the billboard lights up."""
 import os; os.environ['FILM'] = 'story'
 from soundkit import *
-W = float(re.search(r'WIN=([\d.]+)', html).group(1))
+W, FULL, OUT = float(re.search(r'WIN=([\d.]+)', html).group(1)), float(re.search(r'END=([\d.]+)', html).group(1)), 'story-ad' if CUT else 'story'
 PAT.update(oboe=(0, 68), fag=(0, 70), mute=(0, 59), vib=(0, 11), wood=(0, 115)); stems['talk'] = []; stems['toy'] = []
 LEVEL['toy'] = .7; HALL['toy'] = .3
 SAY = []
 def say(inst, a, b, notes, v=112):  # one note per syllable, slightly uneven like speech
-    SAY.append((a, b)); d = (b - a) / len(notes)
+    SAY.extend((u, u + b - a) for u, _ in moved(a)); d = (b - a) / len(notes)
     for i, m in enumerate(notes): n('talk', inst, a + d * i + rng.uniform(0, .02), m, d * (.8 if i < len(notes) - 1 else 1.15), v)
 sq, do, pr, al, bo, li, of, ak, bk, ke, sa, by = (S[k] for k in ('sq', 'doors', 'price', 'alone', 'board', 'alive', 'offer', 'ask', 'book', 'key', 'salon', 'bye'))
 say('oud', sq + .4, sq + 1.65, (50, 54, 57, 57, 62, 57, 62)); say('oboe', do + .55, do + 1, (76, 70)); say('fag', do + 2., do + 2.45, (50, 46, 45, 41))
@@ -20,15 +20,16 @@ VO = [('him', .04, 1.15, sq + 1.85, 0), ('him', 1.55, 3.46, sq + 3.02, 0), ('him
       ('him', 6.42, 6.98, ak + .35, -2), ('him', 7.33, 7.82, ak + 1.42, -3), ('me', 10.71, 11.91, W - .59, 4), ('him', 8.19, 8.82, bk + .1, 1),
       ('me', 12.13, 13.24, bk + 1.02, 0), ('me', 13.31, 14.88, bk + 2.3, 0), ('me', 15.09, 15.93, bk + 4.04, 0), ('me', 16.13, 16.91, ke + .16, 0), ('next', .12, 2.22, sa + 3.68, 0), ('me', 17.14, 18.94, by + .8, 0)]
 load = lambda k: np.frombuffer(subprocess.run(f'ffmpeg -v error -i voices/{k}.mp3 -af highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=120:makeup=2,equalizer=f=3500:t=q:w=1:g=2 -ac 1 -ar 44100 -f f32le -', shell=True, check=True, capture_output=True).stdout, np.float32).astype(float)
+VO = [(k, a, b, u, db) for k, a, b, at, db in VO for u, _ in moved(at)]
 raw = {k: load(k) for k in ('me', 'him', 'next')}; voice = {k: np.zeros(N) for k in raw}
 for k, a, b, at, db in VO:
     a, b = a - .04, b + .07; x = raw[k][max(0, int(a * SR)):int(b * SR)].copy(); f = int(.02 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f)
     x *= .16 * 10 ** (db / 20) / loud(x[:, None]); i = int((at - .04) * SR); voice[k][i:i + len(x)] += x
 mouth = {}  # one value a frame: how open the mouth is
-for k, x in voice.items():
+for k, x in ([] if CUT else voice.items()):
     f = SR // 30; y = filt(x, [250, 3000], 'band'); e = np.array([rms(y[i * f:(i + 1) * f + f // 2]) for i in range(int(END * 30) + 1)])
     ref = np.percentile(e[e > 1e-3], 90); e = np.where(e < ref * .12, 0, np.clip(e / ref, 0, 1) ** .75); e = np.convolve(e, (.2, .6, .2), 'same'); mouth[k] = e
-open('story/mouth.js', 'w').write('// written by story_sound.py from the voices\nconst MOUTH={' + ','.join(k + ':[' + ','.join('%g' % round(float(q), 2) for q in v) + ']' for k, v in mouth.items()) + '};\n')
+if not CUT: open('story/mouth.js', 'w').write('// written by story_sound.py from the voices\nconst MOUTH={' + ','.join(k + ':[' + ','.join('%g' % round(float(q), 2) for q in v) + ']' for k, v in mouth.items()) + '};\n')
 
 # ================= score =================
 def bounce(a, z, chords, v=84, step=2):  # comedy walk: low pluck on the beat, chord off the beat
@@ -80,7 +81,7 @@ n('str', 'vln2', sa, (62, 66, 69), 3, 74); n('str', 'vc', sa, 50, 1.5, 78); n('s
 # and outside, the same story starts again
 n('str', 'trem', sa + 3.4, (62, 65), 2.4, 50); [n('toy', 'pizz', sa + 5.8 + i * .125, m, .12, 96) for i, m in enumerate((57, 61, 64, 69, 73, 76, 81))]; roll(by, 4, 100)
 # the name
-hit(by, D, 122); sign(by + .3, .2, 126); orch(by, 2, D, 96, 102, 96); orch(by + 2, 1.5, A7, 98, 104, 90); guembri(by, END); drums(by, END, 108, 104); iron(by, END, 94); tune(MAJOR[:1], by + .5, 100, 0, ('vln', 'horn'), stop=by + 2); tune([[(0, 81, .25), (.25, 83, .25), (.5, 85, .25), (.75, 88, .25)]], by + 2.5, 116, 0, ('vln', 'horn', 'brass')); roll(END, 6, 112)
+hit(by, D, 122); sign(by + .3, .2, 126); orch(by, 2, D, 96, 102, 96); orch(by + 2, 1.5, A7, 98, 104, 90); guembri(by, FULL); drums(by, FULL, 108, 104); iron(by, FULL, 94); tune(MAJOR[:1], by + .5, 100, 0, ('vln', 'horn'), stop=by + 2); tune([[(0, 81, .25), (.25, 83, .25), (.5, 85, .25), (.75, 88, .25)]], by + 2.5, 116, 0, ('vln', 'horn', 'brass')); roll(FULL, 6, 112)
 speech = render('talk')[1]; del stems['talk']; music = band()
 
 # ================= effects =================
@@ -132,10 +133,11 @@ slam(ke + 1.75, 0, 1.1); jing(ke + 1.77, 2.2); put(ke + 1.75, boom(1.4, 40), .9)
 # home, tea, and the taxi outside, heard through the glass
 glass = lambda x: filt(x, 700, 'low'); put(sa - .3, whoosh(.65), .4, .8, .15, -.8); put(sa + .3, fade(filt(noise(1.), [700, 3500], 'band') * slow(1., 25), .1, .3), .16, -.6); put(sa + 1.4, glass(engine(1.3, 95, 45)), .5, -.6, .2, -.3); [put(sa + 2.5 + o, glass(horn()), .25, -.3, .4) for o in (0, .17)]
 put(sa + 2.5, whoosh(1., .6, 150, 3000), .3); put(sa + 3.05, engine(1.1, 50, 150), .32, 0, .15, .9); put(sa + 5.75, blip(330, .16, 760), .2, .4, .3)
-put(by - .4, suck(.38), .5); put(by, boom(2, 34), 1.); put(by + .3, boom(1, 40), .5); put(by + .95, click(1700, .03), .6); put(by + 2.5, boom(1., 38), .7); put(END - .6, suck(.58), .4)
+put(by - .4, suck(.38), .5); put(by, boom(2, 34), 1.); put(by + .3, boom(1, 40), .5); put(by + .95, click(1700, .03), .6); put(by + 2.5, boom(1., 38), .7); put(FULL - .6, suck(.58), .4)
 fx += reverb(room, 1.3)
 
 # ================= mix =================
+(W, _), = moved(W); li = moved(li)[0][0]; ak = moved(ak)[0][0]
 duck = np.ones(N); say_ = np.zeros(N)
 for t, k, *_ in stems['drum']:
     if k == 'gran': i = int(t * SR); m = min(N, i + int(.25 * SR)); duck[i:m] = np.minimum(duck[i:m], 1 - .25 * np.exp(-(time[i:m] - t) / .07))
@@ -152,5 +154,5 @@ dB = lambda x: 20 * np.log10(rms(x)); mid = lambda x: filt(filt(x, 300, 'high'),
 for k, a, b, at, _ in VO: s_ = slice(int(at * SR), int((at + b - a) * SR)); print('%5.2f-%5.2f %-4s over the bed: %5.1f dB' % (at, at + b - a, k, dB(sm[s_]) - dB(bm[s_])))
 for k, x in (('music', music), ('effects', fx), ('bed', bed), ('voice', speech)): print('  400, the word itself: %-8s %6.1f dB' % (k, dB(mid(x)[int((W + .1) * SR):int((W + .55) * SR)])))
 mix = ((bed + speech) * np.clip((END - time) / .06, 0, 1)[:, None])[:int(END * SR)]
-wavfile.write('story.raw.wav', SR, (np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 1.1) * 30000).astype(np.int16))
-subprocess.run('ffmpeg -v error -y -i story.raw.wav -af loudnorm=I=-14:TP=-1.2:LRA=11 -ar 44100 story.wav && rm story.raw.wav', shell=True, check=True)
+wavfile.write(OUT + '.raw.wav', SR, (np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 1.1) * 30000).astype(np.int16))
+subprocess.run(f'ffmpeg -v error -y -i {OUT}.raw.wav -af loudnorm=I=-14:TP=-1.2:LRA=11 -ar 44100 {OUT}.wav && rm {OUT}.raw.wav', shell=True, check=True)

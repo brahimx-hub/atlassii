@@ -10,6 +10,17 @@ FILM = os.environ.get('FILM', 'offer'); html = open(FILM + '.html').read()
 END = float(re.search(r'END=([\d.]+)', html).group(1))
 S = {k: float(v) for k, v in re.findall(r'(\w+):([\d.]+)', re.search(r'const S=\{(.*?)\}', html).group(1))}
 N = int(SR * (END + .5)); rng = np.random.default_rng(7); time = np.arange(N) / SR
+CUT = None  # AD=1: the short cut; every note, effect and voice of the long film moves to its place in it, or goes
+if os.environ.get('AD'):
+    ad = open(FILM + '-ad.html').read(); CUT = [tuple(map(float, q)) for q in re.findall(r'\[([\d.]+),([\d.]+)\]', re.search(r'CUT=\[(.*?)\];', ad).group(1))]
+    END = sum(b - a for a, b in CUT); N = int(SR * (END + .5)); time = np.arange(N) / SR
+def moved(t, pre=.02):  # -> [(new time, how long until the picture cuts away)]; pre: sounds that lead into a scene
+    if not CUT: return [(t, 1e9)]
+    out, o = [], 0.
+    for a, b in CUT:
+        if a - pre <= t < b - .02 and o + t - a > -.02: out.append((max(0., o + t - a), b - t))
+        o += b - a
+    return out
 T = lambda d: np.arange(int(SR * d)) / SR
 def filt(x, f, kind): return sosfilt(butter(2, np.array(f) / (SR / 2), kind, output='sos'), x, axis=0)
 noise = lambda d: rng.standard_normal(int(SR * d))
@@ -19,7 +30,9 @@ PAT = dict(vln=(20, 48), vln2=(20, 49), trem=(20, 44), vla=(30, 48), vc=(40, 48)
            bass=(0, 32), oud=(0, 24), mand=(16, 25), harp=(0, 46), kal=(0, 108), glock=(0, 9), cel=(0, 8), taiko=(0, 116), gran=(8, 116), timp=(0, 47), cast=(8, 115), piano=(0, 0))
 stems = {k: [] for k in ('str', 'horns', 'low', 'lute', 'drum', 'iron', 'dot', 'kit')}
 def n(stem, inst, t, notes, d=.4, v=90, pan=64):
-    for m in np.atleast_1d(notes): stems[stem].append((float(t) + rng.uniform(0, .006), inst, int(m), float(d), int(np.clip(v + rng.integers(-6, 7), 1, 127)), pan))
+    for m in np.atleast_1d(notes):
+        o, vel = rng.uniform(0, .006), int(np.clip(v + rng.integers(-6, 7), 1, 127))
+        for u, left in moved(float(t), .5 if stem == 'drum' else .02): stems[stem].append((u + o, inst, int(m), min(float(d), left + .05), vel, pan))
 kit = lambda t, m, v=100: n('kit', 'kit', t, m, .3, v)  # 36 kick, 39 clap, 49 crash, 46 open hat
 def render(name):
     ev = stems[name]; insts = sorted({e[1] for e in ev}); ch = {k: 9 if k == 'kit' else i + (i > 8) for i, k in enumerate(insts)}
@@ -87,6 +100,10 @@ def band():  # plays every note written so far, in the hall
 # ================= effects =================
 fx = np.zeros((N, 2)); room = np.zeros((N, 2))
 def put(t, x, g=1., pan=0., wet=.15, pan2=None):
+    if CUT:
+        for u, left in moved(t, .45): y = x[:int((left + .25) * SR)].copy(); k = min(len(y), int(.2 * SR)); y[-k:] *= np.linspace(1, 0, k) if len(y) < len(x) else 1; lay(u, y, g, pan, wet, pan2)
+    else: lay(t, x, g, pan, wet, pan2)
+def lay(t, x, g, pan, wet, pan2):
     i = int(max(0, t) * SR); x = x[:max(0, N - i)]; q = np.linspace(pan, pan if pan2 is None else pan2, len(x)); s = np.stack([x * g * np.sqrt((1 - q) / 2), x * g * np.sqrt((1 + q) / 2)], 1) * 1.41; fx[i:i + len(x)] += s; room[i:i + len(x)] += s * wet
 def whoosh(d=.7, peak=.5, lo=250, hi=5000):  # passes by: brightens until the peak, then falls away
     t = T(d); x = noise(d); e = np.where(t < peak * d, (t / (peak * d)) ** 2.2, np.exp(-(t - peak * d) / (d * .15))); return (filt(x, [lo, 900], 'band') + filt(x, [1000, hi], 'band') * e * .8) * e

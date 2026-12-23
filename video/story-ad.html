@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><script>
+// 30 s cut of story.html for paid ads: opens on the price shock, keeps the offer, the price and the site.
+// CUT = pieces of the long film [from, to], in its own seconds; story_sound.py (AD=1) moves every note and voice the same way.
+window.CUT=[[15.5,19],[23.5,28],[32,50.5],[57.5,61]];
+const x=new XMLHttpRequest;x.open('GET','story.html',false);x.send();document.write(x.responseText.replace('END=61','END=30'));
+</script><script>
+const full=window.render;window.render=x=>{let q=x+1e-6;for(const [a,b] of CUT){if(q<b-a)return full(a+q);q-=b-a}full(CUT.at(-1)[1]-1/30)};
+</script>
