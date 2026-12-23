@@ -76,3 +76,12 @@
 ## باقي كنجربو
 - النسخة 3: صالون بكاميرا 3D، ملصق لبيت النعاس، وانتقال سريع للفوق. باقي ما حكمش عليها.
 - الموسيقى: القطعات محطوطين على 120 BPM (3.5، 6، 7.5 ث). الثمن ما تحددش.
+
+## Project: "The billboard that talks" (story.html, animated story ad, 58 s)
+- Script approved by the user. Tone: funny and serious at once, crafted. Two versions wanted: this cartoon, and one with real people (needs their filming).
+- Real Laayoune, drawn from the user's photos (some are watermarked stock: reference for shapes only, never put them in the film): Hassan I airport, tent gate, Place du Mechouar, Fiat Uno petit taxi (white top, red bottom, sign on the roof), red and white kerbs, billboard on one post at the roundabout.
+- Name on screen: إقامة الرمال الحمراء. Site: www.atlassii.com. Price: only "كتبدا من 400 درهم لليلة".
+- Files: `story/lib.js` (clock, text, bubbles), `story/world.js` (city), `story/people.js` (characters: a pose is angles + a face), `story.html` (scenes, times in `S`), `story_sound.py` (sound), `soundkit.py` (shared with `sound.py`).
+- The first visitor wears the red cap, denim jacket and green backpack of the guest in the real clips, so drawn and filmed shots can be mixed. The owner is drawn from the founder picture.
+- No voices yet: each character speaks through an instrument. When voices arrive, retime `say(...)`/`talk(...)` and `SAY` to them.
+- The last scene is the first one again (a new visitor, the same question).
