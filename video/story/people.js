@@ -1,7 +1,6 @@
 // cut-out characters. Feet at (0,0), about 640 tall. Arm and leg angles: 0 hangs down, + goes right, in degrees
 const KIND={
  him:{skin:'#c98d5f',top:'#3b5570',top2:'#2a3e54',shirt:'#8d2f2a',pants:'#2b2d38',shoe:'#f1eee6',cap:'#c5281f',hair:'#231812',stub:1,bag:1},
- me:{skin:'#d3a47e',top:'#d9c2a0',top2:'#b59b76',shirt:'#ffffff',pants:'#cdb591',shoe:'#7a4b2b',hair:'#22150f',curly:1,glasses:1,beard:1,suit:1},
  driver:{skin:'#b57a4e',top:'#8db4dc',top2:'#6a92bd',shirt:'#8db4dc',pants:'#444',shoe:'#222',hair:'#8b8b8b',must:'#777'},
  lady:{skin:'#b97f55',top:'#1f9c9a',top2:'#14706f',shirt:'#1f9c9a',pants:'#1f9c9a',shoe:'#5a3a24',wrap:'#1f9c9a',wrap2:'#f0a53a'},
  sahr:{skin:'#a86f47',top:'#7fb4e0',top2:'#5a8dbb',shirt:'#fff',pants:'#7fb4e0',shoe:'#5a3a24',turban:'#20242e',beard:1,hair:'#20242e',robe:1},
@@ -35,7 +34,7 @@ function head(kind,e={}){const k=KIND[kind],T0=(e.turn||0)*24,dark='rgba(70,25,2
  if(kind=='driver'){D('M-74 -14Q-86 -104 0 -104Q86 -104 74 -14Q68 -66 0 -70Q-68 -66 -74 -14Z',k.hair)}
  if(k.wrap){D('M-104 60Q-122 -122 0 -130Q122 -122 104 60Q92 20 78 -20Q60 -78 0 -78Q-60 -78 -78 -20Q-92 20 -104 60Z',k.wrap);L('M-90 30Q-104 -96 0 -106Q104 -96 90 30',k.wrap2,6)}
  if(k.turban){D('M-88 -14Q-98 -122 0 -126Q98 -122 88 -14Q0 -58 -88 -14Z',k.turban);for(const y of [-104,-80,-56])L(`M-78 ${y+28}Q0 ${y-14} 78 ${y+22}`,'rgba(140,155,190,.35)',5);D('M-84 0Q-104 90 -40 150Q30 170 86 84L70 60Q40 116 -10 116Q-66 100 -70 8Z',k.turban)}
- if(k.glasses){g.lineWidth=6;g.strokeStyle='#1d1512';for(const m of [-1,1]){rr(m*31+T0-27,-28,54,44,15);g.fillStyle='rgba(200,225,240,.16)';g.fill();g.stroke()}L(`M${T0-5} -12H${T0+5}M${T0-58} -14L-70 -10M${T0+58} -14L70 -10`,'#1d1512',5)}}
+}
 function person(kind,x,y,s,o={}){const k=KIND[kind];at(x,y,s,()=>{const tall=o.y>50?0:46,hy=-250-tall+(o.y||0),sy=hy-186,le=o.lean||0;if(!o.noShadow)C(0,0,110,'rgba(20,10,20,.28)',15);
  const leg=o.legs||[[-4,-2],[4,2]];leg.forEach(([a,b],i)=>{const [fx,fy]=limb((i?1:-1)*30,hy,122+tall/2,118+tall/2,a,b,50,k.pants,'rgba(0,0,0,.0)');at(fx+(o.foot||6),fy+4,1,()=>D('M-26 10V-14Q0 -26 14 -10Q42 -8 44 10Z',k.shoe))});
  g.translate(0,hy);g.rotate(le);g.translate(0,-hy);
