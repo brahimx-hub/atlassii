@@ -109,3 +109,17 @@
 - Effects look like effects. Never add to the house something it does not have.
 - Keep the presenter's own voice in sync inside; clean it and put it 12 dB or more over the music.
 - The repo is public: footage and everything computed from it stay in `house/` (git-ignored). `prep(t)` in a page loads the frames before `render(t)`.
+
+## Kinetic-poster style (two references studied 25 Dec 2026; learn only, not yet applied)
+Reference A: a speaker clip turned into graphics, 33 s. Reference B: an agency explainer, 35 s. Both are motion graphics on still pictures, not footage effects.
+- **One idea = one poster.** A new scene every 1.5–2 s (A about 19 scenes, B about 24). Each scene has one hero object that is a metaphor for the word being said (35 seconds → hourglass, the system → heart and blood bag, story → pen that writes). Never a generic background.
+- **Picture first.** The hero is a high-quality cut-out with its own soft shadow, large (40–60 % of the height), on an almost empty background. Without strong pictures the style fails.
+- **Type has a hierarchy.** Small thin connecting word on top, then the key word very heavy and 3–5 times bigger, in the accent colour or a gradient with a slight extrusion. Long kashida stretches the Arabic word across the frame. B adds a small italic serif translation. One word per scene may sit in a solid tilted label.
+- **Depth.** The big word goes behind the hero, or the hero overlaps part of it. A huge, almost invisible word drifts in the background.
+- **Words arrive with the voice.** Each word unblurs in 4–6 frames, wiped from right to left with a horizontal smear. No bounce, no typewriter.
+- **Never still, never busy.** After the entrance everything drifts slowly (about 2–4 % push) while the hero, text and background move at different speeds.
+- **Scenes are joined by a camera move.** The whole poster is thrown sideways or up with directional blur and the next arrives in the same direction, settling in 6–8 frames. Rarely: RGB glitch, burnt-paper hole, strike-through of the denied word.
+- **Few colours.** A: black, cream, crimson, everything else black and white. B: white, black, orange-red, one gold scene. Light and dark scenes alternate, which gives the rhythm.
+- **Finish.** Soft vignette, light grain, slight bloom on white text over black, shadows under everything.
+- **Sound.** Voice leads, −14 LUFS, small range (3–4 LU); a hit or whoosh on each scene change and on key words.
+- What was wrong in our house test by comparison: effects on weak footage, too much neon and too many colours, one flat text size, objects with no meaning.
