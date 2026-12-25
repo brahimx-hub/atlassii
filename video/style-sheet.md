@@ -102,3 +102,10 @@
 - A tool or hand that carries the action stays in the frame: check the raised gavel before zooming.
 - Subtitles never survive a cut. `node render.cjs court p 60-74,900-929` redoes only these frames.
 - Until the voices are recorded, instruments "talk" for each character (`TALK=0` removes them). When they come: change the times in `S` and `L`.
+
+## Real-estate hologram film (`future.html`, `future_sound.py`)
+- Real phone footage gives the motion; effects are tied to it: cut-out of the presenter (RobustVideoMatting), depth per frame (Depth Anything V2), planes tracked by homography (facade, carpet, TV wall, kitchen). Text sits on these planes, behind the presenter.
+- The presenter's gesture triggers the effect: the finger releases the wave that turns the scan into the real place.
+- Effects look like effects. Never add to the house something it does not have.
+- Keep the presenter's own voice in sync inside; clean it and put it 12 dB or more over the music.
+- The repo is public: footage and everything computed from it stay in `house/` (git-ignored). `prep(t)` in a page loads the frames before `render(t)`.

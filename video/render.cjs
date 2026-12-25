@@ -20,7 +20,7 @@ if (!PATCH) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR
       : Array.from({ length: Math.round(end * FPS) }, (_, i) => i / FPS);
     while (next < list.length) {
       const n = next++;
-      const s = await p.evaluate((t) => { render(t); return c.toDataURL('image/jpeg', .96).split(',')[1]; }, list[n]);
+      const s = await p.evaluate(async (t) => { if (window.prep) await prep(t); render(t); return c.toDataURL('image/jpeg', .96).split(',')[1]; }, list[n]);
       fs.writeFileSync(`${DIR}/${String(PATCH ? Math.round(list[n] * FPS) : n).padStart(4, '0')}.jpg`, Buffer.from(s, 'base64'));
     }
     await b.close();
