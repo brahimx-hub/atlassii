@@ -123,3 +123,8 @@ Reference A: a speaker clip turned into graphics, 33 s. Reference B: an agency e
 - **Finish.** Soft vignette, light grain, slight bloom on white text over black, shadows under everything.
 - **Sound.** Voice leads, −14 LUFS, small range (3–4 LU); a hit or whoosh on each scene change and on key words.
 - What was wrong in our house test by comparison: effects on weak footage, too much neon and too many colours, one flat text size, objects with no meaning.
+
+### Applied: `poster.html` (Atlassi test, 14 s, 25 Dec 2026), waiting for the user's verdict
+- One poster per sentence of the existing voice-over: suitcase in the sand (are you coming), bed in a cage (where to sleep), bell with teeth (800), suitcase that opens into a home (Atlassi), house key (400), logo.
+- Pictures: Canva, "studio product photograph, surreal advertising still life", plain background, no text; then background removed; `poster/cut.py` cuts them into layers so they move (bell bites, lid opens, tassel swings).
+- Always see the words at the real size: fit them to 950 px (`max`), and check that the hero hides only a part of the word.

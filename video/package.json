@@ -1,5 +1,11 @@
 {
   "private": true,
-  "scripts": { "render": "node render.cjs offer", "stills": "node render.cjs offer s" },
-  "dependencies": { "@fontsource/alexandria": "^5.0.0" }
+  "scripts": {
+    "render": "node render.cjs offer",
+    "stills": "node render.cjs offer s"
+  },
+  "dependencies": {
+    "@fontsource/alexandria": "^5.0.0",
+    "@fontsource/playfair-display": "^5.3.1"
+  }
 }
