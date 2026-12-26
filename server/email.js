@@ -1,4 +1,5 @@
 import dns from 'node:dns/promises';
+import { ADMIN_PATH } from '../shared/adminPath.js';
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 
@@ -191,7 +192,7 @@ export async function notifyTeam({ subject, rows, replyTo }) {
   const to = process.env.NOTIFY_EMAIL || process.env.GMAIL_USER;
   if (!emailEnabled() || !to) return;
   const filled = rows.filter(([, value]) => value !== null && value !== undefined && value !== '');
-  const href = `${siteUrl()}/admin`;
+  const href = `${siteUrl()}${ADMIN_PATH}`;
   try {
     await send({
       to,

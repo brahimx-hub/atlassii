@@ -351,7 +351,6 @@ export function App() {
             <a href="/#stays" className="hover:underline">{t('reserve.nav')}</a>
             <a href="/#about" className="hover:underline">{t('home.navAbout')}</a>
             <a href="/confidentialite" className="hover:underline">{t('footer.privacy')}</a>
-            <a href="/admin" className="hover:underline">Admin</a>
             <a href="#top" className="hover:underline">{t('footer.top')}</a>
           </nav>
         </div>

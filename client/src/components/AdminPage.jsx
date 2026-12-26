@@ -43,6 +43,7 @@ import { GuestsTab } from './AdminGuests';
 import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
+import { ADMIN_PATH } from '../../../shared/adminPath.js';
 import { ListingEditor } from './AdminListingEdit';
 import { SableRougeUpdate, needsSableRougeUpdate } from './SableRougeUpdate';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
@@ -1337,7 +1338,7 @@ function Dashboard({ token, admin, onLogout }) {
   }, []);
   const open = (id) => {
     setTab(id);
-    window.history.replaceState(null, '', `/admin#${id}`);
+    window.history.replaceState(null, '', `${ADMIN_PATH}#${id}`);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
