@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BedDouble, ChevronDown, ChevronLeft, ChevronRight, MapPin, Search, Users } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { listingCover } from '../lib/listingPhoto';
-import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { cityLight } from '../lib/cityLight';
 import { Blob } from './Blob';
 import { ListingCover } from './ListingCover';
 
@@ -76,7 +76,24 @@ function SearchBox({ stays, onSearch }) {
   );
 }
 
-/** The top of the home page: the painted view of Laâyoune, the first price, the residence and the search box */
+const SCENES = ['day', 'sunset', 'night'];
+const ART = '/media/design/';
+const SKY = { day: `${ART}painted-sun.webp`, sunset: `${ART}painted-sun.webp`, night: `${ART}laayoune-moon.webp` };
+// Darker behind the words at night, where the city lights are bright
+const VEIL = {
+  wide: {
+    day: 'bg-[radial-gradient(72%_62%_at_14%_18%,rgb(9_48_66/0.78),rgb(9_48_66/0.34)_58%,transparent)]',
+    sunset: 'bg-[radial-gradient(72%_54%_at_16%_18%,rgb(9_40_60/0.5),rgb(9_40_60/0.2)_60%,transparent)]',
+    night: 'bg-[radial-gradient(80%_80%_at_12%_16%,rgb(6_22_40/0.92),rgb(6_22_40/0.62)_50%,transparent)]',
+  },
+  tall: {
+    day: 'bg-[linear-gradient(rgb(9_48_66/0.66),rgb(9_48_66/0.3)_40%,transparent_60%)]',
+    sunset: 'bg-[linear-gradient(rgb(9_40_60/0.45),transparent_45%)]',
+    night: 'bg-[linear-gradient(rgb(6_22_40/0.94),rgb(6_22_40/0.66)_42%,transparent_72%)]',
+  },
+};
+
+/** The top of the home page: the painted view of Laâyoune in its light of the moment, the first price, the residence and the search box */
 export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
   const { t, formatPrice, localizeListing, isRtl } = useLanguage();
   const Go = isRtl ? ArrowLeft : ArrowRight;
@@ -84,7 +101,14 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
   const featured = stays.find((s) => s.isFeatured) || stays[0];
   const item = featured && localizeListing(featured);
   const prices = stays.map((s) => s.price).filter((p) => p > 0);
-  const photos = (featured?.images || []).map((i) => i.url).filter(isImageMedia).slice(0, 3);
+  // The picture follows the time in Laâyoune until the guest picks a light
+  const [picked, setPicked] = useState(null);
+  const [now, setNow] = useState(() => cityLight());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(cityLight()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const scene = picked || now;
 
   const picture = (
     <div className="h-full flex flex-col items-start text-white ps-8 pe-6 pt-10 pb-9 sm:ps-14 sm:pt-20 sm:pb-14">
@@ -93,14 +117,17 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
       <button type="button" onClick={onBrowse} className="mt-5 sm:mt-7 ps-6 pe-5 h-12 rounded-full bg-brand/55 hover:bg-brand/80 border-[1.5px] border-white/80 backdrop-blur-sm text-sm font-semibold inline-flex items-center gap-3 transition-colors cursor-pointer">
         {t('look.cta')}<Go className="w-4 h-4" aria-hidden="true" />
       </button>
-      {photos.length > 0 && (
-        <button type="button" onClick={() => onOpen(featured)} aria-label={`${item.title} · ${t('stayPage.photos')}`} className="mt-auto flex gap-2.5 cursor-pointer">
-          {photos.map((url) => <img key={url} src={resolveMediaUrl(url)} alt="" className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-[3px] border-white shadow-lg" />)}
-        </button>
-      )}
+      <div role="group" aria-label={t('look.scenes')} className="mt-auto flex items-center gap-2.5">
+        {SCENES.map((key) => (
+          <button key={key} type="button" onClick={() => setPicked(key)} aria-pressed={scene === key} aria-label={t(`look.${key}`)} title={t(`look.${key}`)}
+            className={`shrink-0 rounded-full overflow-hidden border-[3px] border-white shadow-lg transition-all duration-500 cursor-pointer ${scene === key ? 'w-16 h-16 sm:w-[72px] sm:h-[72px]' : 'w-12 h-12 sm:w-14 sm:h-14 opacity-90 hover:opacity-100'}`}>
+            <img src={`${ART}laayoune-${key}-mini.webp`} alt="" className="w-full h-full object-cover" />
+          </button>
+        ))}
+        <span className="ms-1.5 text-sm font-semibold [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]" aria-live="polite">{t(`look.${scene}`)}</span>
+      </div>
     </div>
   );
-  const veil = 'bg-[radial-gradient(72%_54%_at_16%_18%,rgb(13_61_69/0.72),rgb(13_61_69/0.3)_60%,transparent)]';
 
   return (
     <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
@@ -112,8 +139,8 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
       </div>
 
       <div className="relative mt-5 lg:mt-7 lg:h-[600px]">
-        <Blob shape="tall" id="atl-hero-tall" src="/media/design/painted-dunes.webp" eager imgClass="object-[66%_50%]" veil="bg-gradient-to-b from-brand/70 via-brand/30 via-45% to-transparent to-65%" className="sm:hidden h-[470px]">{picture}</Blob>
-        <Blob shape="wide" id="atl-hero-wide" src="/media/design/painted-dunes.webp" eager imgClass="object-[48%_50%]" veil={veil} className="hidden sm:block h-[540px] lg:h-full lg:w-[81%]">{picture}</Blob>
+        <Blob shape="tall" id="atl-hero-tall" src={`${ART}laayoune-${scene}-tall.webp`} eager veil={VEIL.tall[scene]} className="sm:hidden h-[470px]">{picture}</Blob>
+        <Blob shape="wide" id="atl-hero-wide" src={`${ART}laayoune-${scene}.webp`} eager veil={VEIL.wide[scene]} className="hidden sm:block h-[540px] lg:h-full lg:w-[81%]">{picture}</Blob>
 
         <p className="hand hidden xl:block absolute end-[21%] top-0 -rotate-6 text-brand text-[1.7rem] leading-none whitespace-nowrap" aria-hidden="true">
           {t('look.note')}
@@ -122,7 +149,7 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
 
         <div className="mt-4 sm:mt-6 lg:mt-0 grid grid-cols-[1fr_1.25fr] sm:grid-cols-[14rem_1fr] gap-3 sm:gap-6 items-center lg:block">
           {prices.length > 0 && (
-            <Blob shape="drop" id="atl-price" src="/media/design/painted-sun.webp" veil="bg-gradient-to-t from-brand/70 via-brand/35 via-45% to-transparent to-65%" className="h-44 sm:h-56 lg:absolute lg:end-0 lg:top-[52px] lg:h-[270px] lg:w-[232px]">
+            <Blob shape="drop" id="atl-price" src={SKY[scene]} veil="bg-gradient-to-t from-brand/70 via-brand/35 via-45% to-transparent to-65%" className="h-44 sm:h-56 lg:absolute lg:end-0 lg:top-[52px] lg:h-[270px] lg:w-[232px]">
               <div className="h-full flex flex-col justify-end items-center text-center text-white pb-6 lg:pb-9 px-3">
                 <span className="text-xs lg:text-sm">{t('look.from')}</span>
                 <span className="font-display font-semibold text-[1.7rem] lg:text-[2.4rem] leading-tight tabular-nums">{formatPrice(Math.min(...prices))}</span>

@@ -1,3 +1,5 @@
+import { AnimatePresence, motion } from 'framer-motion';
+
 /** Organic picture shapes, drawn in a 0-1 box so they stretch with their place */
 const SHAPES = {
   wide: 'M.06 .06C.13 0 .2 .07 .32 .055C.46 .035 .56 -.005 .68 .012C.78 .03 .76 .14 .83 .2C.9 .26 .985 .24 .99 .36C.995 .47 .93 .5 .94 .6C.95 .72 1 .78 .985 .88C.97 .98 .87 .96 .78 .965C.66 .97 .6 1 .48 .985C.34 .965 .25 .93 .14 .965C.05 .985 0 .94 .012 .84C.025 .7 .04 .6 .022 .42C.01 .28 -.01 .12 .06 .06Z',
@@ -15,8 +17,13 @@ export function Blob({ shape, id, src, eager = false, imgClass = '', veil = '', 
           <path d={SHAPES[shape]} fill="#fffdf9" />
         </svg>
         <div className="absolute inset-2 sm:inset-2.5 overflow-hidden" style={{ clipPath: `url(#${id})` }}>
-          <img src={src} alt="" fetchPriority={eager ? 'high' : 'auto'} loading={eager ? 'eager' : 'lazy'} className={`drift w-full h-full object-cover ${imgClass}`} />
-          {veil && <div className={`absolute inset-0 ${veil}`} />}
+          {/* A new picture fades in over the one before. Lazy: the shape hidden at this screen size loads nothing. */}
+          <AnimatePresence initial={false}>
+            <motion.div key={src} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0.99 }} transition={{ duration: 1.1, ease: 'easeInOut' }}>
+              <img src={src} alt="" fetchPriority={eager ? 'high' : 'auto'} loading="lazy" className={`drift w-full h-full object-cover ${imgClass}`} />
+              {veil && <div className={`absolute inset-0 ${veil}`} />}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
       <div className="relative h-full">{children}</div>

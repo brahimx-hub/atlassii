@@ -26,6 +26,13 @@ function emailLinkToken(kind) {
 
 const clearHash = () => window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
+// The painted views come from these photos; their licence asks for the names and links
+const CREDITS = [
+  ['Souad.achaib', 'https://commons.wikimedia.org/wiki/File:Laayoun.jpg'],
+  ['Zaineb Hachami', 'https://commons.wikimedia.org/wiki/File:Place_El_Michouar.jpg'],
+  ['Zakaria Taberkant / Commune of Laayoune', 'https://commons.wikimedia.org/wiki/File:Aerial_photograph_of_Laayoune_02.jpg'],
+];
+
 export function App() {
   const { t, translateCity } = useLanguage();
 
@@ -381,6 +388,14 @@ export function App() {
             <a href="#top" className="hover:underline">{t('footer.top')}</a>
           </nav>
         </div>
+        <details className="max-w-[1256px] mx-auto px-7 sm:px-10 mt-3 text-xs text-muted">
+          <summary className="cursor-pointer w-fit py-1">{t('look.credits')}</summary>
+          <p className="py-1.5 leading-relaxed">
+            {t('look.creditsText')}{' '}
+            {CREDITS.map(([name, url]) => <span key={url}><a href={url} target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">{name}</a>{' · '}</span>)}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">CC BY-SA 4.0</a>
+          </p>
+        </details>
       </footer>
 
       <MobileTabs
