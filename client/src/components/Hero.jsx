@@ -1,102 +1,154 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, ChevronDown, ChevronLeft, ChevronRight, MapPin, Search, Users } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
+import { listingCover } from '../lib/listingPhoto';
+import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { Blob } from './Blob';
+import { ListingCover } from './ListingCover';
 
 const STAY_BUDGETS = [200, 300, 500, 800, 1200];
 const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const nextDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+const FIELD = 'block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors';
 
 function DateField({ label, value, min, onChange }) {
   return (
-    <label className="block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors">
+    <label className={FIELD}>
       <span className="block text-xs text-muted">{label}</span>
       <input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} className="w-full bg-transparent text-sm font-medium text-ink py-0.5 cursor-pointer" />
     </label>
   );
 }
 
-function SelectField({ label, value, onChange, children, className = '' }) {
+function SelectField({ label, value, onChange, children }) {
   return (
-    <label className={`relative block min-w-0 px-4 py-2 rounded-2xl hover:bg-canvas transition-colors ${className}`}>
+    <label className={`relative ${FIELD}`}>
       <span className="block text-xs text-muted">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none w-full bg-transparent text-sm font-medium text-ink pe-6 py-0.5 truncate cursor-pointer"
-      >
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="appearance-none w-full bg-transparent text-sm font-medium text-ink pe-6 py-0.5 truncate cursor-pointer">
         {children}
       </select>
-      <ChevronDown className="w-4 h-4 text-muted absolute end-4 bottom-3.5 pointer-events-none" aria-hidden="true" />
+      <ChevronDown className="w-4 h-4 text-muted absolute end-4 bottom-3 pointer-events-none" aria-hidden="true" />
     </label>
   );
 }
 
-export function Hero({ onSearchStays, stays = [] }) {
-  const { t, translateType, formatPrice, isRtl } = useLanguage();
-
+function SearchBox({ stays, onSearch }) {
+  const { t, translateType, formatPrice } = useLanguage();
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
-  const [stayType, setStayType] = useState('ALL');
-  const [stayPrice, setStayPrice] = useState('');
+  const [type, setType] = useState('ALL');
+  const [price, setPrice] = useState('');
   const [sort, setSort] = useState('BEST');
-  const stayTypes = [...new Set(stays.map((s) => s.type))];
+  const types = [...new Set(stays.map((s) => s.type))];
   const today = todayLocal();
   const pickArrival = (value) => {
     setCheckIn(value);
     if (value && (!checkOut || checkOut <= value)) setCheckOut(nextDay(value));
   };
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); onSearch({ checkIn, checkOut, guests, type, maxPrice: price ? Number(price) : null, sort }); }}
+      className="soft rounded-[32px] p-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1.1fr_1.1fr_auto] gap-1 items-center"
+    >
+      <DateField label={t('stay.checkIn')} value={checkIn} min={today} onChange={pickArrival} />
+      <DateField label={t('stay.checkOut')} value={checkOut} min={checkIn ? nextDay(checkIn) : nextDay(today)} onChange={setCheckOut} />
+      <SelectField label={t('stay.guests')} value={guests} onChange={(v) => setGuests(Number(v))}>
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('stay.guestCount', n)}</option>)}
+      </SelectField>
+      <SelectField label={t('stay.typeLabel')} value={type} onChange={setType}>
+        <option value="ALL">{t('stay.anyType')}</option>
+        {types.map((ty) => <option key={ty} value={ty}>{translateType(ty)}</option>)}
+      </SelectField>
+      <SelectField label={t('stay.priceLabel')} value={price} onChange={setPrice}>
+        <option value="">{t('home.budgetAny')}</option>
+        {STAY_BUDGETS.map((b) => <option key={b} value={String(b)}>{t('home.budgetUpTo', formatPrice(b, 'STAY'))}</option>)}
+      </SelectField>
+      <SelectField label={t('stay.sortLabel')} value={sort} onChange={setSort}>
+        <option value="BEST">{t('stay.sortBest')}</option>
+        <option value="CHEAP">{t('stay.sortCheap')}</option>
+        <option value="DEAR">{t('stay.sortDear')}</option>
+      </SelectField>
+      <button type="submit" className="col-span-2 md:col-span-3 xl:col-span-1 mt-1 xl:mt-0 px-6 h-14 rounded-full bg-dome hover:bg-dome-dark text-white text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+        <Search className="w-4 h-4" aria-hidden="true" />{t('stay.heroSearch')}
+      </button>
+    </form>
+  );
+}
+
+/** The top of the home page: the painted view of Laâyoune, the first price, the residence and the search box */
+export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
+  const { t, formatPrice, localizeListing, isRtl } = useLanguage();
+  const Go = isRtl ? ArrowLeft : ArrowRight;
+  const Chevron = isRtl ? ChevronLeft : ChevronRight;
+  const featured = stays.find((s) => s.isFeatured) || stays[0];
+  const item = featured && localizeListing(featured);
+  const prices = stays.map((s) => s.price).filter((p) => p > 0);
+  const photos = (featured?.images || []).map((i) => i.url).filter(isImageMedia).slice(0, 3);
+
+  const picture = (
+    <div className="h-full flex flex-col items-start text-white ps-8 pe-6 pt-10 pb-9 sm:ps-14 sm:pt-20 sm:pb-14">
+      <p className="font-display font-semibold text-[3.4rem] sm:text-7xl xl:text-[5.5rem] leading-none">{t('look.place')}</p>
+      <p className="mt-2 font-display font-medium text-xl sm:text-3xl">{t('look.line')}</p>
+      <button type="button" onClick={onBrowse} className="mt-5 sm:mt-7 ps-6 pe-5 h-12 rounded-full bg-brand/55 hover:bg-brand/80 border-[1.5px] border-white/80 backdrop-blur-sm text-sm font-semibold inline-flex items-center gap-3 transition-colors cursor-pointer">
+        {t('look.cta')}<Go className="w-4 h-4" aria-hidden="true" />
+      </button>
+      {photos.length > 0 && (
+        <button type="button" onClick={() => onOpen(featured)} aria-label={`${item.title} · ${t('stayPage.photos')}`} className="mt-auto flex gap-2.5 cursor-pointer">
+          {photos.map((url) => <img key={url} src={resolveMediaUrl(url)} alt="" className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-[3px] border-white shadow-lg" />)}
+        </button>
+      )}
+    </div>
+  );
+  const veil = 'bg-[radial-gradient(72%_54%_at_16%_18%,rgb(13_61_69/0.72),rgb(13_61_69/0.3)_60%,transparent)]';
 
   return (
-    <section className="relative isolate min-h-[620px] lg:min-h-[780px] flex flex-col justify-between pt-32 lg:pt-36 pb-8 lg:pb-12 bg-brand">
-      <img
-        src="/media/design/villa.jpg"
-        alt=""
-        fetchPriority="high"
-        className={`absolute inset-0 -z-20 w-full h-full object-cover object-[78%_60%] ${isRtl ? '-scale-x-100' : ''}`}
-      />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-brand/85 via-brand/25 to-brand/10" />
-
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="font-display font-semibold text-white text-[2.5rem] sm:text-6xl lg:text-7xl leading-[1.1] tracking-tight max-w-[15ch] text-balance">
-          {t('reserve.headline')}
+    <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
+      <div className="lg:min-h-[76px] xl:pe-[31rem] lg:pt-[72px] xl:pt-0">
+        <h1 className="font-display font-semibold text-brand text-[2rem] sm:text-[2.6rem] leading-[1.12] text-balance">
+          {user ? t('look.hello', user.name.split(' ')[0]) : t('reserve.headline')}
         </h1>
-        <p className="mt-5 text-white/90 text-lg sm:text-xl max-w-[40ch] text-pretty">{t('reserve.sub')}</p>
+        <p className="mt-2 text-muted text-base sm:text-lg text-pretty">{t('reserve.sub')}</p>
       </div>
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
-        <form
-          onSubmit={(e) => { e.preventDefault(); onSearchStays({ checkIn, checkOut, guests, type: stayType, maxPrice: stayPrice ? Number(stayPrice) : null, sort }); }}
-          className="bg-white rounded-3xl p-3 sm:p-4 shadow-[0_24px_60px_-20px_rgba(13,61,69,0.45)]"
-        >
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 sm:gap-2 items-center">
-            <DateField label={t('stay.checkIn')} value={checkIn} min={today} onChange={pickArrival} />
-            <DateField label={t('stay.checkOut')} value={checkOut} min={checkIn ? nextDay(checkIn) : nextDay(today)} onChange={setCheckOut} />
-            <SelectField label={t('stay.guests')} value={guests} onChange={(v) => setGuests(Number(v))}>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('stay.guestCount', n)}</option>)}
-            </SelectField>
-            <SelectField label={t('stay.typeLabel')} value={stayType} onChange={setStayType}>
-              <option value="ALL">{t('stay.anyType')}</option>
-              {stayTypes.map((ty) => <option key={ty} value={ty}>{translateType(ty)}</option>)}
-            </SelectField>
-            <SelectField label={t('stay.priceLabel')} value={stayPrice} onChange={setStayPrice}>
-              <option value="">{t('home.budgetAny')}</option>
-              {STAY_BUDGETS.map((b) => <option key={b} value={String(b)}>{t('home.budgetUpTo', formatPrice(b, 'STAY'))}</option>)}
-            </SelectField>
-            <SelectField label={t('stay.sortLabel')} value={sort} onChange={setSort}>
-              <option value="BEST">{t('stay.sortBest')}</option>
-              <option value="CHEAP">{t('stay.sortCheap')}</option>
-              <option value="DEAR">{t('stay.sortDear')}</option>
-            </SelectField>
-            <button
-              type="submit"
-              className="col-span-2 px-6 py-3.5 rounded-full bg-dome hover:bg-dome-dark text-white text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
-            >
-              {t('stay.heroSearch')}
+      <div className="relative mt-5 lg:mt-7 lg:h-[600px]">
+        <Blob shape="tall" id="atl-hero-tall" src="/media/design/painted-dunes.webp" eager imgClass="object-[66%_50%]" veil="bg-gradient-to-b from-brand/70 via-brand/30 via-45% to-transparent to-65%" className="sm:hidden h-[470px]">{picture}</Blob>
+        <Blob shape="wide" id="atl-hero-wide" src="/media/design/painted-dunes.webp" eager imgClass="object-[48%_50%]" veil={veil} className="hidden sm:block h-[540px] lg:h-full lg:w-[81%]">{picture}</Blob>
+
+        <p className="hand hidden xl:block absolute end-[21%] top-0 -rotate-6 text-brand text-[1.7rem] leading-none whitespace-nowrap" aria-hidden="true">
+          {t('look.note')}
+          <svg viewBox="0 0 120 10" className="w-full h-2.5 mt-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 6C30 1 78 2 117 5M40 9c18-3 34-3 50-2" /></svg>
+        </p>
+
+        <div className="mt-4 sm:mt-6 lg:mt-0 grid grid-cols-[1fr_1.25fr] sm:grid-cols-[14rem_1fr] gap-3 sm:gap-6 items-center lg:block">
+          {prices.length > 0 && (
+            <Blob shape="drop" id="atl-price" src="/media/design/painted-sun.webp" veil="bg-gradient-to-t from-brand/70 via-brand/35 via-45% to-transparent to-65%" className="h-44 sm:h-56 lg:absolute lg:end-0 lg:top-[52px] lg:h-[270px] lg:w-[232px]">
+              <div className="h-full flex flex-col justify-end items-center text-center text-white pb-6 lg:pb-9 px-3">
+                <span className="text-xs lg:text-sm">{t('look.from')}</span>
+                <span className="font-display font-semibold text-[1.7rem] lg:text-[2.4rem] leading-tight tabular-nums">{formatPrice(Math.min(...prices))}</span>
+                <span className="text-xs lg:text-sm">{t('look.perNight')}</span>
+              </div>
+            </Blob>
+          )}
+          {featured && (
+            <button type="button" onClick={() => onOpen(featured)} className="group soft rounded-[28px] p-3 sm:p-4 text-start cursor-pointer lg:absolute lg:end-0 lg:bottom-9 lg:w-[292px]">
+              <span className="block font-display font-semibold text-lg sm:text-xl text-brand">{t('look.featured')}</span>
+              <span className="mt-2.5 flex gap-3">
+                <ListingCover cover={listingCover(featured)} className="w-[72px] h-24 rounded-2xl shrink-0 hidden sm:block" />
+                <span className="min-w-0 flex-1 flex flex-col gap-1.5 text-[13px] text-muted">
+                  <span className="font-semibold text-sm text-ink leading-snug">{item.title}</span>
+                  {featured.unitCount > 0 && <span className="inline-flex items-center gap-1.5"><BedDouble className="w-4 h-4 shrink-0" aria-hidden="true" />{t('stay.roomsCount', featured.unitCount)}</span>}
+                  {featured.maxGuests > 0 && <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4 shrink-0" aria-hidden="true" />{t('look.upTo', featured.maxGuests)}</span>}
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />{t('look.place')}</span>
+                </span>
+                <span className="self-end soft rounded-full w-10 h-10 shrink-0 grid place-items-center text-brand group-hover:text-dome transition-colors"><Chevron className="w-5 h-5" aria-hidden="true" /></span>
+              </span>
             </button>
-          </div>
-        </form>
+          )}
+        </div>
       </div>
+
+      <div className="mt-5 lg:mt-6"><SearchBox stays={stays} onSearch={onSearchStays} /></div>
     </section>
   );
 }

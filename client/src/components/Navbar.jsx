@@ -1,37 +1,24 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Heart, User, LogOut, ChevronDown, Menu, X, CheckCircle, CalendarCheck, LayoutDashboard } from 'lucide-react';
+import { Plus, User, LogOut, ChevronDown, Menu, X, CheckCircle, CalendarCheck, LayoutDashboard } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { Logo } from './Logo';
 
 export function Navbar({
   currentUser,
-  savedCount,
   onOpenAuth,
   onOpenCreateListing,
   onOpenOwnerSpace,
   onOpenMyStays,
   onLogout,
   onShowStays,
-  onShowFavoritesOnly,
-  isFavoritesFilterActive,
-  solid = false // a page with no photo under the bar (a stay's own page)
+  onShowAbout
 }) {
   const { t, isRtl } = useLanguage();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const overPhoto = !solid && !scrolled && !mobileMenuOpen;
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -43,37 +30,16 @@ export function Navbar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const scrollTo = (id) => {
-    setMobileMenuOpen(false);
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <header className={`fixed top-0 inset-x-0 z-40 transition-colors duration-300 ${overPhoto ? 'text-white' : 'bg-white text-ink border-b border-line'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+    <header className="sticky top-0 lg:absolute lg:start-[136px] lg:end-0 lg:pointer-events-none z-40 bg-canvas lg:bg-transparent text-ink">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] lg:h-[88px] flex items-center justify-between lg:justify-end gap-4">
         {/* Brand */}
-        <a href="#top" aria-label="Atlassi" className="shrink-0">
-          <Logo light={overPhoto} />
+        <a href="/" aria-label="Atlassi" className="shrink-0 lg:hidden">
+          <Logo />
         </a>
 
-        {/* Desktop Nav */}
-        <nav className="hidden xl:flex items-center gap-7 text-sm">
-          {[
-            [t('reserve.nav'), onShowStays],
-            [t('myStays.menu'), onOpenMyStays],
-            [t('home.navAbout'), () => scrollTo('about')],
-          ].map(([label, onClick]) => (
-            <button key={label} type="button" onClick={onClick} className="py-2 hover:underline underline-offset-8 decoration-2 cursor-pointer">
-              {label}
-            </button>
-          ))}
-        </nav>
-
         {/* Right Actions */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 lg:pointer-events-auto">
           
           {/* Beautiful Language Toggle (Arabic / French) */}
           <div className="hidden sm:block shrink-0"><LanguageToggle /></div>
@@ -81,27 +47,10 @@ export function Navbar({
           {/* Post Property CTA */}
           <button
             onClick={onOpenCreateListing}
-            className="hidden md:inline-flex items-center gap-2 px-5 h-11 rounded-full text-sm font-medium whitespace-nowrap bg-white text-ink border border-line hover:border-brand transition-colors cursor-pointer"
+            className="hidden md:inline-flex items-center gap-2 px-5 h-11 rounded-full text-sm font-medium whitespace-nowrap soft text-ink hover:text-dome transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#c2412a]" />
             <span>{t('reserve.addPlace')}</span>
-          </button>
-
-          {/* Saved Homes Button (phones use the bottom tabs) */}
-          <button
-            onClick={onShowFavoritesOnly}
-            className={`relative h-11 min-w-11 px-3 rounded-full border hidden md:flex items-center justify-center gap-1.5 text-sm font-medium transition-colors cursor-pointer ${
-              isFavoritesFilterActive ? 'bg-brand text-white border-brand' : 'bg-white text-ink border-line hover:border-brand'
-            }`}
-            aria-label={t('reserve.saved')}
-            title={t('reserve.saved')}
-          >
-            <Heart className={`w-4 h-4 ${savedCount > 0 ? 'fill-[#c2412a] text-[#c2412a]' : ''}`} />
-            {savedCount > 0 && (
-              <span className="text-[11px] font-mono px-1">
-                {savedCount}
-              </span>
-            )}
           </button>
 
           {/* User Account / Login */}
@@ -109,7 +58,7 @@ export function Navbar({
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0d3d45] text-[#ffffff] text-xs font-medium hover:bg-[#1d5c66] transition-colors shadow-2xs cursor-pointer"
+                className="flex items-center gap-2 px-2.5 h-11 rounded-full bg-[#0d3d45] text-[#ffffff] text-xs font-medium hover:bg-[#1d5c66] transition-colors shadow-2xs cursor-pointer"
               >
                 <div className="w-6 h-6 rounded-full bg-[#c2412a] text-white flex items-center justify-center font-bold text-[11px]">
                   {currentUser.name.charAt(0).toUpperCase()}
@@ -125,7 +74,7 @@ export function Navbar({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.95 }}
                     transition={{ duration: 0.16 }}
-                    className={`absolute mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#d9e3e2] py-2 z-50 text-stone-800 ${
+                    className={`absolute mt-2 w-56 bg-white rounded-2xl shadow-xl border border-line py-2 z-50 text-stone-800 ${
                       isRtl ? 'left-0' : 'right-0'
                     }`}
                   >
@@ -200,7 +149,7 @@ export function Navbar({
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden w-11 h-11 flex items-center justify-center rounded-full cursor-pointer"
+            className="lg:hidden soft w-11 h-11 flex items-center justify-center rounded-full cursor-pointer"
             aria-label={t('home.menu')}
             aria-expanded={mobileMenuOpen}
           >
@@ -217,10 +166,10 @@ export function Navbar({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="xl:hidden border-t border-[#d9e3e2] bg-[#ffffff] px-6 py-5 flex flex-col gap-4 text-sm font-medium"
+            className="lg:hidden soft rounded-[28px] mx-3 absolute inset-x-0 px-6 py-5 flex flex-col gap-4 text-sm font-medium"
           >
             {/* Mobile Language Selector */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#d9e3e2]">
+            <div className="flex items-center justify-between pb-3 border-b border-line">
               <span className="text-xs font-semibold text-stone-500">{t('nav.language')}</span>
               <LanguageToggle />
             </div>
@@ -232,7 +181,7 @@ export function Navbar({
               {t('reserve.nav')}
             </button>
             <button
-              onClick={() => scrollTo('about')}
+              onClick={() => { setMobileMenuOpen(false); onShowAbout(); }}
               className="text-start py-1 text-stone-700 hover:text-[#c2412a] cursor-pointer"
             >
               {t('home.navAbout')}
@@ -266,7 +215,7 @@ export function Navbar({
                 setMobileMenuOpen(false);
                 onOpenCreateListing();
               }}
-              className="text-start py-2 text-[#c2412a] font-semibold flex items-center gap-2 border-t border-[#d9e3e2] pt-3 cursor-pointer"
+              className="text-start py-2 text-[#c2412a] font-semibold flex items-center gap-2 border-t border-line pt-3 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> {t('reserve.addPlace')}
             </button>

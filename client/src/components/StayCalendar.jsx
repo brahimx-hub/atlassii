@@ -44,7 +44,7 @@ export function StayCalendar({ booked = [], today, checkIn, checkOut, onChange }
     <div className="select-none">
       <div className="flex items-center justify-between mb-2">
         <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label={t('stay.calPrev')} className="p-1.5 rounded-full hover:bg-stone-100 disabled:opacity-30 cursor-pointer"><Prev className="w-4 h-4" /></button>
-        <strong className="text-sm text-[#0d3d45] capitalize">{monthName}</strong>
+        <strong className="text-sm text-brand capitalize">{monthName}</strong>
         <button type="button" onClick={() => move(1)} disabled={atEnd} aria-label={t('stay.calNext')} className="p-1.5 rounded-full hover:bg-stone-100 disabled:opacity-30 cursor-pointer"><Next className="w-4 h-4" /></button>
       </div>
       <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-stone-400 mb-1">
@@ -69,11 +69,11 @@ export function StayCalendar({ booked = [], today, checkIn, checkOut, onChange }
               aria-pressed={edge}
               aria-label={`${day}${busy ? ` — ${t('stay.calBusy')}` : ''}`}
               className={`h-9 w-full font-medium transition-colors ${inside ? '' : 'mx-auto max-w-9 rounded-full'} ${
-                edge ? 'bg-[#0d3d45] text-white'
-                  : inside ? 'bg-[#ddebeb] text-[#0d3d45]'
+                edge ? 'bg-brand text-white'
+                  : inside ? 'bg-[#ddebeb] text-brand'
                   : busy ? 'text-stone-300 line-through cursor-not-allowed'
                   : past ? 'text-stone-300 cursor-not-allowed'
-                  : 'text-[#0d3d45] hover:bg-stone-100 cursor-pointer'
+                  : 'text-brand hover:bg-stone-100 cursor-pointer'
               }`}
             >
               {+day.slice(8)}

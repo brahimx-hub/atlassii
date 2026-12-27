@@ -55,6 +55,45 @@ html[dir="rtl"] :is(h1, h2, h3) {
   color: var(--color-ink);
 }
 
+/* The public site: warm paper, raised cards, serif titles. The dashboards keep their own look. */
+.atl {
+  --color-canvas: #f8f4ed;
+  --color-line: #e9e1d4;
+  --color-muted: #5f625c;
+  --font-display: 'Source Serif 4', 'El Messiri', Georgia, serif;
+  --font-serif: 'Source Serif 4', 'El Messiri', Georgia, serif;
+  --font-hand: 'Nothing You Could Do', 'Aref Ruqaa', cursive;
+  --raise: 0 1px 1px rgb(120 96 60 / 0.05), 0 14px 30px -12px rgb(120 96 60 / 0.24), -6px -6px 16px rgb(255 255 255 / 0.85);
+  background: var(--color-canvas);
+}
+.atl .soft {
+  background: #fdfbf7;
+  border: 1.5px solid #fff;
+  box-shadow: var(--raise);
+}
+@media (min-width: 640px) {
+  .atl .soft-sm {
+    background: #fdfbf7;
+    border: 1.5px solid #fff;
+    box-shadow: var(--raise);
+  }
+}
+.atl .hand {
+  font-family: var(--font-hand);
+}
+.atl .blob-frame {
+  filter: drop-shadow(0 16px 20px rgb(120 96 60 / 0.24)) drop-shadow(0 1px 1px rgb(120 96 60 / 0.12));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atl .drift {
+    animation: atl-drift 26s ease-in-out infinite alternate;
+  }
+}
+@keyframes atl-drift {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.09) translateX(-1%); }
+}
+
 /* Tabular figures for pricing and specs */
 .font-mono, .price-tag {
   font-variant-numeric: tabular-nums;

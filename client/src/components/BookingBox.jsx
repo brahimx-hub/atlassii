@@ -14,7 +14,7 @@ const savedSearch = () => {
   try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || {}; } catch { return {}; }
 };
 
-const FIELD = 'w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 text-sm text-[#0d3d45] focus:outline-none focus:ring-2 focus:ring-[#c2412a]/40';
+const FIELD = 'w-full bg-white border border-line rounded-xl px-3 py-2.5 text-sm text-brand focus:outline-none focus:ring-2 focus:ring-dome/40';
 
 /**
  * Asks for a stay: dates, guests and a phone number. The team confirms it by hand.
@@ -121,7 +121,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
     return (
       <div role="status" className="bg-white p-5 rounded-2xl border border-emerald-200 flex flex-col gap-3 text-sm">
         <CheckCircle2 className="w-8 h-8 text-emerald-600" aria-hidden="true" />
-        <strong className="text-base text-[#0d3d45]">{t('stay.sentTitle')}</strong>
+        <strong className="text-base text-brand">{t('stay.sentTitle')}</strong>
         {room && <span className="text-stone-600">{room.name}</span>}
         <p className="text-stone-600 leading-relaxed">{sent.total > 0 ? t('stay.sentBody', t('stay.nights', sent.nights), formatPrice(sent.total)) : t('stay.sentBodyNoPrice', t('stay.nights', sent.nights))}</p>
         {property.checkInTime && <p className="text-stone-500 text-xs">{t('stay.checkInFrom', property.checkInTime)}</p>}
@@ -130,52 +130,52 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   }
 
   return (
-    <form onSubmit={submit} className="bg-white p-5 rounded-2xl border border-[#d9e3e2] shadow-xs flex flex-col gap-4">
+    <form onSubmit={submit} className="soft p-5 rounded-[28px] flex flex-col gap-4">
       <div>
         <span className="text-[10px] font-semibold text-stone-400 tracking-wider block">{t('stay.priceLabel')}</span>
-        <strong className="text-2xl font-mono font-bold text-[#0d3d45]">{room ? formatPrice(room.basePrice, 'STAY') : localized.displayPrice}</strong>
+        <strong className="text-2xl font-mono font-bold text-brand">{room ? formatPrice(room.basePrice, 'STAY') : localized.displayPrice}</strong>
       </div>
 
-      <div className="grid grid-cols-2 rounded-xl border border-[#d9e3e2] overflow-hidden text-xs">
-        <div className={`p-2.5 ${checkIn && !checkOut ? '' : 'bg-[#f4f8f8]'}`}>
+      <div className="grid grid-cols-2 rounded-xl border border-line overflow-hidden text-xs">
+        <div className={`p-2.5 ${checkIn && !checkOut ? '' : 'bg-canvas'}`}>
           <span className="block font-semibold text-stone-500">{t('stay.checkIn')}</span>
-          <strong className="text-sm text-[#0d3d45]">{dayLabel(checkIn)}</strong>
+          <strong className="text-sm text-brand">{dayLabel(checkIn)}</strong>
         </div>
-        <div className={`p-2.5 border-s border-[#d9e3e2] ${checkIn && !checkOut ? 'bg-[#f4f8f8]' : ''}`}>
+        <div className={`p-2.5 border-s border-line ${checkIn && !checkOut ? 'bg-canvas' : ''}`}>
           <span className="block font-semibold text-stone-500">{t('stay.checkOut')}</span>
-          <strong className="text-sm text-[#0d3d45]">{dayLabel(checkOut)}</strong>
+          <strong className="text-sm text-brand">{dayLabel(checkOut)}</strong>
         </div>
       </div>
 
       <StayCalendar booked={booked} today={today} checkIn={checkIn} checkOut={checkOut} onChange={pickDates} />
 
       {isResidence && (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="min-w-0 flex flex-col gap-2">
           <legend className="text-xs font-semibold text-stone-600 mb-1">{nights > 0 ? t('stay.roomChoose') : t('stay.roomsTitle')}</legend>
           {nights < 1 && <p className="text-[11px] text-stone-500">{t('stay.roomsPickDates')}</p>}
           {!roomsLoading && rooms.length === 0 && nights > 0 && (
-            <p role="status" className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.roomsNoneFree')}</p>
+            <p role="status" className="p-3 rounded-xl bg-canvas text-sm text-brand">{t('stay.roomsNoneFree')}</p>
           )}
           {rooms.map((u) => {
             const on = u.id === unitId;
             const photo = u.images?.find((i) => isImageMedia(i.url))?.url || property.images?.[0]?.url;
             return (
-              <label key={u.id} className={`flex items-center gap-3 p-2 rounded-xl border cursor-pointer transition-colors ${on ? 'border-[#c2412a] bg-[#fdf4f1]' : 'border-[#d9e3e2] hover:border-[#0d3d45]/40'}`}>
+              <label key={u.id} className={`flex items-center gap-3 p-2 rounded-xl border cursor-pointer transition-colors ${on ? 'border-dome bg-[#fdf4f1]' : 'border-line hover:border-brand/40'}`}>
                 <input type="radio" name={`room-${property.id}`} value={u.id} checked={on} onChange={() => { setUnitId(u.id); setError(''); }} className="sr-only" />
                 {photo
                   ? <img src={resolveMediaUrl(photo)} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" loading="lazy" />
-                  : <span className="w-14 h-14 rounded-lg bg-[#f4f8f8] grid place-items-center shrink-0"><BedDouble className="w-5 h-5 text-[#0d3d45]" aria-hidden="true" /></span>}
+                  : <span className="w-14 h-14 rounded-lg bg-canvas grid place-items-center shrink-0"><BedDouble className="w-5 h-5 text-brand" aria-hidden="true" /></span>}
                 <span className="flex-1 min-w-0 flex flex-col">
-                  <strong className="text-sm text-[#0d3d45] truncate">{u.name}</strong>
+                  <strong className="text-sm text-brand truncate">{u.name}</strong>
                   <span className="text-[11px] text-stone-500 leading-snug">
                     {[t(`stay.unitKind.${u.kind}`), t('stay.roomGuests', u.maxGuests), u.bedrooms ? t('stay.roomBedrooms', u.bedrooms) : null].filter(Boolean).join(' · ')}
                   </span>
-                  <span className="text-xs font-mono font-bold text-[#0d3d45] mt-0.5">{formatPrice(u.basePrice, 'STAY')}</span>
+                  <span className="text-xs font-mono font-bold text-brand mt-0.5">{formatPrice(u.basePrice, 'STAY')}</span>
                   {cleanPricingRule(u.pricingRule)?.longStayNights && (
                     <span className="text-[11px] text-emerald-800">{t('stay.longStay', formatPrice(u.pricingRule.longStayPrice), u.pricingRule.longStayNights)}</span>
                   )}
                 </span>
-                <span aria-hidden="true" className={`w-4 h-4 rounded-full border-2 shrink-0 ${on ? 'border-[#c2412a] bg-[#c2412a] shadow-[inset_0_0_0_2px_white]' : 'border-stone-300'}`} />
+                <span aria-hidden="true" className={`w-4 h-4 rounded-full border-2 shrink-0 ${on ? 'border-dome bg-dome shadow-[inset_0_0_0_2px_white]' : 'border-stone-300'}`} />
               </label>
             );
           })}
@@ -200,26 +200,26 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
       </label>
 
       {nights > 0 && !clash && !callOnly && (!isResidence || room) && !(total > 0) && (
-        <p className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45]">{t('stay.nights', nights)} • {t('stay.priceOnRequest')}</p>
+        <p className="p-3 rounded-xl bg-canvas text-sm text-brand">{t('stay.nights', nights)} • {t('stay.priceOnRequest')}</p>
       )}
       {callOnly && !clash && (
         <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950 flex flex-col gap-2">
           <p>{t('stay.callToBook', nights)}</p>
           <div className="flex flex-wrap gap-2">
-            <a href="tel:+212760159454" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0d3d45] text-white text-xs font-bold"><Phone className="w-3.5 h-3.5" aria-hidden="true" /><span dir="ltr">0760159454</span></a>
+            <a href="tel:+212760159454" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand text-white text-xs font-bold"><Phone className="w-3.5 h-3.5" aria-hidden="true" /><span dir="ltr">0760159454</span></a>
             <a href={`https://wa.me/212760159454?text=${encodeURIComponent(`${property.title}${room ? ` · ${room.name}` : ''} · ${checkIn} → ${checkOut}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-amber-300 text-xs font-bold text-amber-950">WhatsApp</a>
           </div>
         </div>
       )}
       {nights > 0 && !clash && !callOnly && total > 0 && (
-        <dl className="p-3 rounded-xl bg-[#f4f8f8] text-sm text-[#0d3d45] flex flex-col gap-1.5">
+        <dl className="p-3 rounded-xl bg-canvas text-sm text-brand flex flex-col gap-1.5">
           {nightsByPrice(priced, checkIn, nights, dayPrices).map((g) => (
             <div key={g.price} className="flex items-center justify-between gap-3">
               <dt>{formatPrice(g.price)} × {t('stay.nights', g.nights)}{g.price === nightly && nightly < priced.basePrice ? <span className="block text-[11px] text-emerald-800">{t('stay.longStayApplied')}</span> : null}</dt>
               <dd className="font-mono">{formatPrice(g.price * g.nights)}</dd>
             </div>
           ))}
-          <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#d9e3e2] font-bold">
+          <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-line font-bold">
             <dt>{t('stay.total')}</dt>
             <dd className="font-mono">{formatPrice(total)}</dd>
           </div>
@@ -228,7 +228,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
       {(error || clash) && <p role="alert" className="text-sm text-rose-700">{error || t('stay.errors.DATES_TAKEN')}</p>}
 
-      <button type="submit" disabled={sending || callOnly} className="w-full py-3 px-4 rounded-xl bg-[#c2412a] hover:bg-[#a33421] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
+      <button type="submit" disabled={sending || callOnly} className="w-full py-3.5 px-4 rounded-full bg-dome hover:bg-dome-dark disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
         {sending ? t('stay.sending') : currentUser ? t('stay.request') : t('stay.signInToBook')}
       </button>
       <p className="text-[11px] text-stone-500 text-center leading-relaxed">{t('stay.noPayment')}</p>

@@ -7,10 +7,12 @@ import { auth, listingsApi } from './lib/api';
 import { useLanguage } from './lib/i18n';
 import { Navbar } from './components/Navbar';
 import { MobileTabs } from './components/MobileTabs';
+import { SideRail } from './components/SideRail';
 import { Logo } from './components/Logo';
-import { FamilySection, AboutSection, StaysSection } from './components/HomeSections';
+import { AboutSection, AmenityTiles, FamilyPanel, MapPanel, StaysSection } from './components/HomeSections';
 import { Hero } from './components/Hero';
 import { PropertyCard } from './components/PropertyCard';
+import { UnitCard } from './components/UnitCard';
 import { StayPage, STAY_PATH, stayIdFromPath } from './components/StayPage';
 import { CreateListingModal } from './components/CreateListingModal';
 import { AuthModal } from './components/AuthModal';
@@ -53,7 +55,7 @@ export function App() {
   // State: a list someone shared by link (?liste=12,15)
   const [sharedIds, setSharedIds] = useState(() => {
     const raw = new URLSearchParams(window.location.search).get('liste');
-    return raw ? raw.split(',').map(Number).filter(Boolean) : null;
+    return raw ? raw.split(',').map((id) => (/^\d+-\d+$/.test(id) ? id : Number(id))).filter(Boolean) : null;
   });
 
   // State: Modals & Overlays
@@ -69,9 +71,9 @@ export function App() {
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
-  const openProperty = useCallback((property) => {
+  const openProperty = useCallback((property, unit) => {
     homeScroll.current = window.scrollY;
-    window.history.pushState({ stay: property.id, from: window.scrollY }, '', `${STAY_PATH}${property.id}`);
+    window.history.pushState({ stay: property.id, from: window.scrollY }, '', `${STAY_PATH}${property.id}${unit?.id ? `?appart=${unit.id}` : ''}`);
     setStayPageId(property.id);
   }, []);
   const leaveStayPage = useCallback(() => {
@@ -165,14 +167,22 @@ export function App() {
 
   const [staySearch, setStaySearch] = useState(null); // dates sent from the top search box
   const stays = allListings;
-  const savedListings = useMemo(() => allListings.filter((l) => savedIds.includes(l.id)), [allListings, savedIds]);
+  const [units, setUnits] = useState([]); // the apartments, when the site has one residence
+  // A saved id is a stay (18) or one apartment of it ("18-5")
+  const placesOf = useCallback((ids) => ids.map((id) => {
+    const [listingId, unitId] = String(id).split('-').map(Number);
+    const listing = allListings.find((l) => l.id === listingId);
+    const unit = unitId ? units.find((u) => u.id === unitId) : null;
+    return listing && (!unitId || unit) ? { id, listing, unit } : null;
+  }).filter(Boolean), [allListings, units]);
+  const savedListings = useMemo(() => placesOf(savedIds), [placesOf, savedIds]);
 
   // Shared and saved lists ignore the search filters, so nothing in them goes missing
   const displayedListings = useMemo(() => {
-    if (sharedIds) return allListings.filter((l) => sharedIds.includes(l.id));
+    if (sharedIds) return placesOf(sharedIds);
     if (showFavoritesOnly) return savedListings;
     return [];
-  }, [allListings, savedListings, showFavoritesOnly, sharedIds]);
+  }, [placesOf, savedListings, showFavoritesOnly, sharedIds]);
   const showList = Boolean(sharedIds) || showFavoritesOnly;
 
   const closeSharedList = useCallback(() => {
@@ -191,6 +201,9 @@ export function App() {
 
   const scrollToListings = () => document.getElementById('discover')?.scrollIntoView();
   const scrollToStays = () => document.getElementById('stays')?.scrollIntoView({ behavior: 'smooth' });
+
+  const scrollToAbout = () => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+  const goHome = () => { showAllListings(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const showSavedHomes = () => {
     closeSharedList();
@@ -237,33 +250,43 @@ export function App() {
 
 
   return (
-    <div className="min-h-screen bg-white text-ink flex flex-col font-sans pb-16 md:pb-0">
+    <div className="atl min-h-screen text-ink flex flex-col font-sans pb-24 lg:pb-0 lg:ps-[136px]">
 
       <Toast toast={toast} onClose={() => setToast(null)} />
       <TeamMessage user={currentUser} />
 
       <Navbar
         currentUser={currentUser}
-        savedCount={savedIds.length}
         onOpenAuth={() => setShowAuthModal(true)}
         onOpenCreateListing={openCreateListing}
         onOpenOwnerSpace={openOwnerSpace}
         onOpenMyStays={openMyStays}
         onLogout={handleLogout}
         onShowStays={fromHome(scrollToStays)}
-        onShowFavoritesOnly={fromHome(showSavedHomes)}
-        isFavoritesFilterActive={showFavoritesOnly}
-        solid={Boolean(stayPageId)}
+        onShowAbout={fromHome(scrollToAbout)}
+      />
+      <SideRail
+        page={stayPageId ? 'stay' : 'home'}
+        savedCount={savedIds.length}
+        savedActive={showFavoritesOnly}
+        onHome={fromHome(goHome)}
+        onStays={fromHome(() => { showAllListings(); setTimeout(scrollToStays, 60); })}
+        onSaved={fromHome(showSavedHomes)}
+        onTrips={openMyStays}
+        onAbout={fromHome(scrollToAbout)}
       />
 
       {stayPageId ? (
-        <main id="top" className="flex-1 bg-[#fbfcfc] pt-20">
+        <main id="top" className="flex-1 lg:pt-16">
           <StayPage key={stayPageId} id={stayPageId} currentUser={currentUser} onOpenAuth={() => setShowAuthModal(true)} onBack={leaveStayPage} />
         </main>
       ) : (
       <main id="top" className="flex-1">
         <Hero
           stays={stays}
+          user={currentUser}
+          onBrowse={scrollToStays}
+          onOpen={openProperty}
           onSearchStays={(search) => {
             closeSharedList();
             setShowFavoritesOnly(false);
@@ -273,9 +296,9 @@ export function App() {
         />
 
         {showList && (
-        <section id="discover" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24 scroll-mt-16">
+        <section id="discover" className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 scroll-mt-14 lg:scroll-mt-0">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-6">
-            <h2 className="font-display font-semibold text-3xl sm:text-4xl leading-tight tracking-tight text-balance">
+            <h2 className="font-display font-semibold text-brand text-3xl sm:text-[2.5rem] leading-tight text-balance">
               {sharedIds ? t('home.sharedTitle') : t('reserve.savedTitle')}
             </h2>
             <p className="text-sm text-muted" aria-live="polite">
@@ -287,7 +310,7 @@ export function App() {
           </div>
 
           {displayedListings.length === 0 ? (
-            <div className="mt-8 text-center py-14 px-6 bg-canvas rounded-3xl">
+            <div className="mt-8 text-center py-14 px-6 soft rounded-[32px]">
               <HelpCircle className="w-8 h-8 text-dome mx-auto mb-4" aria-hidden="true" />
               <h3 className="font-display font-semibold text-xl text-balance">
                 {sharedIds ? t('home.sharedMissing') : t('reserve.familyEmpty')}
@@ -301,17 +324,19 @@ export function App() {
               </button>
             </div>
           ) : (
-            <motion.div layout className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12">
+            <motion.div layout className="mt-8 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               <AnimatePresence>
-                {displayedListings.map((property) => (
+                {displayedListings.map(({ id, listing: property, unit }) => (unit ? (
+                  <UnitCard key={id} unit={unit} residence={property} onOpen={() => openProperty(property, unit)} isSaved={savedIds.includes(id)} onToggleSave={handleToggleSave} />
+                ) : (
                   <PropertyCard
-                    key={property.id}
+                    key={id}
                     property={property}
                     onOpen={openProperty}
                     isSaved={savedIds.includes(property.id)}
                     onToggleSave={handleToggleSave}
                   />
-                ))}
+                )))}
               </AnimatePresence>
             </motion.div>
           )}
@@ -326,23 +351,25 @@ export function App() {
           onOpen={openProperty}
           onToggleSave={handleToggleSave}
           onAdd={openCreateListing}
+          onUnits={setUnits}
           loading={loading}
           error={error}
         />
 
-        <FamilySection
-          saved={savedListings}
-          onShare={shareSavedHomes}
-          onBrowse={scrollToStays}
-          onOpen={openProperty}
-        />
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 grid lg:grid-cols-2 gap-8 lg:gap-7">
+          <FamilyPanel saved={savedListings} onShare={shareSavedHomes} onBrowse={scrollToStays} onOpen={openProperty} />
+          <div className="flex flex-col gap-7">
+            <AmenityTiles units={units} />
+            <MapPanel stay={stays[0]} />
+          </div>
+        </div>
 
         <AboutSection />
       </main>
       )}
 
-      <footer className="bg-brand text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-8">
+      <footer className="px-4 sm:px-6 lg:px-8 pb-6 mt-8">
+        <div className="max-w-[1256px] mx-auto bg-brand text-white rounded-[36px] px-7 sm:px-10 py-9 flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div>
             <Logo light />
             <p className="mt-4 text-sm text-mist">{t('footer.copyright')} · {translateCity('Laayoune')}</p>
@@ -357,6 +384,8 @@ export function App() {
       </footer>
 
       <MobileTabs
+        page={stayPageId ? 'stay' : 'home'}
+        onHome={fromHome(goHome)}
         savedCount={savedIds.length}
         savedActive={showFavoritesOnly}
         onStays={fromHome(() => { showAllListings(); setTimeout(scrollToStays, 60); })}

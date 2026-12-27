@@ -3,6 +3,24 @@
 const s = (n) => (n === 1 ? '' : 's');
 
 export const english = {
+  look: {
+    hello: (name) => `Hello, ${name}`,
+    place: 'Laâyoune',
+    line: 'Between dunes and ocean',
+    cta: 'See the apartments',
+    note: 'See you soon!',
+    from: 'From',
+    perNight: 'per night',
+    featured: 'The residence',
+    seeAll: 'See all',
+    upTo: (n) => `Up to ${n} guests`,
+    unitsTitle: 'Choose your apartment',
+    amenitiesTitle: 'In every apartment',
+    mapTitle: 'Find the residence',
+    mapBody: 'The exact address, with directions.',
+    mapOpen: 'Open the map',
+    openUnit: (name) => `See ${name}`,
+  },
   reserve: {
     savedTitle: 'Your saved places',
     saved: 'Saved places',

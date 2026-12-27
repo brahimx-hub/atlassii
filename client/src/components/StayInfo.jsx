@@ -5,7 +5,7 @@ import { Stars } from './owner/OwnerReviews';
 import { useLanguage } from '../lib/i18n';
 import { amenityIcon } from './StayAmenities';
 
-const H3 = 'text-xs font-bold text-stone-400 tracking-wider mb-3';
+const H3 = 'text-lg sm:text-xl font-serif font-bold text-brand mb-4';
 
 /** Writing a review from the stay's page: stars and a few words. A real guest's review is marked verified. */
 function ReviewWriter({ listingId, currentUser, onOpenAuth, onDone }) {
@@ -21,7 +21,7 @@ function ReviewWriter({ listingId, currentUser, onOpenAuth, onDone }) {
   if (!open) {
     return (
       <button type="button" onClick={() => (currentUser ? setOpen(true) : onOpenAuth?.())}
-        className="self-start px-4 py-2 rounded-full border border-[#0d3d45] text-sm font-bold text-[#0d3d45] hover:bg-[#0d3d45] hover:text-white cursor-pointer">
+        className="self-start px-4 py-2 rounded-full border border-brand text-sm font-bold text-brand hover:bg-brand hover:text-white cursor-pointer">
         {currentUser ? t('stay.writeReview') : t('stay.signInToReview')}
       </button>
     );
@@ -42,26 +42,26 @@ function ReviewWriter({ listingId, currentUser, onOpenAuth, onDone }) {
     }
   };
   return (
-    <form onSubmit={submit} className="p-4 rounded-2xl bg-white border border-[#d9e3e2] flex flex-col gap-3">
+    <form onSubmit={submit} className="p-4 rounded-2xl bg-white border border-line flex flex-col gap-3">
       <fieldset>
-        <legend className="text-sm font-semibold text-[#0d3d45] mb-1.5">{t('stay.yourRating')}</legend>
+        <legend className="text-sm font-semibold text-brand mb-1.5">{t('stay.yourRating')}</legend>
         <div className="flex gap-1" dir="ltr">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" onClick={() => setRating(n)} aria-label={t('stay.rateStars', n)} aria-pressed={rating === n} className="p-1 cursor-pointer">
-              <Star className={`w-7 h-7 ${n <= rating ? 'fill-[#c2412a] text-[#c2412a]' : 'text-stone-300'}`} aria-hidden="true" />
+              <Star className={`w-7 h-7 ${n <= rating ? 'fill-dome text-dome' : 'text-stone-300'}`} aria-hidden="true" />
             </button>
           ))}
         </div>
       </fieldset>
-      <label className="text-sm font-semibold text-[#0d3d45]">
+      <label className="text-sm font-semibold text-brand">
         {t('stay.yourReview')}
         <textarea required minLength={10} maxLength={1000} rows={3} value={comment} onChange={(e) => setComment(e.target.value)} dir="auto"
-          className="mt-1 w-full bg-white border border-[#d9e3e2] rounded-xl px-3 py-2.5 text-sm font-normal text-[#0d3d45] focus:outline-none focus:ring-2 focus:ring-[#c2412a]/40" />
+          className="mt-1 w-full bg-white border border-line rounded-xl px-3 py-2.5 text-sm font-normal text-brand focus:outline-none focus:ring-2 focus:ring-dome/40" />
       </label>
       <p className="text-[11px] text-stone-500">{t('stay.reviewRule')}</p>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className="px-4 py-2 rounded-full bg-[#c2412a] text-white text-sm font-bold disabled:opacity-60 cursor-pointer">{t('stay.sendReview')}</button>
+        <button type="submit" disabled={busy} className="px-4 py-2 rounded-full bg-dome text-white text-sm font-bold disabled:opacity-60 cursor-pointer">{t('stay.sendReview')}</button>
         <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-full text-sm text-stone-600 cursor-pointer">{t('stay.cancel')}</button>
       </div>
     </form>
@@ -84,8 +84,8 @@ export function StayReviews({ listingId, currentUser, onOpenAuth, canWrite = fal
       <h3 className={titleClass || `${H3} !mb-0 flex flex-wrap items-center gap-2`}>
         {t('stay.reviewsTitle')}
         {meta.average != null && (
-          <span className="inline-flex items-center gap-1 text-[#0d3d45] normal-case tracking-normal">
-            <Star className="w-3.5 h-3.5 fill-[#c2412a] text-[#c2412a]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 text-brand normal-case tracking-normal">
+            <Star className="w-3.5 h-3.5 fill-dome text-dome" aria-hidden="true" />
             <span dir="ltr">{meta.average.toFixed(2)}</span> · {t('stay.reviewsCount', meta.count)}
           </span>
         )}
@@ -97,11 +97,11 @@ export function StayReviews({ listingId, currentUser, onOpenAuth, canWrite = fal
           {meta.average == null && <p className="text-xs text-stone-500 mb-3">{t('stay.reviewsCount', meta.count)} · {t('stay.reviewsSoon')}</p>}
           <ul className="grid sm:grid-cols-2 gap-4">
             {reviews.slice(0, 12).map((r) => (
-              <li key={r.id} className="p-4 rounded-2xl bg-white border border-[#d9e3e2]">
+              <li key={r.id} className="soft p-4 rounded-[24px]">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <span className="w-9 h-9 rounded-full bg-[#0d3d45] text-white grid place-items-center text-sm font-bold" aria-hidden="true">{r.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="w-9 h-9 rounded-full bg-brand text-white grid place-items-center text-sm font-bold" aria-hidden="true">{r.name.slice(0, 1).toUpperCase()}</span>
                   <div className="flex flex-col">
-                    <strong className="text-sm text-[#0d3d45]">{r.name}</strong>
+                    <strong className="text-sm text-brand">{r.name}</strong>
                     <span className="text-[11px] text-stone-500">{when(r.createdAt)}{r.room ? ` · ${r.room}` : ''}</span>
                     {r.verified && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800"><BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />{t('stay.verifiedStay')}</span>}
                   </div>
@@ -110,8 +110,8 @@ export function StayReviews({ listingId, currentUser, onOpenAuth, canWrite = fal
                 <span className="sr-only">{t('stay.rateStars', r.rating)}</span>
                 {r.comment && <p className="mt-2 text-sm text-stone-700 leading-relaxed whitespace-pre-line" dir="auto">{r.comment}</p>}
                 {r.ownerReply && (
-                  <div className="mt-3 ps-3 border-s-2 border-[#0d3d45]">
-                    <strong className="block text-xs text-[#0d3d45]">{t('stay.ownerReply')}</strong>
+                  <div className="mt-3 ps-3 border-s-2 border-brand">
+                    <strong className="block text-xs text-brand">{t('stay.ownerReply')}</strong>
                     <p className="text-sm text-stone-700 whitespace-pre-line" dir="auto">{r.ownerReply}</p>
                   </div>
                 )}
@@ -141,7 +141,7 @@ export function StayInfo({ property, withReviews = true }) {
               const label = t(`stay.amenity.${key}`);
               return (
                 <li key={key} className="flex items-center gap-2 text-sm text-stone-700">
-                  <Icon className="w-5 h-5 text-[#0d3d45] shrink-0" aria-hidden="true" />
+                  <Icon className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
                   <span>{label === `stay.amenity.${key}` ? translateAmenity(key) : label}</span>
                 </li>
               );
@@ -154,9 +154,9 @@ export function StayInfo({ property, withReviews = true }) {
         <div>
           <h3 className={H3}>{t('stay.rulesTitle')}</h3>
           <div className="flex flex-col gap-2 text-sm text-stone-700">
-            {property.checkInTime && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-[#0d3d45]" aria-hidden="true" />{t('stay.checkInFrom', property.checkInTime)}</p>}
-            {property.checkOutTime && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-[#0d3d45]" aria-hidden="true" />{t('stay.checkOutBefore', property.checkOutTime)}</p>}
-            {property.houseRules && <p className="flex items-start gap-2 whitespace-pre-line"><ScrollText className="w-4 h-4 mt-0.5 text-[#0d3d45] shrink-0" aria-hidden="true" />{property.houseRules}</p>}
+            {property.checkInTime && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-brand" aria-hidden="true" />{t('stay.checkInFrom', property.checkInTime)}</p>}
+            {property.checkOutTime && <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-brand" aria-hidden="true" />{t('stay.checkOutBefore', property.checkOutTime)}</p>}
+            {property.houseRules && <p className="flex items-start gap-2 whitespace-pre-line"><ScrollText className="w-4 h-4 mt-0.5 text-brand shrink-0" aria-hidden="true" />{property.houseRules}</p>}
           </div>
         </div>
       )}

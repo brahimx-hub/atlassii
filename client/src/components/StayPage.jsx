@@ -16,7 +16,7 @@ export const stayIdFromPath = (path = window.location.pathname) => {
 // Laâyoune, for a stay whose exact place is not set yet
 const CITY = { latitude: 27.1536, longitude: -13.2033 };
 const FRESH_DAYS = 30; // a price checked on another site longer ago than this is not shown
-const H2 = 'text-lg sm:text-xl font-serif font-bold text-[#0d3d45] mb-4';
+const H2 = 'text-lg sm:text-xl font-serif font-bold text-brand mb-4';
 const photosOf = (list) => (list || []).map((i) => i.url).filter(isImageMedia);
 
 /** Full-screen photos, one at a time */
@@ -56,29 +56,29 @@ function Lightbox({ photos, start, onClose }) {
 }
 
 /** One apartment of the residence: its photos, size, price and long-stay price */
-function UnitCard({ unit, fallback, onPhotos, onChoose }) {
+function UnitCard({ unit, fallback, onPhotos, onChoose, highlight }) {
   const { t, formatPrice } = useLanguage();
   const own = photosOf(unit.images);
   const photos = own.length ? own : fallback;
   const rule = cleanPricingRule(unit.pricingRule);
   return (
-    <article className="rounded-2xl bg-white border border-[#d9e3e2] overflow-hidden flex flex-col">
-      <button type="button" onClick={() => photos.length && onPhotos(photos)} className="relative block aspect-[4/3] bg-[#f4f8f8] cursor-pointer" aria-label={`${unit.name} · ${t('stayPage.photos')}`}>
+    <article id={`appart-${unit.id}`} className={`soft rounded-[28px] p-2 flex flex-col scroll-mt-28 ${highlight ? 'outline-2 outline-offset-2 outline-dome' : ''}`}>
+      <button type="button" onClick={() => photos.length && onPhotos(photos)} className="relative block aspect-[4/3] rounded-[22px] overflow-hidden bg-canvas cursor-pointer" aria-label={`${unit.name} · ${t('stayPage.photos')}`}>
         {photos[0]
           ? <img src={resolveMediaUrl(photos[0])} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
-          : <BedDouble className="w-10 h-10 m-auto text-[#0d3d45]/30" aria-hidden="true" />}
+          : <BedDouble className="w-10 h-10 m-auto text-brand/30" aria-hidden="true" />}
         {photos.length > 1 && <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-[11px]"><Images className="w-3.5 h-3.5" aria-hidden="true" />{photos.length}</span>}
       </button>
       <div className="p-4 flex flex-col gap-1.5 flex-1">
-        <h3 className="font-bold text-[#0d3d45]">{t('stayPage.unitName', '').trim()} <bdi>{unit.name}</bdi></h3>
+        <h3 className="font-bold text-brand">{/[a-z\u0600-\u06ff]/i.test(unit.name) ? '' : `${t('stayPage.unitName', '').trim()} `}<bdi>{unit.name}</bdi></h3>
         <p className="text-xs text-stone-600">
           {[t(`stay.unitKind.${unit.kind}`), t('stay.roomGuests', unit.maxGuests), unit.bedrooms ? t('stay.roomBedrooms', unit.bedrooms) : null].filter(Boolean).join(' · ')}
         </p>
-        <p className="mt-1 text-base font-bold text-[#0d3d45]">{unit.basePrice > 0 ? formatPrice(unit.basePrice, 'STAY') : t('stay.priceOnRequest')}</p>
+        <p className="mt-1 text-base font-bold text-brand">{unit.basePrice > 0 ? formatPrice(unit.basePrice, 'STAY') : t('stay.priceOnRequest')}</p>
         {rule?.longStayNights && <p className="text-xs text-emerald-800">{t('stay.longStay', formatPrice(rule.longStayPrice), rule.longStayNights)}</p>}
         {rule?.callFromNights && <p className="text-xs text-stone-600">{t('stay.callFrom', rule.callFromNights)}</p>}
         <span className="flex-1" />
-        <button type="button" onClick={() => onChoose(unit)} className="mt-2 w-full py-2.5 rounded-xl bg-[#0d3d45] hover:bg-[#0a3038] text-white text-sm font-bold cursor-pointer">{t('stayPage.choose')}</button>
+        <button type="button" onClick={() => onChoose(unit)} className="mt-2 w-full py-3 rounded-full bg-brand hover:bg-brand-soft text-white text-sm font-bold cursor-pointer">{t('stayPage.choose')}</button>
       </div>
     </article>
   );
@@ -94,13 +94,13 @@ function StayMap({ listing, title }) {
   return (
     <section>
       <h2 className={H2}>{t('stayPage.whereTitle')}</h2>
-      <div className="rounded-2xl overflow-hidden border border-[#d9e3e2] aspect-[4/3] sm:aspect-[16/9] bg-[#f4f8f8]">
-        <iframe title={t('stayPage.mapOf', title)} src={src} loading="lazy" className="w-full h-full border-0" referrerPolicy="no-referrer" />
+      <div className="soft rounded-[28px] p-2 aspect-[4/3] sm:aspect-[16/9] bg-canvas">
+        <iframe title={t('stayPage.mapOf', title)} src={src} loading="lazy" className="w-full h-full border-0 rounded-[22px]" referrerPolicy="no-referrer" />
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-stone-700">
-        <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4 text-[#c2412a]" aria-hidden="true" />{exact ? listing.locationText : t('stayPage.areaOnly')}</span>
+        <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4 text-dome" aria-hidden="true" />{exact ? listing.locationText : t('stayPage.areaOnly')}</span>
         {exact && (
-          <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#0d3d45] underline">{t('stayPage.openMaps')}</a>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-brand underline">{t('stayPage.openMaps')}</a>
         )}
       </div>
     </section>
@@ -130,23 +130,23 @@ function PriceCompare({ rows, units, fromPrice }) {
   return (
     <section>
       <h2 className={H2}>{t('stayPage.compareTitle')}</h2>
-      <div className="rounded-2xl border border-[#d9e3e2] bg-white overflow-x-auto">
+      <div className="soft rounded-[28px] overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{t('stayPage.compareTitle')}</caption>
           <thead>
-            <tr className="text-xs text-stone-500 bg-[#f4f8f8]">
+            <tr className="text-xs text-stone-500 bg-canvas">
               <th scope="col" className="text-start font-medium p-3">{t('stayPage.compareSite')}</th>
               <th scope="col" className="text-end font-medium p-3">{t('stayPage.comparePrice')}</th>
             </tr>
           </thead>
           <tbody>
             {groups.map((g) => [
-              <tr key={`${g.room}-head`} className="border-t border-[#d9e3e2] bg-[#fbfcfc]">
-                <th scope="colgroup" colSpan={2} className="text-start px-3 pt-3 pb-1 text-xs font-bold text-[#0d3d45]">{g.names.length ? <>{t(g.names.length > 1 ? 'stayPage.unitsNames' : 'stayPage.unitName', '').trim()} <bdi>{g.names.join(', ')}</bdi></> : t('stayPage.compareAll')}</th>
+              <tr key={`${g.room}-head`} className="border-t border-line bg-canvas">
+                <th scope="colgroup" colSpan={2} className="text-start px-3 pt-3 pb-1 text-xs font-bold text-brand">{g.names.length ? <>{t(g.names.length > 1 ? 'stayPage.unitsNames' : 'stayPage.unitName', '').trim()} <bdi>{g.names.join(', ')}</bdi></> : t('stayPage.compareAll')}</th>
               </tr>,
               <tr key={`${g.room}-us`}>
-                <td className="p-3 font-bold text-[#0d3d45]">Atlassi</td>
-                <td className="p-3 text-end font-bold text-[#0d3d45] tabular-nums">{formatPrice(g.ours)}</td>
+                <td className="p-3 font-bold text-brand">Atlassi</td>
+                <td className="p-3 text-end font-bold text-brand tabular-nums">{formatPrice(g.ours)}</td>
               </tr>,
               ...g.list.map((r, i) => (
                 <tr key={`${g.room}-${i}`} className="border-t border-[#eef3f2]">
@@ -175,6 +175,8 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
   const [failed, setFailed] = useState(false);
   const [lightbox, setLightbox] = useState(null);
   const [chosen, setChosen] = useState(null);
+  // An apartment picked on the home page (?appart=5) is ready in the booking box
+  const [wanted] = useState(() => Number(new URLSearchParams(window.location.search).get('appart')) || null);
 
   useEffect(() => {
     let live = true;
@@ -184,11 +186,24 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
         if (!live) return;
         if (res.data?.purpose !== 'STAY') return setFailed(true);
         setListing(res.data);
-        if (res.data.unitCount > 0) bookingsApi.units(id, '', '').then((u) => live && setUnits(u.data || [])).catch(() => {});
+        if (res.data.unitCount > 0) {
+          bookingsApi.units(id, '', '').then((u) => {
+            if (!live) return;
+            setUnits(u.data || []);
+            const unit = (u.data || []).find((x) => x.id === wanted);
+            if (unit) setChosen({ ...unit, at: 0 });
+          }).catch(() => {});
+        }
       })
       .catch(() => live && setFailed(true));
     return () => { live = false; };
-  }, [id]);
+  }, [id, wanted]);
+
+  useEffect(() => {
+    if (!wanted || !units.length) return undefined;
+    const timer = setTimeout(() => document.getElementById(`appart-${wanted}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+    return () => clearTimeout(timer);
+  }, [units, wanted]);
 
   const localized = listing ? localizeListing(listing) : null;
   useEffect(() => {
@@ -197,7 +212,7 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
 
   const Back = isRtl ? ArrowRight : ArrowLeft;
   const back = (
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0d3d45] hover:underline cursor-pointer">
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline cursor-pointer">
       <Back className="w-4 h-4" aria-hidden="true" />{t('stayPage.back')}
     </button>
   );
@@ -220,30 +235,30 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 lg:pb-16 flex flex-col gap-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 lg:pt-8 pb-24 lg:pb-20 flex flex-col gap-8">
       {back}
 
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0d3d45] text-balance">{localized.title}</h1>
+        <h1 className="text-3xl sm:text-[2.75rem] leading-tight font-serif font-bold text-brand text-balance">{localized.title}</h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600">
           {(localized.location || listing.city) && <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4" aria-hidden="true" />{localized.location || listing.city}</span>}
-          {listing.reviewAvg != null && <span className="inline-flex items-center gap-1"><Star className="w-4 h-4 fill-[#c2412a] text-[#c2412a]" aria-hidden="true" /><span dir="ltr">{Number(listing.reviewAvg).toFixed(2)}</span> · {t('stay.reviewsCount', listing.reviewCount)}</span>}
+          {listing.reviewAvg != null && <span className="inline-flex items-center gap-1"><Star className="w-4 h-4 fill-dome text-dome" aria-hidden="true" /><span dir="ltr">{Number(listing.reviewAvg).toFixed(2)}</span> · {t('stay.reviewsCount', listing.reviewCount)}</span>}
           {listing.unitCount > 0 && <span>{t('stay.roomsCount', listing.unitCount)}</span>}
         </p>
       </header>
 
       {photos.length > 0 && (
-        <div className="relative">
-          <div className="flex sm:grid sm:grid-cols-4 sm:grid-rows-2 gap-2 sm:h-[26rem] overflow-x-auto sm:overflow-hidden snap-x snap-mandatory rounded-2xl [scrollbar-width:none]">
+        <div className="relative soft-sm sm:p-2.5 sm:rounded-[36px]">
+          <div className="flex sm:grid sm:grid-cols-4 sm:grid-rows-2 gap-2 sm:h-[26rem] overflow-x-auto sm:overflow-hidden snap-x snap-mandatory rounded-[26px] [scrollbar-width:none]">
             {photos.slice(0, 5).map((url, i) => (
               <button key={url} type="button" onClick={() => setLightbox({ photos, start: i })}
-                className={`shrink-0 w-[85%] sm:w-auto aspect-[4/3] sm:aspect-auto snap-start overflow-hidden rounded-xl sm:rounded-none cursor-pointer ${i === 0 ? 'sm:col-span-2 sm:row-span-2' : ''}`}>
+                className={`shrink-0 w-[85%] sm:w-auto aspect-[4/3] sm:aspect-auto snap-start overflow-hidden rounded-[22px] sm:rounded-lg cursor-pointer ${i === 0 ? 'sm:col-span-2 sm:row-span-2' : ''}`}>
                 <img src={resolveMediaUrl(url)} alt="" loading={i ? 'lazy' : 'eager'} className="w-full h-full object-cover hover:scale-[1.02] transition-transform" />
               </button>
             ))}
           </div>
           {photos.length > 1 && (
-            <button type="button" onClick={() => setLightbox({ photos, start: 0 })} className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 border border-[#d9e3e2] text-xs font-bold text-[#0d3d45] cursor-pointer">
+            <button type="button" onClick={() => setLightbox({ photos, start: 0 })} className="absolute bottom-5 end-5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 border border-line text-xs font-bold text-brand cursor-pointer">
               <Images className="w-4 h-4" aria-hidden="true" />{t('stayPage.allPhotos', photos.length)}
             </button>
           )}
@@ -258,7 +273,7 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
             <section>
               <h2 className={H2}>{t('stayPage.unitsTitle', units.length)}</h2>
               <div className="grid sm:grid-cols-2 gap-4">
-                {units.map((u) => <UnitCard key={u.id} unit={u} fallback={photos} onPhotos={(list) => setLightbox({ photos: list, start: 0 })} onChoose={choose} />)}
+                {units.map((u) => <UnitCard key={u.id} unit={u} fallback={photos} highlight={wanted === u.id} onPhotos={(list) => setLightbox({ photos: list, start: 0 })} onChoose={choose} />)}
               </div>
             </section>
           )}
@@ -274,10 +289,10 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
           </section>
         </div>
 
-        <aside id="booking" className="scroll-mt-20">
+        <aside id="booking" className="min-w-0 scroll-mt-20">
           <div className="lg:sticky lg:top-24 flex flex-col gap-3">
             <BookingBox property={listing} currentUser={currentUser} onOpenAuth={onOpenAuth} preferredUnit={chosen} />
-            <a href="tel:+212760159454" className="inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#d9e3e2] text-sm font-semibold text-[#0d3d45] bg-white">
+            <a href="tel:+212760159454" className="inline-flex items-center justify-center gap-2 py-3 rounded-full soft text-sm font-semibold text-brand">
               <Phone className="w-4 h-4" aria-hidden="true" />{t('stayPage.callUs')} <span dir="ltr">0760159454</span>
             </a>
             {listing.maxGuests > 0 && <p className="inline-flex items-center gap-1.5 text-xs text-stone-500"><Users className="w-3.5 h-3.5" aria-hidden="true" />{t('stay.roomGuests', listing.maxGuests)}</p>}
@@ -286,9 +301,9 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
       </div>
 
       {/* On a phone the booking form sits below; this bar takes the guest there */}
-      <div className="lg:hidden fixed inset-x-0 bottom-16 md:bottom-0 z-30 bg-white/95 backdrop-blur border-t border-[#d9e3e2] px-4 py-2.5 flex items-center justify-between gap-3">
-        <span className="text-sm font-bold text-[#0d3d45]">{listing.price > 0 ? localized.displayPrice : t('stay.priceOnRequest')}</span>
-        <a href="#booking" className="px-5 py-2.5 rounded-xl bg-[#c2412a] text-white text-sm font-bold">{t('stayPage.bookNow')}</a>
+      <div className="lg:hidden fixed inset-x-3 bottom-[5.75rem] lg:bottom-4 z-30 soft rounded-full ps-5 pe-2 py-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-bold text-brand">{listing.price > 0 ? localized.displayPrice : t('stay.priceOnRequest')}</span>
+        <a href="#booking" className="px-5 py-2.5 rounded-full bg-dome text-white text-sm font-bold">{t('stayPage.bookNow')}</a>
       </div>
 
       {lightbox && <Lightbox photos={lightbox.photos} start={lightbox.start} onClose={() => setLightbox(null)} />}

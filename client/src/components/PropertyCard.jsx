@@ -27,9 +27,9 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="group relative"
+      className="group relative soft rounded-[30px] p-2"
     >
-      <div className={`relative rounded-3xl overflow-hidden bg-mist ${tall ? 'aspect-[4/5] sm:aspect-[3/2]' : 'aspect-[3/2]'}`}>
+      <div className={`relative rounded-[23px] overflow-hidden bg-mist ${tall ? 'aspect-[4/5] sm:aspect-[3/2]' : 'aspect-[3/2]'}`}>
         {videoSrc
           ? <CardVideo src={videoSrc} poster={cover?.kind === 'photo' ? cover.src : undefined} className="w-full h-full" />
           : <ListingCover cover={cover} tall={tall} className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.03]" />}
@@ -61,7 +61,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
         )}
       </div>
 
-      <div className="pt-4">
+      <div className="px-2.5 pt-4 pb-2">
         <div className="flex items-start justify-between gap-3">
           <p className="font-display font-semibold text-xl text-ink tabular-nums">{localized.displayPrice}</p>
           {property.reviewAvg != null ? (
@@ -106,7 +106,7 @@ export function PropertyCard({ property, onOpen, isSaved, onToggleSave }) {
         onClick={() => onToggleSave(property.id)}
         aria-pressed={isSaved}
         aria-label={`${isSaved ? t('home.unsave') : t('home.save')} : ${localized.title}`}
-        className="absolute top-3 end-3 z-10 w-11 h-11 rounded-full bg-white flex items-center justify-center text-ink hover:text-dome transition-colors cursor-pointer"
+        className="absolute top-5 end-5 z-10 w-11 h-11 rounded-full bg-white flex items-center justify-center text-ink hover:text-dome transition-colors cursor-pointer"
       >
         <Heart className={`w-5 h-5 ${isSaved ? 'fill-dome text-dome' : ''}`} aria-hidden="true" />
       </button>

@@ -51,7 +51,7 @@ export function LanguageToggle({ className = '', variant = 'pill' }) {
 
   return (
     <div 
-      className={`relative inline-flex items-center p-1 bg-[#ddebeb] rounded-full border border-[#d9e3e2] select-none ${className}`}
+      className={`relative inline-flex items-center p-1 bg-mist rounded-full border border-line select-none ${className}`}
       role="group"
       aria-label="Sélection de langue / اختيار اللغة"
     >

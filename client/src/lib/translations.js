@@ -1,6 +1,24 @@
 // Comprehensive translations dictionary for Arabic and Français
 export const translations = {
   ar: {
+    look: {
+      hello: (name) => `مرحبا، ${name}`,
+      place: 'العيون',
+      line: 'بين الرمال والبحر',
+      cta: 'شوف الشقق',
+      note: 'مرحبا بيك!',
+      from: 'ابتداء من',
+      perNight: 'لليلة',
+      featured: 'الإقامة',
+      seeAll: 'شوف الكل',
+      upTo: (n) => `حتى ${n} ${n > 2 && n <= 10 ? 'أشخاص' : 'شخص'}`,
+      unitsTitle: 'اختار الشقة ديالك',
+      amenitiesTitle: 'فكل شقة',
+      mapTitle: 'فين جات الإقامة',
+      mapBody: 'العنوان بالضبط، مع الطريق.',
+      mapOpen: 'حل الخريطة',
+      openUnit: (name) => `شوف ${name}`,
+    },
     reserve: {
       savedTitle: 'الشقق اللي سجلتي',
       saved: 'الشقق المسجلة',
@@ -804,6 +822,24 @@ export const translations = {
   },
 
   fr: {
+    look: {
+      hello: (name) => `Bonjour, ${name}`,
+      place: 'Laâyoune',
+      line: 'Entre dunes et océan',
+      cta: 'Voir les appartements',
+      note: 'On vous attend !',
+      from: 'À partir de',
+      perNight: 'la nuit',
+      featured: 'La résidence',
+      seeAll: 'Voir tout',
+      upTo: (n) => `Jusqu’à ${n} personnes`,
+      unitsTitle: 'Choisissez votre appartement',
+      amenitiesTitle: 'Dans chaque appartement',
+      mapTitle: 'Trouver la résidence',
+      mapBody: 'L’adresse exacte, avec l’itinéraire.',
+      mapOpen: 'Ouvrir la carte',
+      openUnit: (name) => `Voir ${name}`,
+    },
     reserve: {
       savedTitle: 'Vos logements enregistrés',
       saved: 'Logements enregistrés',

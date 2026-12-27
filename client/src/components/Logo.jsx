@@ -9,7 +9,7 @@ export function Logo({ light = false, mark = false, className = '' }) {
         <path d="M4 60V32a28 28 0 0 1 56 0v28H46V34a14 14 0 0 0-28 0v26H4Z" fill="currentColor" />
         <circle cx="32" cy="43" r="7" className={light ? 'fill-saffron' : 'fill-dome'} />
       </svg>
-      {!mark && <span className="font-display font-semibold text-2xl leading-none tracking-tight">{t('brandName')}</span>}
+      {!mark && <span className="[font-family:Alexandria,system-ui,sans-serif] font-semibold text-2xl leading-none tracking-tight">{t('brandName')}</span>}
     </span>
   );
 }
