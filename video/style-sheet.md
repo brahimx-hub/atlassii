@@ -128,3 +128,16 @@ Reference A: a speaker clip turned into graphics, 33 s. Reference B: an agency e
 - One poster per sentence of the existing voice-over: suitcase in the sand (are you coming), bed in a cage (where to sleep), bell with teeth (800), suitcase that opens into a home (Atlassi), house key (400), logo.
 - Pictures: Canva, "studio product photograph, surreal advertising still life", plain background, no text; then background removed; `poster/cut.py` cuts them into layers so they move (bell bites, lid opens, tassel swings).
 - Always see the words at the real size: fit them to 950 px (`max`), and check that the hero hides only a part of the word.
+
+## Editorial black-and-white + one colour (reference studied 28 Dec 2026; learn only until the user says apply)
+A 25 s true story (a tractor maker is insulted by a car maker and builds his own), shown on a laptop mock-up. The user asked how to get this look.
+- **A story, not a list.** Hero → problem → discovery → insult → silence → answer → the name revealed near the end → one-line moral. 3 to 7 words a poster, about 10 posters, 1.5 to 3 s each.
+- **Three colours only:** warm off-white, near-black, one flat yellow. Every photo is desaturated, contrasty, cut out clean. The colour lives in ONE flat shape behind the hero (circle, square, band) or fills the whole poster.
+- **Backgrounds tell the mood:** white = facts, yellow = trouble and orders, black = the insult, the name, the moral.
+- **Type is flat.** Thin small line, then a heavy condensed word 3 times bigger, tight under it. No glow, no extrusion, no gradient. At most one word on a yellow marker strip. Words do not cover the hero's face; the hero may touch them lightly.
+- **Magazine details, tiny:** two-word English tag in a corner, round number stamp, barcode, two lines of micro text. They change corner from poster to poster.
+- **Composition changes:** hero centred, cut by the edge, standing at one side with text on the other, very low on black.
+- **Motion is quiet.** Words: blur to sharp in 3-4 frames, on the syllable, then still. Hero drifts slowly. Posters pushed left or up as one strip with directional blur, about 6-8 frames, no rotation, no flash.
+- **One transformation carries the turn:** line drawing → yellow circle → real photo ("he built his car"). The last word is replaced by the moral in yellow.
+- **Sound:** voice in front, short range (2.5 LU), -14 LUFS.
+- Compared with `case.html`: ours has colourful glossy pictures, extruded glowing words, many labels and spinning cuts. For this look remove all four.
