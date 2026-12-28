@@ -28,14 +28,14 @@ export const auth = {
   register: (data) => api('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: (data) => api('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   config: () => api('/auth/config'),
-  google: (credential) => api('/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
+  google: (credential, proof) => api('/auth/google', { method: 'POST', body: JSON.stringify({ credential, ...proof }) }),
   savePhone: (phone) => api('/auth/phone', { method: 'PATCH', body: JSON.stringify({ phone }) }),
   verifyEmail: (token) => api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) }),
   forgotPassword: (data) => api('/auth/forgot-password', { method: 'POST', body: JSON.stringify(data) }),
   resetPassword: (data) => api('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
   me: () => api('/auth/me'),
-  phoneCode: (phone, lang) => api('/auth/phone-code', { method: 'POST', body: JSON.stringify({ phone, lang }) }),
-  checkPhoneCode: (phone, code) => api('/auth/phone-code/check', { method: 'POST', body: JSON.stringify({ phone, code }) }),
+  phoneCode: (data) => api('/auth/phone-code', { method: 'POST', body: JSON.stringify(data) }),
+  checkPhoneCode: (data) => api('/auth/phone-code/check', { method: 'POST', body: JSON.stringify(data) }),
   logout: () => api('/auth/logout', { method: 'POST' })
 };
 

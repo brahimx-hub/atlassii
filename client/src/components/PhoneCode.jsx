@@ -3,8 +3,11 @@ import { MessageCircle } from 'lucide-react';
 import { auth } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 
-/** The guest types the code received on WhatsApp. onDone runs once the number is theirs, or when no code can be sent. */
-export function PhoneCode({ phone, onDone, onChangePhone }) {
+/**
+ * The person types the code received on WhatsApp. onDone runs once the number is theirs, or when no code can be sent.
+ * Before an account exists, `ticket` is the secret that ties the code to this browser, and onTicket keeps it.
+ */
+export function PhoneCode({ phone, ticket, onTicket, onDone, onChangePhone }) {
   const { t, lang } = useLanguage();
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(60);
@@ -17,24 +20,25 @@ export function PhoneCode({ phone, onDone, onChangePhone }) {
     setError(err.code && t(key) !== key ? t(key) : err.message);
   }, [t]);
 
-  const ask = useCallback(async () => {
+  const ask = useCallback(async (again) => {
     setError('');
     setCode('');
     try {
-      const { sent, wait: seconds } = (await auth.phoneCode(phone, lang)).data;
+      const { sent, wait: seconds, ticket: given } = (await auth.phoneCode({ phone, lang, ticket, again })).data;
+      if (given) onTicket?.(given);
       if (!sent) return onDone();
       setWait(seconds);
     } catch (err) {
       setWait(err.code === 'CODE_LIMIT' ? Infinity : 60);
       say(err);
     }
-  }, [phone, lang, onDone, say]);
+  }, [phone, lang, ticket, onTicket, onDone, say]);
 
   // Asked once when the step opens
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    ask();
+    ask(false);
   }, [ask]);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function PhoneCode({ phone, onDone, onChangePhone }) {
     setBusy(true);
     setError('');
     try {
-      await auth.checkPhoneCode(phone, value);
+      await auth.checkPhoneCode({ phone, code: value, ticket });
       await onDone();
     } catch (err) {
       setCode('');
@@ -78,7 +82,7 @@ export function PhoneCode({ phone, onDone, onChangePhone }) {
       {busy && <p role="status" className="text-sm text-muted">{t('phoneCode.checking')}</p>}
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       {Number.isFinite(wait) && (
-        <button type="button" onClick={ask} disabled={wait > 0 || busy} className="self-start py-1 text-sm font-semibold text-brand enabled:underline underline-offset-4 disabled:text-muted cursor-pointer disabled:cursor-default">
+        <button type="button" onClick={() => ask(true)} disabled={wait > 0 || busy} className="self-start py-1 text-sm font-semibold text-brand enabled:underline underline-offset-4 disabled:text-muted cursor-pointer disabled:cursor-default">
           {wait > 0 ? t('phoneCode.resendIn', wait) : t('phoneCode.resend')}
         </button>
       )}

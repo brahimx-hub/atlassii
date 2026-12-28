@@ -16,7 +16,7 @@ import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { createCalendar, daysToStays } from './calendar.js';
 import { createGuests } from './guests.js';
 import { registerWeatherRoute } from './weather.js';
-import { phoneState, registerPhoneCodeRoutes } from './phoneCode.js';
+import { claimPhone, phoneCodesOn, phoneState, registerPhoneCodeRoutes, signupProof } from './phoneCode.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPhone } from '../shared/phone.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
@@ -308,6 +308,10 @@ app.post('/api/auth/register', async (req, res, next) => {
       : store.findUserByEmail(normalizedEmail);
     if (existing) return res.status(409).json({ code: 'EMAIL_TAKEN', error: 'An account with this email already exists.' });
 
+    // The code on WhatsApp comes first, before the account
+    const proof = phoneCodesOn() ? await signupProof(db, store, phone, req.body?.ticket) : null;
+    if (proof?.state === 'needed') return res.status(403).json({ code: 'PHONE_UNVERIFIED', error: 'Confirm your phone number first.' });
+
     let user;
     if (db) {
       try {
@@ -316,7 +320,7 @@ app.post('/api/auth/register', async (req, res, next) => {
           await db.user.updateMany({ where: { phone, emailVerifiedAt: null, role: 'USER' }, data: { phone: null } });
         }
         user = await db.user.create({
-          data: { name: name.trim(), email: normalizedEmail, phone, password: hashPassword(password) }
+          data: { name: name.trim(), email: normalizedEmail, phone: proof?.state === 'verified' ? null : phone, password: hashPassword(password) }
         });
       } catch (err) {
         if (err.code !== 'P2002') throw err;
@@ -325,6 +329,7 @@ app.post('/api/auth/register', async (req, res, next) => {
     } else {
       user = store.createUser({ name, email: normalizedEmail, phone, password });
     }
+    if (proof?.state === 'verified') user = await claimPhone(db, store, user.id, phone, proof.id);
 
     if (emailEnabled()) {
       try {
@@ -385,7 +390,7 @@ app.post('/api/auth/login', async (req, res, next) => {
 });
 
 /** What the sign-in window needs to know before showing the Google button */
-app.get('/api/auth/config', (req, res) => res.json({ data: { googleClientId: googleClientId() || null } }));
+app.get('/api/auth/config', (req, res) => res.json({ data: { googleClientId: googleClientId() || null, phoneCodes: phoneCodesOn() } }));
 
 app.post('/api/auth/google', async (req, res, next) => {
   try {
@@ -444,6 +449,16 @@ app.post('/api/auth/google', async (req, res, next) => {
 
     // The admin console opens with its password only
     if (user.role === 'ADMIN') return res.status(403).json({ code: 'GOOGLE_ADMIN', error: 'This account signs in with its password.' });
+
+    // The number confirmed just before, in the first step of sign-up
+    const phone = cleanPhone(req.body?.phone);
+    if (phone && phoneCodesOn() && !user.phoneVerifiedAt) {
+      const proof = await signupProof(db, store, phone, req.body?.ticket);
+      if (proof.state === 'verified') {
+        user = await claimPhone(db, store, user.id, phone, proof.id);
+        askPhone = false;
+      }
+    }
 
     const token = await createSession(user);
     return res.json({ data: { user: await userOut(user), token, isNew, askPhone: askPhone || !user.phone } });
@@ -1661,7 +1676,10 @@ const requireAdmin = async (req, res, next) => {
 };
 
 // Owner space, reviews and the room check after a stay (owner.js)
-registerPhoneCodeRoutes(app, { getPrisma, store, requireAuth, updateUser, notifyTeam });
+registerPhoneCodeRoutes(app, {
+  getPrisma, store, notifyTeam,
+  signedInUser: async (req) => { const user = await authUser(req); return user && !needsConfirmation(user) ? user : null; }
+});
 registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
 // The calendar of every apartment, for the team and the owners (calendar.js)
 calendar.register(app, { getPrisma, requireAuth, requireAdmin, ownStay });

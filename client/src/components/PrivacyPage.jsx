@@ -33,7 +33,7 @@ const TEXT = {
       ]],
       ['Sur votre appareil', [
         'Le site enregistre dans votre navigateur votre langue, vos favoris, votre dernière visite et votre connexion, qui dure 30 jours au maximum.',
-        'Pour vérifier votre numéro avant une réservation, nous pouvons le transmettre à WhatsApp (Meta), qui vous remet un code.',
+        'Pour vérifier votre numéro à l’inscription ou avant une réservation, nous pouvons le transmettre à WhatsApp (Meta), qui vous remet un code.',
         'Les polices de Google, les cartes OpenStreetMap et les vidéos Instagram, TikTok ou autres sont chargées depuis ces services, qui suivent leurs propres règles.',
       ]],
       ['Combien de temps', [
@@ -70,7 +70,7 @@ const TEXT = {
       ]],
       ['على جهازك', [
         'يحفظ الموقع في متصفحك لغتك ومفضلتك وآخر زيارة لك وتسجيل دخولك الذي يدوم 30 يوماً كحد أقصى.',
-        'للتحقق من رقم هاتفك قبل الحجز، قد نرسله إلى واتساب (Meta) الذي يسلّمك رمزاً.',
+        'للتحقق من رقم هاتفك عند التسجيل أو قبل الحجز، قد نرسله إلى واتساب (Meta) الذي يسلّمك رمزاً.',
         'تُحمَّل خطوط Google وخرائط OpenStreetMap ومقاطع Instagram وTikTok وغيرها من هذه الخدمات، ولها قواعدها الخاصة.',
       ]],
       ['مدة الاحتفاظ', [

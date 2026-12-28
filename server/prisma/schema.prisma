@@ -174,8 +174,10 @@ model GuestReview {
 // A code sent on WhatsApp to check a phone number. Only a fingerprint of the code is kept.
 model PhoneCode {
   id         Int       @id @default(autoincrement())
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     Int
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int? // empty until the account exists: the code is the first step of sign-up
+  ticket     String? // fingerprint of the secret held by the browser that is signing up
+  source     String? // fingerprint of its internet address, to limit how many codes it asks for
   phone      String
   codeHash   String
   expiresAt  DateTime
@@ -185,6 +187,8 @@ model PhoneCode {
   createdAt  DateTime  @default(now())
 
   @@index([userId, phone])
+  @@index([ticket])
+  @@index([source, createdAt])
   @@index([phone, createdAt])
   @@index([createdAt])
 }
