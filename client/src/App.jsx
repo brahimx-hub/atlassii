@@ -10,6 +10,7 @@ import { MobileTabs } from './components/MobileTabs';
 import { SideRail } from './components/SideRail';
 import { Logo } from './components/Logo';
 import { AboutSection, AmenityTiles, FamilyPanel, MapPanel, StaysSection } from './components/HomeSections';
+import { BookingWindow } from './components/BookingWindow';
 import { Hero } from './components/Hero';
 import { PropertyCard } from './components/PropertyCard';
 import { Reveal } from './components/Reveal';
@@ -70,8 +71,11 @@ export function App() {
   // A stay opens on its own page (/sejour/18); everything else in the window
   const [stayPageId, setStayPageId] = useState(() => stayIdFromPath());
   const homeScroll = useRef(0);
+  // The booking window over the page: { listing, unit }. The phone's back button closes it.
+  const [booking, setBooking] = useState(null);
   useEffect(() => {
     const sync = () => {
+      setBooking(null);
       const id = stayIdFromPath();
       setStayPageId(id);
       if (!id) setTimeout(() => window.scrollTo({ top: homeScroll.current }), 60); // back where the guest was
@@ -84,6 +88,22 @@ export function App() {
     window.history.pushState({ stay: property.id, from: window.scrollY }, '', `${STAY_PATH}${property.id}${unit?.id ? `?appart=${unit.id}` : ''}`);
     setStayPageId(property.id);
   }, []);
+  const openBooking = useCallback((listing, unit) => {
+    if (!stayIdFromPath()) homeScroll.current = window.scrollY;
+    window.history.pushState({ ...window.history.state, booking: true }, '');
+    setBooking({ listing, unit });
+  }, []);
+  const closeBooking = useCallback(() => {
+    if (window.history.state?.booking) window.history.back();
+    else setBooking(null);
+  }, []);
+  // From the window to the residence's own page; "back" there returns to the home page
+  const showBookingDetails = () => {
+    const { listing, unit } = booking;
+    window.history.replaceState({ stay: listing.id }, '', `${STAY_PATH}${listing.id}${unit ? `?appart=${unit.id}` : ''}`);
+    setBooking(null);
+    setStayPageId(listing.id);
+  };
   const leaveStayPage = useCallback(() => {
     if (window.history.state?.stay) window.history.back();
     else { window.history.pushState(null, '', '/'); setStayPageId(null); }
@@ -286,7 +306,7 @@ export function App() {
 
       {stayPageId ? (
         <main id="top" className="fade flex-1 lg:pt-16">
-          <StayPage key={stayPageId} id={stayPageId} currentUser={currentUser} onOpenAuth={() => setShowAuthModal(true)} onBack={leaveStayPage} />
+          <StayPage key={stayPageId} id={stayPageId} currentUser={currentUser} onOpenAuth={() => setShowAuthModal(true)} onBack={leaveStayPage} onChoose={openBooking} />
         </main>
       ) : (
       <main id="top" className="flex-1">
@@ -335,7 +355,7 @@ export function App() {
             <motion.div layout className="mt-8 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
               <AnimatePresence>
                 {displayedListings.map(({ id, listing: property, unit }) => (unit ? (
-                  <UnitCard key={id} unit={unit} residence={property} onOpen={() => openProperty(property, unit)} isSaved={savedIds.includes(id)} onToggleSave={handleToggleSave} />
+                  <UnitCard key={id} unit={unit} residence={property} onOpen={() => openBooking(property, unit)} isSaved={savedIds.includes(id)} onToggleSave={handleToggleSave} />
                 ) : (
                   <PropertyCard
                     key={id}
@@ -356,7 +376,7 @@ export function App() {
           search={staySearch}
           stays={stays}
           savedIds={savedIds}
-          onOpen={openProperty}
+          onOpen={(listing, unit) => (unit ? openBooking(listing, unit) : openProperty(listing))}
           onToggleSave={handleToggleSave}
           onAdd={openCreateListing}
           onUnits={setUnits}
@@ -365,7 +385,7 @@ export function App() {
         />
 
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 grid lg:grid-cols-2 gap-8 lg:gap-7">
-          <Reveal><FamilyPanel saved={savedListings} onShare={shareSavedHomes} onBrowse={scrollToStays} onOpen={openProperty} /></Reveal>
+          <Reveal><FamilyPanel saved={savedListings} onShare={shareSavedHomes} onBrowse={scrollToStays} onOpen={(listing, unit) => (unit ? openBooking(listing, unit) : openProperty(listing))} /></Reveal>
           <div className="flex flex-col gap-7">
             <AmenityTiles units={units} />
             <Reveal className="flex-1 grid"><MapPanel stay={stays[0]} /></Reveal>
@@ -415,6 +435,22 @@ export function App() {
       />
 
       {/* MODALS */}
+      <AnimatePresence>
+        {booking && (
+          <BookingWindow
+            key="booking"
+            property={booking.listing}
+            unit={booking.unit}
+            currentUser={currentUser}
+            covered={showAuthModal || showMyStays}
+            onOpenAuth={() => setShowAuthModal(true)}
+            onClose={closeBooking}
+            onDetails={stayPageId ? null : showBookingDetails}
+            onTrips={() => { closeBooking(); setShowMyStays(true); }}
+          />
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {showCreateListingModal && (
           <CreateListingModal

@@ -168,7 +168,7 @@ function PriceCompare({ rows, units, fromPrice }) {
 }
 
 /** A stay on its own page: photos, apartments, booking, map, price comparison and reviews */
-export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
+export function StayPage({ id, currentUser, onOpenAuth, onBack, onChoose }) {
   const { t, localizeListing, isRtl } = useLanguage();
   const [listing, setListing] = useState(null);
   const [units, setUnits] = useState([]);
@@ -229,10 +229,6 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
 
   const photos = photosOf(listing.images);
   const fresh = (listing.priceCompare || []).filter((r) => Date.now() - Date.parse(`${r.checkedOn}T00:00:00Z`) <= FRESH_DAYS * 864e5);
-  const choose = (unit) => {
-    setChosen({ ...unit, at: Date.now() });
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 lg:pt-8 pb-24 lg:pb-20 flex flex-col gap-8">
@@ -273,7 +269,7 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
             <section>
               <h2 className={H2}>{t('stayPage.unitsTitle', units.length)}</h2>
               <div className="grid sm:grid-cols-2 gap-4">
-                {units.map((u) => <UnitCard key={u.id} unit={u} fallback={photos} highlight={wanted === u.id} onPhotos={(list) => setLightbox({ photos: list, start: 0 })} onChoose={choose} />)}
+                {units.map((u) => <UnitCard key={u.id} unit={u} fallback={photos} highlight={wanted === u.id} onPhotos={(list) => setLightbox({ photos: list, start: 0 })} onChoose={(unit) => onChoose(listing, unit)} />)}
               </div>
             </section>
           )}
@@ -291,7 +287,8 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
 
         <aside id="booking" className="min-w-0 scroll-mt-20">
           <div className="lg:sticky lg:top-24 flex flex-col gap-3">
-            <BookingBox property={listing} currentUser={currentUser} onOpenAuth={onOpenAuth} preferredUnit={chosen} />
+            {/* On a phone the same form opens in its own window, from the bar below */}
+            <div className="hidden lg:block"><BookingBox property={listing} currentUser={currentUser} onOpenAuth={onOpenAuth} preferredUnit={chosen} /></div>
             <a href="tel:+212760159454" className="inline-flex items-center justify-center gap-2 py-3 rounded-full soft text-sm font-semibold text-brand">
               <Phone className="w-4 h-4" aria-hidden="true" />{t('stayPage.callUs')} <span dir="ltr">0760159454</span>
             </a>
@@ -300,10 +297,10 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack }) {
         </aside>
       </div>
 
-      {/* On a phone the booking form sits below; this bar takes the guest there */}
+      {/* On a phone this bar opens the booking window */}
       <div className="lg:hidden fixed inset-x-3 bottom-[5.75rem] lg:bottom-4 z-30 soft rounded-full ps-5 pe-2 py-2 flex items-center justify-between gap-3">
         <span className="text-sm font-bold text-brand">{listing.price > 0 ? localized.displayPrice : t('stay.priceOnRequest')}</span>
-        <a href="#booking" className="px-5 py-2.5 rounded-full bg-dome text-white text-sm font-bold">{t('stayPage.bookNow')}</a>
+        <button type="button" onClick={() => onChoose(listing, units.find((u) => u.id === wanted) || null)} className="px-5 py-2.5 rounded-full bg-dome text-white text-sm font-bold cursor-pointer">{t('stayPage.bookNow')}</button>
       </div>
 
       {lightbox && <Lightbox photos={lightbox.photos} start={lightbox.start} onClose={() => setLightbox(null)} />}

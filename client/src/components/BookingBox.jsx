@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BedDouble, CheckCircle2, Phone, Users } from 'lucide-react';
+import { BedDouble, CheckCircle2, ChevronDown, Phone, Users } from 'lucide-react';
 import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween, nightsByPrice, priceForStay } from '../lib/stayPrice';
@@ -14,13 +14,14 @@ const savedSearch = () => {
   try { return JSON.parse(sessionStorage.getItem(SEARCH_KEY)) || {}; } catch { return {}; }
 };
 
-const FIELD = 'w-full bg-white border border-line rounded-xl px-3 py-2.5 text-sm text-brand focus:outline-none focus:ring-2 focus:ring-dome/40';
+const FIELD = 'w-full bg-white border border-line rounded-xl px-3 py-2.5 text-base sm:text-sm text-brand focus:outline-none focus:ring-2 focus:ring-dome/40';
 
 /**
  * Asks for a stay: dates, guests and a phone number. The team confirms it by hand.
  * A residence with rooms is booked room by room: the guest picks one of the rooms free on those dates.
+ * In the booking window (`windowed`) the calendar folds once the dates are chosen, and `unit` is the apartment already picked.
  */
-export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = null }) {
+export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = null, unit = null, windowed = false, onDone, onTrips }) {
   const { t, lang, formatPrice, localizeListing } = useLanguage();
   const localized = localizeListing(property);
   const today = localDay();
@@ -30,12 +31,14 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   const [checkOut, setCheckOut] = useState(startOk ? initial.checkOut : '');
   const [guests, setGuests] = useState(String(Math.min(Number(initial.guests) || 1, property.maxGuests || 10)));
   const isResidence = property.unitCount > 0;
+  const pickRoom = isResidence && !unit;
   const [rooms, setRooms] = useState([]); // every room, or only the free ones once dates are chosen
-  const [roomsLoading, setRoomsLoading] = useState(isResidence);
-  const [unitId, setUnitId] = useState(null);
+  const [roomsLoading, setRoomsLoading] = useState(pickRoom);
+  const [unitId, setUnitId] = useState(unit?.id ?? null);
+  const [unfolded, setUnfolded] = useState(null); // the calendar, once the guest opens or closes it
   // The stay page's "choose this one" button picks a room here
   useEffect(() => { if (preferredUnit?.id) setUnitId(preferredUnit.id); }, [preferredUnit]);
-  const [phone, setPhone] = useState(currentUser?.phone || '');
+  const [phone, setPhone] = useState(null); // the account's number until the guest types another
   const [message, setMessage] = useState('');
   // The nights taken and the days with their own price, of the room they were asked for
   const [taken, setTaken] = useState({ unitId: undefined, booked: [], prices: {} });
@@ -58,7 +61,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
   // The rooms; with full dates, only those free on every night
   useEffect(() => {
-    if (!isResidence) return;
+    if (!pickRoom) return;
     let live = true;
     setRoomsLoading(true);
     const withDates = nights > 0;
@@ -72,9 +75,10 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
       .catch(() => {})
       .finally(() => live && setRoomsLoading(false));
     return () => { live = false; };
-  }, [property.id, isResidence, checkIn, checkOut, nights]);
+  }, [property.id, pickRoom, checkIn, checkOut, nights]);
 
-  const room = rooms.find((u) => u.id === unitId) || null;
+  const room = unit || rooms.find((u) => u.id === unitId) || null;
+  const phoneValue = phone ?? currentUser?.phone ?? '';
   const current = taken.unitId === unitId && (!isResidence || unitId);
   const booked = useMemo(() => (current ? taken.booked : []), [current, taken]);
   const dayPrices = current ? taken.prices : {};
@@ -92,7 +96,10 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   const pickDates = ({ checkIn: from, checkOut: to }) => {
     setCheckIn(from);
     setCheckOut(to);
+    setUnfolded(null);
     setError('');
+    // Kept for the next apartment the guest opens
+    if (windowed) sessionStorage.setItem(SEARCH_KEY, JSON.stringify({ checkIn: from, checkOut: to, guests: Number(guests) }));
   };
   const dayLabel = (day) => (day
     ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
@@ -100,15 +107,16 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!currentUser) return onOpenAuth();
+    if (!windowed && !currentUser) return onOpenAuth();
     if (nights < 1) return setError(t('stay.errors.BAD_DATES'));
     if (isResidence && !room) return setError(t('stay.errors.UNIT_REQUIRED'));
     if (clash) return setError(t('stay.errors.DATES_TAKEN'));
     if (callOnly) return;
+    if (!currentUser) return onOpenAuth();
     setSending(true);
     setError('');
     try {
-      const res = await bookingsApi.create(property.id, { checkIn, checkOut, guests: Number(guests), phone, message, lang, ...(room && { unitId: room.id }) });
+      const res = await bookingsApi.create(property.id, { checkIn, checkOut, guests: Number(guests), phone: phoneValue, message, lang, ...(room && { unitId: room.id }) });
       setSent(res.data);
     } catch (err) {
       setError(err.code && t(`stay.errors.${err.code}`) !== `stay.errors.${err.code}` ? t(`stay.errors.${err.code}`) : err.message);
@@ -119,24 +127,33 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
   if (sent) {
     return (
-      <div role="status" className="bg-white p-5 rounded-2xl border border-emerald-200 flex flex-col gap-3 text-sm">
+      <div role="status" className={windowed ? 'p-6 sm:p-8 min-h-full flex flex-col justify-center gap-3 text-sm' : 'bg-white p-5 rounded-2xl border border-emerald-200 flex flex-col gap-3 text-sm'}>
         <CheckCircle2 className="w-8 h-8 text-emerald-600" aria-hidden="true" />
         <strong className="text-base text-brand">{t('stay.sentTitle')}</strong>
         {room && <span className="text-stone-600">{room.name}</span>}
         <p className="text-stone-600 leading-relaxed">{sent.total > 0 ? t('stay.sentBody', t('stay.nights', sent.nights), formatPrice(sent.total)) : t('stay.sentBodyNoPrice', t('stay.nights', sent.nights))}</p>
         {property.checkInTime && <p className="text-stone-500 text-xs">{t('stay.checkInFrom', property.checkInTime)}</p>}
+        {windowed && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={onTrips} className="px-5 h-12 rounded-full bg-brand hover:bg-brand-soft text-white text-sm font-semibold transition-colors cursor-pointer">{t('reserve.tabTrips')}</button>
+            <button type="button" onClick={onDone} className="px-5 h-12 rounded-full soft text-brand text-sm font-semibold cursor-pointer">{t('look.bookClose')}</button>
+          </div>
+        )}
       </div>
     );
   }
 
+  const datesReady = nights > 0 && !clash;
+  const calendarOpen = !windowed || (unfolded ?? !datesReady);
+
   return (
-    <form onSubmit={submit} className="soft p-5 rounded-[28px] flex flex-col gap-4">
-      <div>
+    <form onSubmit={submit} className={windowed ? 'px-5 sm:px-7 pt-5 min-h-full flex flex-col gap-4' : 'soft p-5 rounded-[28px] flex flex-col gap-4'}>
+      {windowed ? <h3 className="font-display font-semibold text-xl text-brand pe-12">{t('look.bookTitle')}</h3> : <div>
         <span className="text-[10px] font-semibold text-stone-400 tracking-wider block">{t('stay.priceLabel')}</span>
         <strong className="text-2xl font-mono font-bold text-brand">{room ? formatPrice(room.basePrice, 'STAY') : localized.displayPrice}</strong>
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-2 rounded-xl border border-line overflow-hidden text-xs">
+      <div className="relative grid grid-cols-2 rounded-xl border border-line overflow-hidden text-xs">
         <div className={`p-2.5 ${checkIn && !checkOut ? '' : 'bg-canvas'}`}>
           <span className="block font-semibold text-stone-500">{t('stay.checkIn')}</span>
           <strong className="text-sm text-brand">{dayLabel(checkIn)}</strong>
@@ -145,11 +162,16 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
           <span className="block font-semibold text-stone-500">{t('stay.checkOut')}</span>
           <strong className="text-sm text-brand">{dayLabel(checkOut)}</strong>
         </div>
+        {windowed && datesReady && (
+          <button type="button" onClick={() => setUnfolded(!calendarOpen)} aria-expanded={calendarOpen} aria-label={t('look.bookDates')} className="absolute inset-0 flex items-center justify-end pe-3 text-brand cursor-pointer">
+            <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${calendarOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <StayCalendar booked={booked} today={today} checkIn={checkIn} checkOut={checkOut} onChange={pickDates} />
+      {calendarOpen && <StayCalendar booked={booked} today={today} checkIn={checkIn} checkOut={checkOut} onChange={pickDates} />}
 
-      {isResidence && (
+      {pickRoom && (
         <fieldset className="min-w-0 flex flex-col gap-2">
           <legend className="text-xs font-semibold text-stone-600 mb-1">{nights > 0 ? t('stay.roomChoose') : t('stay.roomsTitle')}</legend>
           {nights < 1 && <p className="text-[11px] text-stone-500">{t('stay.roomsPickDates')}</p>}
@@ -191,7 +213,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
 
       <label className="text-xs font-semibold text-stone-600">
         {t('stay.phone')}
-        <input type="tel" required inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="06 00 00 00 00" dir="ltr" className={`${FIELD} mt-1 text-start`} />
+        <input type="tel" required inputMode="tel" autoComplete="tel" value={phoneValue} onChange={(e) => setPhone(e.target.value)} placeholder="06 00 00 00 00" dir="ltr" className={`${FIELD} mt-1 text-start`} />
       </label>
 
       <label className="text-xs font-semibold text-stone-600">
@@ -226,12 +248,15 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
         </dl>
       )}
 
+      <div className={windowed ? 'sticky bottom-0 mt-auto -mx-5 sm:-mx-7 px-5 sm:px-7 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] z-10 bg-canvas border-t border-line flex flex-col gap-2' : 'contents'}>
+      {windowed && currentUser && <p className="text-xs text-muted">{t('look.bookFor')} <bdi className="font-semibold text-ink">{currentUser.name}</bdi></p>}
       {(error || clash) && <p role="alert" className="text-sm text-rose-700">{error || t('stay.errors.DATES_TAKEN')}</p>}
 
       <button type="submit" disabled={sending || callOnly} className="w-full py-3.5 px-4 rounded-full bg-dome hover:bg-dome-dark disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
-        {sending ? t('stay.sending') : currentUser ? t('stay.request') : t('stay.signInToBook')}
+        {sending ? t('stay.sending') : currentUser || windowed ? t('stay.request') : t('stay.signInToBook')}{windowed && total > 0 && datesReady && !callOnly ? ` · ${formatPrice(total)}` : ''}
       </button>
-      <p className="text-[11px] text-stone-500 text-center leading-relaxed">{t('stay.noPayment')}</p>
+      <p className="text-[11px] text-stone-500 text-center leading-relaxed">{windowed && !currentUser ? t('look.bookSignIn') : t('stay.noPayment')}</p>
+      </div>
 
     </form>
   );
