@@ -34,8 +34,7 @@ export const auth = {
   forgotPassword: (data) => api('/auth/forgot-password', { method: 'POST', body: JSON.stringify(data) }),
   resetPassword: (data) => api('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
   me: () => api('/auth/me'),
-  logout: () => api('/auth/logout', { method: 'POST' }),
-  verifyPhone: (code) => api('/auth/verify-phone', { method: 'POST', body: JSON.stringify({ code }) })
+  logout: () => api('/auth/logout', { method: 'POST' })
 };
 
 // Without the sign-in header, so one saved answer can serve everyone

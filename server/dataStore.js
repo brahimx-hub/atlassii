@@ -139,15 +139,6 @@ class DataStore {
     return user;
   }
 
-  verifyUserPhone(userId) {
-    const user = this.findUserById(userId);
-    if (!user) return null;
-    user.phoneVerifiedAt = new Date().toISOString();
-    user.updatedAt = new Date().toISOString();
-    this.save();
-    return user;
-  }
-
   updateUser(userId, changes) {
     const user = this.findUserById(userId);
     if (!user) return null;

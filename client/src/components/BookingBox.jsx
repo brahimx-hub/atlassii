@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BedDouble, CheckCircle2, ChevronDown, Phone, Users } from 'lucide-react';
+import { cleanPhone } from '../../../shared/phone.js';
 import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween, nightsByPrice, priceForStay } from '../lib/stayPrice';
@@ -112,6 +113,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
     if (isResidence && !room) return setError(t('stay.errors.UNIT_REQUIRED'));
     if (clash) return setError(t('stay.errors.DATES_TAKEN'));
     if (callOnly) return;
+    if (!cleanPhone(phoneValue)) return setError(t('stay.errors.PHONE_BAD'));
     if (!currentUser) return onOpenAuth();
     setSending(true);
     setError('');

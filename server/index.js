@@ -17,6 +17,7 @@ import { createCalendar, daysToStays } from './calendar.js';
 import { createGuests } from './guests.js';
 import { registerWeatherRoute } from './weather.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
+import { cleanPhone } from '../shared/phone.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
 
 dotenv.config();
@@ -278,7 +279,11 @@ app.get('/api/health', (_req, res) => {
 // AUTHENTICATION
 app.post('/api/auth/register', async (req, res, next) => {
   try {
-    const { name, email, phone, password, passwordConfirmation, lang } = req.body || {};
+    const { name, email, password, passwordConfirmation, lang } = req.body || {};
+    const phone = cleanPhone(req.body?.phone);
+    if (String(req.body?.phone || '').trim() && !phone) {
+      return res.status(400).json({ code: 'PHONE_BAD', error: 'Enter a valid phone number.' });
+    }
     if (!name?.trim()) return res.status(400).json({ error: 'Name is required.' });
     const normalizedEmail = String(email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Valid email is required.' });
@@ -305,11 +310,11 @@ app.post('/api/auth/register', async (req, res, next) => {
     if (db) {
       try {
         // Someone who mistyped their email can try again with the same phone number
-        if (phone?.trim() && emailRequired()) {
-          await db.user.updateMany({ where: { phone: phone.trim(), emailVerifiedAt: null, role: 'USER' }, data: { phone: null } });
+        if (phone && emailRequired()) {
+          await db.user.updateMany({ where: { phone, emailVerifiedAt: null, role: 'USER' }, data: { phone: null } });
         }
         user = await db.user.create({
-          data: { name: name.trim(), email: normalizedEmail, phone: phone?.trim() || null, password: hashPassword(password) }
+          data: { name: name.trim(), email: normalizedEmail, phone, password: hashPassword(password) }
         });
       } catch (err) {
         if (err.code !== 'P2002') throw err;
@@ -448,9 +453,8 @@ app.post('/api/auth/google', async (req, res, next) => {
 /** Google does not give a phone number, so it is asked once after signing in */
 app.patch('/api/auth/phone', requireAuth, async (req, res, next) => {
   try {
-    const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
-    const digits = phone.replace(/\D/g, '');
-    if (!/^\+?[\d\s().-]+$/.test(phone) || digits.length < 9 || digits.length > 15) {
+    const phone = cleanPhone(req.body?.phone);
+    if (!phone) {
       return res.status(400).json({ code: 'PHONE_BAD', error: 'Enter a valid phone number.' });
     }
     if (phone === req.user.phone) return res.json({ data: { user: await userOut(req.user) } });
@@ -562,43 +566,6 @@ app.post('/api/auth/logout', requireAuth, async (req, res, next) => {
       store.deleteSession(rawToken);
     }
     return res.json({ data: { success: true } });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/auth/verify-phone', requireAuth, async (req, res, next) => {
-  try {
-    const { code } = req.body || {};
-    const validTestCode = process.env.TEST_OTP_CODE || '123456';
-    const cleanCode = String(code || '').trim();
-
-    if (!cleanCode || !/^\d{4,8}$/.test(cleanCode)) {
-      return res.status(400).json({ error: 'Please enter a valid verification code.' });
-    }
-
-    // In testing or staging without an SMS gateway, validTestCode (default 123456) is accepted
-    if (cleanCode !== validTestCode) {
-      return res.status(400).json({ error: 'Invalid verification code.' });
-    }
-
-    const verifiedAt = new Date();
-    let updatedUser;
-    const db = await getPrisma();
-    if (db) {
-      updatedUser = await db.user.update({
-        where: { id: req.user.id },
-        data: { phoneVerifiedAt: verifiedAt }
-      });
-    } else {
-      updatedUser = store.verifyUserPhone(req.user.id);
-    }
-    return res.json({
-      data: {
-        user: await userOut(updatedUser),
-        verification: { status: 'verified' }
-      }
-    });
   } catch (error) {
     return next(error);
   }
@@ -1497,10 +1464,12 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     if (!(guests >= 1) || (capacity && guests > capacity) || guests > 50) {
       return res.status(400).json({ code: 'TOO_MANY_GUESTS', error: 'Too many guests for this place.' });
     }
-    const phone = String(body.phone || req.user.phone || '').trim().slice(0, 30);
-    if (!/^\+?[\d\s().-]{8,}$/.test(phone)) {
+    const typedPhone = String(body.phone || req.user.phone || '').trim();
+    if (!typedPhone) {
       return res.status(400).json({ code: 'PHONE_REQUIRED', error: 'Enter a phone number so the team can call you.' });
     }
+    const phone = cleanPhone(typedPhone);
+    if (!phone) return res.status(400).json({ code: 'PHONE_BAD', error: 'Enter a valid phone number.' });
     const message = String(body.message || '').trim().slice(0, 1000) || null;
     const stay = { checkIn, checkOut };
     await calendar.refresh(db, { listingIds: [listingId], unitId: unit?.id ?? null, minutes: 2 });
