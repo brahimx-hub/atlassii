@@ -16,6 +16,7 @@ import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { createCalendar, daysToStays } from './calendar.js';
 import { createGuests } from './guests.js';
 import { registerWeatherRoute } from './weather.js';
+import { phoneState, registerPhoneCodeRoutes } from './phoneCode.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPhone } from '../shared/phone.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
@@ -124,6 +125,7 @@ app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/verify-email', authLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/reset-password', authLimiter);
+app.use('/api/auth/phone-code', authLimiter);
 
 // Payload size limit — 50mb to accommodate base64 previews
 app.use(express.json({ limit: '50mb' }));
@@ -1481,6 +1483,9 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     if (needsCall(priced, nights)) {
       return res.status(400).json({ code: 'CALL_TO_BOOK', error: 'For a stay this long, call us to agree on the price.' });
     }
+    // Asked last, so a code is only sent for a booking that can go through
+    const checked = await phoneState(db, store, req.user, phone);
+    if (checked === 'needed') return res.status(403).json({ code: 'PHONE_UNVERIFIED', error: 'Confirm your phone number first.' });
     const lang = body.lang === 'ar' ? 'ar' : 'fr'; // emails to the guest use the language they booked in
     const total = priceForStay(priced, dayString(checkIn), nights, await calendar.dayPrices(db, listingId, unit?.id, checkIn, checkOut));
     const data = { listingId, unitId: unit?.id ?? null, guestId: req.user.id, checkIn, checkOut, guests, phone, message, lang, total };
@@ -1490,7 +1495,7 @@ app.post('/api/listings/:id/bookings', requireAuth, async (req, res, next) => {
     await notifyTeam({
       subject: `Nouvelle réservation : ${listing.title}`,
       replyTo: req.user.email,
-      rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Chambre', unit?.name], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', phone]]
+      rows: [['Arrivée', dayString(checkIn)], ['Départ', dayString(checkOut)], ['Chambre', unit?.name], ['Nuits', nights], ['Personnes', guests], ['Total', `${data.total} MAD`], ['Message', message], ['De', req.user.name], ['E-mail', req.user.email], ['Téléphone', `${phone}${{ verified: ' (vérifié par WhatsApp)', down: ' (non vérifié : le code n’a pas pu partir)' }[checked] || ''}`]]
     });
     await notifyListingOwner(db, listing, booking, {
       kind: 'NEW',
@@ -1656,6 +1661,7 @@ const requireAdmin = async (req, res, next) => {
 };
 
 // Owner space, reviews and the room check after a stay (owner.js)
+registerPhoneCodeRoutes(app, { getPrisma, store, requireAuth, updateUser, notifyTeam });
 registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
 // The calendar of every apartment, for the team and the owners (calendar.js)
 calendar.register(app, { getPrisma, requireAuth, requireAdmin, ownStay });

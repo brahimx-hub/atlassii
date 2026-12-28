@@ -5,6 +5,7 @@ import { bookingsApi } from '../lib/api';
 import { useLanguage } from '../lib/i18n';
 import { cleanPricingRule, needsCall, nightlyPriceFor, nightsBetween, nightsByPrice, priceForStay } from '../lib/stayPrice';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
+import { PhoneCode } from './PhoneCode';
 import { StayCalendar } from './StayCalendar';
 
 // Dates as the visitor's calendar shows them, YYYY-MM-DD
@@ -45,6 +46,7 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
   const [taken, setTaken] = useState({ unitId: undefined, booked: [], prices: {} });
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [askCode, setAskCode] = useState(false); // the number still has to be confirmed
   const [sent, setSent] = useState(null);
 
   const nights = nightsBetween(checkIn, checkOut);
@@ -115,12 +117,18 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
     if (callOnly) return;
     if (!cleanPhone(phoneValue)) return setError(t('stay.errors.PHONE_BAD'));
     if (!currentUser) return onOpenAuth();
+    return send();
+  };
+
+  const send = async () => {
     setSending(true);
     setError('');
     try {
       const res = await bookingsApi.create(property.id, { checkIn, checkOut, guests: Number(guests), phone: phoneValue, message, lang, ...(room && { unitId: room.id }) });
       setSent(res.data);
     } catch (err) {
+      setAskCode(err.code === 'PHONE_UNVERIFIED');
+      if (err.code === 'PHONE_UNVERIFIED') return;
       setError(err.code && t(`stay.errors.${err.code}`) !== `stay.errors.${err.code}` ? t(`stay.errors.${err.code}`) : err.message);
     } finally {
       setSending(false);
@@ -141,6 +149,14 @@ export function BookingBox({ property, currentUser, onOpenAuth, preferredUnit = 
             <button type="button" onClick={onDone} className="px-5 h-12 rounded-full soft text-brand text-sm font-semibold cursor-pointer">{t('look.bookClose')}</button>
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (askCode) {
+    return (
+      <div className={windowed ? 'px-5 sm:px-7 py-6' : 'soft p-5 rounded-[28px]'}>
+        <PhoneCode phone={cleanPhone(phoneValue)} onDone={send} onChangePhone={() => setAskCode(false)} />
       </div>
     );
   }

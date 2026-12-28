@@ -9,7 +9,7 @@ export const PRIVACY_PATH = '/confidentialite';
 const TEXT = {
   fr: {
     title: 'Politique de confidentialité',
-    updated: 'Mise à jour : 21 décembre 2026',
+    updated: 'Mise à jour : 28 décembre 2026',
     back: 'Retour au site',
     intro: 'Atlassi (www.atlassii.com) est une agence immobilière à Laâyoune, au Maroc. Cette page explique quelles informations nous gardons, pourquoi, et comment les faire supprimer.',
     sections: [
@@ -33,6 +33,7 @@ const TEXT = {
       ]],
       ['Sur votre appareil', [
         'Le site enregistre dans votre navigateur votre langue, vos favoris, votre dernière visite et votre connexion, qui dure 30 jours au maximum.',
+        'Pour vérifier votre numéro avant une réservation, nous pouvons le transmettre à WhatsApp (Meta), qui vous remet un code.',
         'Les polices de Google, les cartes OpenStreetMap et les vidéos Instagram, TikTok ou autres sont chargées depuis ces services, qui suivent leurs propres règles.',
       ]],
       ['Combien de temps', [
@@ -45,7 +46,7 @@ const TEXT = {
   },
   ar: {
     title: 'سياسة الخصوصية',
-    updated: 'آخر تحديث: 21 دجنبر 2026',
+    updated: 'آخر تحديث: 28 دجنبر 2026',
     back: 'العودة إلى الموقع',
     intro: 'أطلسي (www.atlassii.com) وكالة عقارية في العيون بالمغرب. توضح هذه الصفحة المعلومات التي نحتفظ بها، ولماذا، وكيف تطلب حذفها.',
     sections: [
@@ -69,6 +70,7 @@ const TEXT = {
       ]],
       ['على جهازك', [
         'يحفظ الموقع في متصفحك لغتك ومفضلتك وآخر زيارة لك وتسجيل دخولك الذي يدوم 30 يوماً كحد أقصى.',
+        'للتحقق من رقم هاتفك قبل الحجز، قد نرسله إلى واتساب (Meta) الذي يسلّمك رمزاً.',
         'تُحمَّل خطوط Google وخرائط OpenStreetMap ومقاطع Instagram وTikTok وغيرها من هذه الخدمات، ولها قواعدها الخاصة.',
       ]],
       ['مدة الاحتفاظ', [

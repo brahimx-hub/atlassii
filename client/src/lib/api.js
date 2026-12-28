@@ -34,6 +34,8 @@ export const auth = {
   forgotPassword: (data) => api('/auth/forgot-password', { method: 'POST', body: JSON.stringify(data) }),
   resetPassword: (data) => api('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
   me: () => api('/auth/me'),
+  phoneCode: (phone, lang) => api('/auth/phone-code', { method: 'POST', body: JSON.stringify({ phone, lang }) }),
+  checkPhoneCode: (phone, code) => api('/auth/phone-code/check', { method: 'POST', body: JSON.stringify({ phone, code }) }),
   logout: () => api('/auth/logout', { method: 'POST' })
 };
 

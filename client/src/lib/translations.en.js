@@ -3,6 +3,16 @@
 const s = (n) => (n === 1 ? '' : 's');
 
 export const english = {
+  phoneCode: {
+    title: 'Confirm your number',
+    sentTo: 'We are sending you a 6-digit code on WhatsApp, to',
+    change: 'Change the number',
+    label: '6-digit code',
+    checking: 'One moment…',
+    resend: 'Send the code again',
+    resendIn: (n) => `Send the code again in ${n} s`,
+    noWhatsapp: 'No WhatsApp on this number? Call us:',
+  },
   look: {
     hello: (name) => `Hello, ${name}`,
     place: 'Laâyoune',

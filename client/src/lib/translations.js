@@ -1,6 +1,16 @@
 // Comprehensive translations dictionary for Arabic and Français
 export const translations = {
   ar: {
+    phoneCode: {
+      title: 'أكّد رقمك',
+      sentTo: 'كنصيفطو ليك كود من 6 أرقام فواتساب، فالرقم',
+      change: 'بدّل الرقم',
+      label: 'كود من 6 أرقام',
+      checking: 'لحظة…',
+      resend: 'عاود صيفط الكود',
+      resendIn: (s) => `عاود صيفط الكود من بعد ${s} ثانية`,
+      noWhatsapp: 'ما عندكش واتساب فهاد الرقم؟ اتصل بينا:',
+    },
     look: {
       hello: (name) => `مرحبا، ${name}`,
       place: 'العيون',
@@ -553,6 +563,11 @@ export const translations = {
         BAD_DATES: 'اختار تاريخ الوصول وتاريخ مغادرة من بعدو.',
         TOO_LONG: 'الإقامة ما تفوتش 60 ليلة، وفهاد العام.',
         TOO_MANY_GUESTS: 'عدد الأشخاص كبير على هاد السكن.',
+        CODE_LIMIT: 'طلبتي بزاف ديال الأكواد اليوم. اتصل بينا باش تحجز.',
+        CODE_OLD: 'هاد الكود ما بقاش صالح. طلب واحد جديد.',
+        CODE_TRIES: 'محاولات كثيرة. طلب كود جديد.',
+        CODE_WRONG: 'الكود ماشي صحيح. تأكد منو وعاود.',
+        NOT_ON_WHATSAPP: 'ما لقيناش هاد الرقم فواتساب. بدّل الرقم ولا اتصل بينا.',
         PHONE_REQUIRED: 'دخّل رقم الهاتف باش نتاصلو بيك.',
         PHONE_BAD: 'هاد الرقم ماشي صحيح. مثال: 0612345678، أو +33… إلا كان من برا المغرب.',
         DATES_TAKEN: 'هاد التواريخ محجوزة. اختار تواريخ أخرى.',
@@ -838,6 +853,16 @@ export const translations = {
   },
 
   fr: {
+    phoneCode: {
+      title: 'Confirmez votre numéro',
+      sentTo: 'Nous vous envoyons un code à 6 chiffres sur WhatsApp, au',
+      change: 'Changer le numéro',
+      label: 'Code à 6 chiffres',
+      checking: 'Un instant…',
+      resend: 'Renvoyer le code',
+      resendIn: (s) => `Renvoyer le code dans ${s} s`,
+      noWhatsapp: 'Pas de WhatsApp sur ce numéro ? Appelez-nous :',
+    },
     look: {
       hello: (name) => `Bonjour, ${name}`,
       place: 'Laâyoune',
@@ -1390,6 +1415,11 @@ export const translations = {
         BAD_DATES: 'Choisissez une date d’arrivée et une date de départ plus tard.',
         TOO_LONG: 'Un séjour dure au plus 60 nuits, dans l’année qui vient.',
         TOO_MANY_GUESTS: 'Trop de personnes pour ce logement.',
+        CODE_LIMIT: 'Trop de codes demandés aujourd’hui. Appelez-nous pour réserver.',
+        CODE_OLD: 'Ce code n’est plus valable. Demandez-en un nouveau.',
+        CODE_TRIES: 'Trop d’essais. Demandez un nouveau code.',
+        CODE_WRONG: 'Ce n’est pas le bon code. Vérifiez et réessayez.',
+        NOT_ON_WHATSAPP: 'WhatsApp ne trouve pas ce numéro. Changez de numéro ou appelez-nous.',
         PHONE_REQUIRED: 'Indiquez un numéro pour que nous puissions vous appeler.',
         PHONE_BAD: 'Ce numéro n’est pas valide. Exemple : 0612345678, ou +33… pour un numéro étranger.',
         DATES_TAKEN: 'Ces dates sont déjà réservées. Choisissez-en d’autres.',

@@ -23,6 +23,7 @@ model User {
   blockedAt           DateTime?
   blockNote           String?
   warnings            GuestWarning[]
+  phoneCodes          PhoneCode[]
   role                Role              @default(USER)
   listings            Listing[]
   offers              Offer[]
@@ -170,6 +171,24 @@ model GuestReview {
 }
 
 // A message from the team to a guest about their behaviour, sent by e-mail and shown on the site until read
+// A code sent on WhatsApp to check a phone number. Only a fingerprint of the code is kept.
+model PhoneCode {
+  id         Int       @id @default(autoincrement())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  tries      Int       @default(0)
+  verifiedAt DateTime?
+  failedAt   DateTime? // WhatsApp itself did not work
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, phone])
+  @@index([phone, createdAt])
+  @@index([createdAt])
+}
+
 model GuestWarning {
   id        Int       @id @default(autoincrement())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
