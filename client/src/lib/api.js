@@ -38,6 +38,11 @@ export const auth = {
   verifyPhone: (code) => api('/auth/verify-phone', { method: 'POST', body: JSON.stringify({ code }) })
 };
 
+// Without the sign-in header, so one saved answer can serve everyone
+export const weatherApi = {
+  now: () => fetch(`${API_URL.replace(/\/$/, '')}/weather`).then((res) => (res.ok ? res.json() : { data: null }))
+};
+
 export const listingsApi = {
   getAll: (params = {}) => {
     const query = new URLSearchParams();

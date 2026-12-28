@@ -3,8 +3,10 @@ import { ArrowLeft, ArrowRight, BedDouble, ChevronDown, ChevronLeft, ChevronRigh
 import { useLanguage } from '../lib/i18n';
 import { listingCover } from '../lib/listingPhoto';
 import { cityLight } from '../lib/cityLight';
+import { useWeather } from '../lib/useWeather';
 import { Blob } from './Blob';
 import { ListingCover } from './ListingCover';
+import { WeatherNow } from './WeatherNow';
 
 const STAY_BUDGETS = [200, 300, 500, 800, 1200];
 const todayLocal = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -76,6 +78,7 @@ function SearchBox({ stays, onSearch }) {
   );
 }
 
+const turn = (seconds) => ({ '--at': `${seconds}s` });
 const SCENES = ['day', 'sunset', 'night'];
 const ART = '/media/design/';
 const SKY = { day: `${ART}painted-sun.webp`, sunset: `${ART}painted-sun.webp`, night: `${ART}laayoune-moon.webp` };
@@ -109,15 +112,17 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
     return () => clearInterval(timer);
   }, []);
   const scene = picked || now;
+  const weather = useWeather();
 
   const picture = (
     <div className="h-full flex flex-col items-start text-white ps-8 pe-6 pt-10 pb-9 sm:ps-14 sm:pt-20 sm:pb-14">
-      <p className="font-display font-semibold text-[3.4rem] sm:text-7xl xl:text-[5.5rem] leading-none">{t('look.place')}</p>
-      <p className="mt-2 font-display font-medium text-xl sm:text-3xl">{t('look.line')}</p>
-      <button type="button" onClick={onBrowse} className="mt-5 sm:mt-7 ps-6 pe-5 h-12 rounded-full bg-brand/55 hover:bg-brand/80 border-[1.5px] border-white/80 backdrop-blur-sm text-sm font-semibold inline-flex items-center gap-3 transition-colors cursor-pointer">
+      <p style={turn(0.35)} className="rise font-display font-semibold text-[3.4rem] sm:text-7xl xl:text-[5.5rem] leading-none">{t('look.place')}</p>
+      <p style={turn(0.5)} className="rise mt-2 font-display font-medium text-xl sm:text-3xl">{t('look.line')}</p>
+      <WeatherNow weather={weather} dark={now === 'night'} />
+      <button type="button" onClick={onBrowse} style={turn(0.65)} className="rise mt-3 sm:mt-5 ps-6 pe-5 h-12 rounded-full bg-brand/55 hover:bg-brand/80 border-[1.5px] border-white/80 backdrop-blur-sm text-sm font-semibold inline-flex items-center gap-3 transition-colors cursor-pointer">
         {t('look.cta')}<Go className="w-4 h-4" aria-hidden="true" />
       </button>
-      <div role="group" aria-label={t('look.scenes')} className="mt-auto flex items-center gap-2.5">
+      <div role="group" aria-label={t('look.scenes')} style={turn(0.8)} className="rise mt-auto flex items-center gap-2.5">
         {SCENES.map((key) => (
           <button key={key} type="button" onClick={() => setPicked(key)} aria-pressed={scene === key} aria-label={t(`look.${key}`)} title={t(`look.${key}`)}
             className={`shrink-0 rounded-full overflow-hidden border-[3px] border-white shadow-lg transition-all duration-500 cursor-pointer ${scene === key ? 'w-16 h-16 sm:w-[72px] sm:h-[72px]' : 'w-12 h-12 sm:w-14 sm:h-14 opacity-90 hover:opacity-100'}`}>
@@ -132,24 +137,24 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
   return (
     <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
       <div className="lg:min-h-[76px] xl:pe-[31rem] lg:pt-[72px] xl:pt-0">
-        <h1 className="font-display font-semibold text-brand text-[2rem] sm:text-[2.6rem] leading-[1.12] text-balance">
+        <h1 className="rise font-display font-semibold text-brand text-[2rem] sm:text-[2.6rem] leading-[1.12] text-balance">
           {user ? t('look.hello', user.name.split(' ')[0]) : t('reserve.headline')}
         </h1>
-        <p className="mt-2 text-muted text-base sm:text-lg text-pretty">{t('reserve.sub')}</p>
+        <p style={turn(0.12)} className="rise mt-2 text-muted text-base sm:text-lg text-pretty">{t('reserve.sub')}</p>
       </div>
 
       <div className="relative mt-5 lg:mt-7 lg:h-[600px]">
-        <Blob shape="tall" id="atl-hero-tall" src={`${ART}laayoune-${scene}-tall.webp`} eager veil={VEIL.tall[scene]} className="sm:hidden h-[470px]">{picture}</Blob>
-        <Blob shape="wide" id="atl-hero-wide" src={`${ART}laayoune-${scene}.webp`} eager veil={VEIL.wide[scene]} className="hidden sm:block h-[540px] lg:h-full lg:w-[81%]">{picture}</Blob>
+        <Blob shape="tall" id="atl-hero-tall" src={`${ART}laayoune-${scene}-tall.webp`} eager veil={VEIL.tall[scene]} className="unveil sm:hidden h-[490px]" style={turn(0.15)}>{picture}</Blob>
+        <Blob shape="wide" id="atl-hero-wide" src={`${ART}laayoune-${scene}.webp`} eager veil={VEIL.wide[scene]} style={turn(0.15)} className="unveil hidden sm:block h-[540px] lg:h-full lg:w-[81%]">{picture}</Blob>
 
         <p className="hand hidden xl:block absolute end-[21%] top-0 -rotate-6 text-brand text-[1.7rem] leading-none whitespace-nowrap" aria-hidden="true">
-          {t('look.note')}
-          <svg viewBox="0 0 120 10" className="w-full h-2.5 mt-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 6C30 1 78 2 117 5M40 9c18-3 34-3 50-2" /></svg>
+          <span className="write block" style={turn(1)}>{t('look.note')}</span>
+          <svg viewBox="0 0 120 10" style={turn(1.9)} className="write w-full h-2.5 mt-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 6C30 1 78 2 117 5M40 9c18-3 34-3 50-2" /></svg>
         </p>
 
         <div className="mt-4 sm:mt-6 lg:mt-0 grid grid-cols-[1fr_1.25fr] sm:grid-cols-[14rem_1fr] gap-3 sm:gap-6 items-center lg:block">
           {prices.length > 0 && (
-            <Blob shape="drop" id="atl-price" src={SKY[scene]} veil="bg-gradient-to-t from-brand/70 via-brand/35 via-45% to-transparent to-65%" className="h-44 sm:h-56 lg:absolute lg:end-0 lg:top-[52px] lg:h-[270px] lg:w-[232px]">
+            <Blob shape="drop" id="atl-price" src={SKY[scene]} veil="bg-gradient-to-t from-brand/70 via-brand/35 via-45% to-transparent to-65%" style={turn(0.45)} className="unveil float h-44 sm:h-56 lg:absolute lg:end-0 lg:top-[52px] lg:h-[270px] lg:w-[232px]">
               <div className="h-full flex flex-col justify-end items-center text-center text-white pb-6 lg:pb-9 px-3">
                 <span className="text-xs lg:text-sm">{t('look.from')}</span>
                 <span className="font-display font-semibold text-[1.7rem] lg:text-[2.4rem] leading-tight tabular-nums">{formatPrice(Math.min(...prices))}</span>
@@ -158,7 +163,7 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
             </Blob>
           )}
           {featured && (
-            <button type="button" onClick={() => onOpen(featured)} className="group soft rounded-[28px] p-3 sm:p-4 text-start cursor-pointer lg:absolute lg:end-0 lg:bottom-9 lg:w-[292px]">
+            <button type="button" onClick={() => onOpen(featured)} style={turn(0.6)} className="rise group soft rounded-[28px] p-3 sm:p-4 text-start cursor-pointer lg:absolute lg:end-0 lg:bottom-9 lg:w-[292px]">
               <span className="block font-display font-semibold text-lg sm:text-xl text-brand">{t('look.featured')}</span>
               <span className="mt-2.5 flex gap-3">
                 <ListingCover cover={listingCover(featured)} className="w-[72px] h-24 rounded-2xl shrink-0 hidden sm:block" />
@@ -175,7 +180,7 @@ export function Hero({ onSearchStays, onBrowse, onOpen, stays = [], user }) {
         </div>
       </div>
 
-      <div className="mt-5 lg:mt-6"><SearchBox stays={stays} onSearch={onSearchStays} /></div>
+      <div className="rise mt-5 lg:mt-6" style={turn(0.75)}><SearchBox stays={stays} onSearch={onSearchStays} /></div>
     </section>
   );
 }

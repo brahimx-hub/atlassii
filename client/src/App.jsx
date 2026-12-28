@@ -12,6 +12,7 @@ import { Logo } from './components/Logo';
 import { AboutSection, AmenityTiles, FamilyPanel, MapPanel, StaysSection } from './components/HomeSections';
 import { Hero } from './components/Hero';
 import { PropertyCard } from './components/PropertyCard';
+import { Reveal } from './components/Reveal';
 import { UnitCard } from './components/UnitCard';
 import { StayPage, STAY_PATH, stayIdFromPath } from './components/StayPage';
 import { CreateListingModal } from './components/CreateListingModal';
@@ -284,7 +285,7 @@ export function App() {
       />
 
       {stayPageId ? (
-        <main id="top" className="flex-1 lg:pt-16">
+        <main id="top" className="fade flex-1 lg:pt-16">
           <StayPage key={stayPageId} id={stayPageId} currentUser={currentUser} onOpenAuth={() => setShowAuthModal(true)} onBack={leaveStayPage} />
         </main>
       ) : (
@@ -364,10 +365,10 @@ export function App() {
         />
 
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 grid lg:grid-cols-2 gap-8 lg:gap-7">
-          <FamilyPanel saved={savedListings} onShare={shareSavedHomes} onBrowse={scrollToStays} onOpen={openProperty} />
+          <Reveal><FamilyPanel saved={savedListings} onShare={shareSavedHomes} onBrowse={scrollToStays} onOpen={openProperty} /></Reveal>
           <div className="flex flex-col gap-7">
             <AmenityTiles units={units} />
-            <MapPanel stay={stays[0]} />
+            <Reveal className="flex-1 grid"><MapPanel stay={stays[0]} /></Reveal>
           </div>
         </div>
 
@@ -394,6 +395,11 @@ export function App() {
             {t('look.creditsText')}{' '}
             {CREDITS.map(([name, url]) => <span key={url}><a href={url} target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">{name}</a>{' · '}</span>)}
             <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">CC BY-SA 4.0</a>
+          </p>
+          <p className="pb-1.5">
+            {t('look.weatherFrom')}{' '}
+            <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">api.met.no</a>{' · '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">CC BY 4.0</a>
           </p>
         </details>
       </footer>

@@ -8,9 +8,9 @@ const SHAPES = {
 };
 
 /** A picture cut to one of the shapes, with a thick white edge. It mirrors with the reading direction; its content does not. */
-export function Blob({ shape, id, src, eager = false, imgClass = '', veil = '', className = '', children }) {
+export function Blob({ shape, id, src, eager = false, imgClass = '', veil = '', className = '', style, children }) {
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${className}`} style={style}>
       <div className="absolute inset-0 rtl:-scale-x-100" aria-hidden="true">
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="blob-frame absolute inset-0 w-full h-full overflow-visible">
           <defs><clipPath id={id} clipPathUnits="objectBoundingBox"><path d={SHAPES[shape]} /></clipPath></defs>

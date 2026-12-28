@@ -6,6 +6,7 @@ import { useLanguage } from '../lib/i18n';
 import { listingCover } from '../lib/listingPhoto';
 import { ListingCover } from './ListingCover';
 import { PropertyCard } from './PropertyCard';
+import { Reveal } from './Reveal';
 import { STAY_AMENITIES } from './StayAmenities';
 import { UnitCard } from './UnitCard';
 
@@ -48,7 +49,7 @@ export function AmenityTiles({ units }) {
   const shared = units.length ? STAY_AMENITIES.filter(([key]) => units.every((u) => (u.amenities || []).includes(key))).slice(0, 8) : [];
   if (!shared.length) return null;
   return (
-    <section>
+    <Reveal>
       <h2 className="font-display font-semibold text-2xl text-brand">{t('look.amenitiesTitle')}</h2>
       <ul className="mt-4 grid grid-cols-4 gap-2.5 sm:gap-4">
         {shared.map((entry, i) => {
@@ -61,7 +62,7 @@ export function AmenityTiles({ units }) {
           );
         })}
       </ul>
-    </section>
+    </Reveal>
   );
 }
 
@@ -94,7 +95,7 @@ export function AboutSection() {
   return (
     <section id="about" className="py-16 lg:py-24 scroll-mt-16">
       <div className={`${WRAP} grid lg:grid-cols-[1fr_1.35fr] gap-12 lg:gap-20 items-center`}>
-        <figure>
+        <Reveal><figure>
           {/* The frame repeats the doorway of the logo */}
           <img
             src="/media/founder/founder-hero.jpg"
@@ -103,8 +104,8 @@ export function AboutSection() {
             className="w-full max-w-md mx-auto aspect-[4/5] object-cover object-[center_15%] rounded-[50%_50%_36px_36px/40%_40%_36px_36px] bg-mist border-[10px] border-[#fffdf9] shadow-[0_18px_40px_-16px_rgb(120_96_60/0.4)]"
           />
           <figcaption className="mt-4 text-center text-sm text-muted">{t('home.founder')}</figcaption>
-        </figure>
-        <div>
+        </figure></Reveal>
+        <Reveal delay={120}>
           <h2 className={H2}>{t('home.aboutTitle')}</h2>
           <dl className="mt-7 space-y-3.5">
             {['p1', 'p2', 'p3'].map((p) => (
@@ -133,7 +134,7 @@ export function AboutSection() {
               Instagram
             </a>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -204,7 +205,7 @@ export function StaysSection({ stays, savedIds, onOpen, onToggleSave, onAdd, onU
   return (
     <section id="stays" className="pt-12 lg:pt-16 pb-8 scroll-mt-14 lg:scroll-mt-0">
       <div className={WRAP}>
-        <div className="flex flex-wrap items-end justify-between gap-6">
+        <Reveal className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <h2 className={H2}>{t(residence ? 'look.unitsTitle' : 'stay.sectionTitle')}</h2>
             <p className="mt-2 text-muted leading-relaxed">{t('stay.sectionBody')}</p>
@@ -213,7 +214,7 @@ export function StaysSection({ stays, savedIds, onOpen, onToggleSave, onAdd, onU
             <Plus className="w-4 h-4" aria-hidden="true" />
             {t('stay.addYours')}
           </button>
-        </div>
+        </Reveal>
 
         {(loading && stays.length === 0) || (residence && units === null) ? (
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12" aria-hidden="true">
@@ -246,10 +247,10 @@ export function StaysSection({ stays, savedIds, onOpen, onToggleSave, onAdd, onU
               <p className="mt-6 p-10 soft rounded-[32px] text-center text-muted">{t('stay.noResults')}</p>
             ) : (
               <div className={`${filtered ? 'mt-6' : 'mt-7'} grid ${byUnit ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'} lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5`}>
-                {byUnit ? shownUnits.map((unit) => (
-                  <UnitCard key={unit.id} unit={unit} residence={residence} onOpen={() => onOpen(residence, unit)} isSaved={savedIds.includes(`${residence.id}-${unit.id}`)} onToggleSave={onToggleSave} />
-                )) : shown.map((stay) => (
-                  <PropertyCard key={stay.id} property={stay} onOpen={onOpen} isSaved={savedIds.includes(stay.id)} onToggleSave={onToggleSave} />
+                {byUnit ? shownUnits.map((unit, i) => (
+                  <Reveal key={unit.id} delay={(i % 4) * 90} className="grid"><UnitCard unit={unit} residence={residence} onOpen={() => onOpen(residence, unit)} isSaved={savedIds.includes(`${residence.id}-${unit.id}`)} onToggleSave={onToggleSave} /></Reveal>
+                )) : shown.map((stay, i) => (
+                  <Reveal key={stay.id} delay={(i % 4) * 90} className="grid"><PropertyCard property={stay} onOpen={onOpen} isSaved={savedIds.includes(stay.id)} onToggleSave={onToggleSave} /></Reveal>
                 ))}
               </div>
             )}

@@ -15,6 +15,7 @@ import { previewLink } from './linkPreview.js';
 import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { createCalendar, daysToStays } from './calendar.js';
 import { createGuests } from './guests.js';
+import { registerWeatherRoute } from './weather.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPricingRule, needsCall, priceForStay } from '../shared/stayPrice.js';
 
@@ -265,6 +266,7 @@ async function userForEmailToken(db, kind, raw) {
 }
 
 // Health Check
+registerWeatherRoute(app);
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
