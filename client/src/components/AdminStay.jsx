@@ -39,6 +39,7 @@ export function StayEditor({ listing, token, onSaved, owner = false }) {
   const [stay, setStay] = useState(() => stayValues(listing));
   const pinned = listing.latitude != null && listing.longitude != null;
   const [mapsLink, setMapsLink] = useState('');
+  const [happyNight, setHappyNight] = useState(Boolean(listing.happyNight));
   const [compare, setCompare] = useState(() => (Array.isArray(listing.priceCompare) ? listing.priceCompare : []).map(r => ({ ...r })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +51,7 @@ export function StayEditor({ listing, token, onSaved, owner = false }) {
     setError('');
     setDone(false);
     try {
-      await call(token, `${editPath(listing.id, owner)}/stay`, 'PATCH', { ...(!hasRooms && { maxGuests, ...(!owner && { price }) }), ...stay, ...(!owner && { priceCompare: compare }), ...(mapsLink.trim() && { mapsLink }) });
+      await call(token, `${editPath(listing.id, owner)}/stay`, 'PATCH', { ...(!hasRooms && { maxGuests, ...(!owner && { price }) }), ...stay, ...(!owner && { priceCompare: compare, happyNight }), ...(mapsLink.trim() && { mapsLink }) });
       setMapsLink('');
       setDone(true);
       onSaved();
@@ -83,6 +84,11 @@ export function StayEditor({ listing, token, onSaved, owner = false }) {
           {pinned ? tr('Position enregistrée : {0}, {1}. Collez un nouveau lien pour la changer.', listing.latitude, listing.longitude) : tr('Aucune position : la carte montre seulement la ville. Dans Google Maps, touchez le bâtiment, « Partager », puis collez le lien ici.')}
         </span>
       </label>
+
+      {!owner && <label className="flex items-start gap-3 p-3 rounded-xl bg-[#f6faf9] border border-[#e3ebea] text-sm cursor-pointer">
+        <input type="checkbox" checked={happyNight} onChange={e => setHappyNight(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#0d3d45]" />
+        <span><strong className="block font-semibold">{tr('Proposer « Happy Night »')}</strong><span className="text-xs text-[#4a5f5c]">{tr('Un formulaire sur la page : événement, date, budget et téléphone. Vous appelez ensuite le client.')}</span></span>
+      </label>}
 
       {!owner && <fieldset className="p-3 rounded-xl bg-[#f6faf9] border border-[#e3ebea] flex flex-col gap-2">
         <legend className="px-1 text-xs font-semibold text-[#4a5f5c]">{tr('Comparaison des prix (affichée sur la page)')}</legend>

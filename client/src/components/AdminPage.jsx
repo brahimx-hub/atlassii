@@ -29,6 +29,7 @@ import {
   CalendarDays,
   UserX,
   KeyRound,
+  PartyPopper,
   Loader2,
   Bell,
   Home,
@@ -40,6 +41,7 @@ import { DashLanguages } from './dash/DashLanguages';
 import { AdminHome } from './AdminHome';
 import { CalendarBoard } from './board/CalendarBoard';
 import { GuestsTab } from './AdminGuests';
+import { HappyNightsTab } from './AdminHappyNights';
 import { Logo } from './Logo';
 import { PublishTab } from './PublishTab';
 import { StayEditor } from './AdminStay';
@@ -1305,6 +1307,7 @@ const TABS = [
   { id: 'listings', label: 'Annonces', icon: Building2 },
   { id: 'bookings', label: 'Réservations', short: 'Séjours', icon: CalendarCheck },
   { id: 'calendar', label: 'Calendrier', icon: CalendarDays },
+  { id: 'happy', label: 'Happy Night', icon: PartyPopper },
   { id: 'publish', label: 'Publier un bien', short: 'Publier', icon: FilePlus2 },
   { id: 'contacts', label: 'Messages', icon: Mail },
   { id: 'requests', label: 'Demandes', icon: ClipboardList },
@@ -1344,9 +1347,9 @@ function Dashboard({ token, admin, onLogout }) {
 
   const waiting = {
     listings: stats?.pendingListings, bookings: stats?.pendingBookings, contacts: stats?.unreadContacts,
-    offers: stats?.pendingOffers, requests: stats?.activeRequests
+    offers: stats?.pendingOffers, requests: stats?.activeRequests, happy: stats?.newHappyNights
   };
-  const items = TABS.map((t) => ({ ...t, label: tr(t.label), short: t.short && tr(t.short), count: waiting[t.id] || 0, alert: ['bookings', 'contacts', 'listings'].includes(t.id) }));
+  const items = TABS.map((t) => ({ ...t, label: tr(t.label), short: t.short && tr(t.short), count: waiting[t.id] || 0, alert: ['bookings', 'happy', 'contacts', 'listings'].includes(t.id) }));
   const pending = waiting.bookings || 0;
 
   return (
@@ -1380,6 +1383,7 @@ function Dashboard({ token, admin, onLogout }) {
       {tab === 'requests' && <RequestsTab token={token} />}
       {tab === 'bookings' && <BookingsTab token={token} />}
       {tab === 'calendar' && <CalendarBoard token={token} />}
+      {tab === 'happy' && <HappyNightsTab token={token} />}
       {tab === 'guests' && <GuestsTab token={token} />}
       {tab === 'owners' && <OwnersTab token={token} />}
       {tab === 'offers' && <OffersTab token={token} />}

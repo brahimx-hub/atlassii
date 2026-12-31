@@ -16,6 +16,7 @@ import { registerOwnerRoutes, reviewSummary } from './owner.js';
 import { createCalendar, daysToStays } from './calendar.js';
 import { createGuests } from './guests.js';
 import { registerWeatherRoute } from './weather.js';
+import { registerHappyNight } from './happyNight.js';
 import { claimPhone, phoneCodesOn, phoneState, registerPhoneCodeRoutes, signupProof } from './phoneCode.js';
 import { cleanMediaUrl, parseSocialLink } from '../shared/socialLink.js';
 import { cleanPhone } from '../shared/phone.js';
@@ -1680,6 +1681,8 @@ registerPhoneCodeRoutes(app, {
   getPrisma, store, notifyTeam,
   signedInUser: async (req) => { const user = await authUser(req); return user && !needsConfirmation(user) ? user : null; }
 });
+// Decorated evenings asked for on a stay page (happyNight.js)
+registerHappyNight(app, { getPrisma, store, requireAdmin, notifyTeam });
 registerOwnerRoutes(app, { getPrisma, store, requireAuth, requireAdmin, notifyTeam });
 // The calendar of every apartment, for the team and the owners (calendar.js)
 calendar.register(app, { getPrisma, requireAuth, requireAdmin, ownStay });
@@ -1699,7 +1702,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
                totalRequests, activeRequests,
                totalOffers, pendingOffers,
                totalContacts, unreadContacts,
-               totalUsers, totalBookings, pendingBookings] = await Promise.all([
+               totalUsers, totalBookings, pendingBookings, newHappyNights] = await Promise.all([
           db.listing.count(),
           db.listing.count({ where: { status: 'PUBLISHED' } }),
           db.listing.count({ where: { status: 'DRAFT' } }),
@@ -1711,9 +1714,10 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
           db.contactRequest.count({ where: { status: 'UNREAD' } }),
           db.user.count({ where: { role: { not: 'ADMIN' } } }),
           db.booking.count(),
-          db.booking.count({ where: { status: 'PENDING' } })
+          db.booking.count({ where: { status: 'PENDING' } }),
+          db.happyNight.count({ where: { status: 'NEW' } })
         ]);
-        return res.json({ data: { totalListings, publishedListings, pendingListings, totalRequests, activeRequests, totalOffers, pendingOffers, totalContacts, unreadContacts, totalUsers, totalBookings, pendingBookings } });
+        return res.json({ data: { totalListings, publishedListings, pendingListings, totalRequests, activeRequests, totalOffers, pendingOffers, totalContacts, unreadContacts, totalUsers, totalBookings, pendingBookings, newHappyNights } });
       } catch (dbErr) {
         console.warn('Admin stats Prisma error, falling back to store:', dbErr.message);
       }
@@ -1793,7 +1797,7 @@ app.patch('/api/admin/listings/:id/status', requireAdmin, async (req, res, next)
 
 // ─── EDITING A PLACE: the team edits any listing, an owner edits their own stays ─────
 // Prices belong to the team: whatever an owner sends about them is dropped here, before any handler.
-const TEAM_ONLY_FIELDS = ['price', 'basePrice', 'pricingRule', 'priceCompare'];
+const TEAM_ONLY_FIELDS = ['price', 'basePrice', 'pricingRule', 'priceCompare', 'happyNight'];
 
 /** Lets the owner of this stay through; for anyone else the place does not exist */
 async function ownStay(req, res, next) {
@@ -1901,6 +1905,7 @@ const editStay = async (req, res, next) => {
     if (body.price !== undefined) changes.price = clampNumber(body.price, 0, 10000000) || 0;
     if (body.maxGuests !== undefined) changes.maxGuests = clampNumber(body.maxGuests, 1, 50, true);
     if (body.priceCompare !== undefined) changes.priceCompare = cleanPriceCompare(body.priceCompare) || [];
+    if (body.happyNight !== undefined) changes.happyNight = body.happyNight === true;
     if (body.mapsLink !== undefined) {
       if (!String(body.mapsLink || '').trim()) Object.assign(changes, { latitude: null, longitude: null });
       else {

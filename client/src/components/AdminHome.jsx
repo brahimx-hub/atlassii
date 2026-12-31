@@ -49,6 +49,7 @@ export function AdminHome({ token, stats, onOpen }) {
 
   const pending = stats?.pendingBookings || 0;
   const todo = !stats ? [] : [
+    [stats.newHappyNights, 'happy', tr('demande Happy Night à appeler'), tr('demandes Happy Night à appeler')],
     [stats.pendingListings, 'listings', tr('annonce à valider'), tr('annonces à valider')],
     [stats.unreadContacts, 'contacts', tr('message non lu'), tr('messages non lus')],
     [stats.pendingOffers, 'offers', tr('offre en attente'), tr('offres en attente')],

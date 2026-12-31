@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, BedDouble, Users, X } from 'lucide-react';
 import { useLanguage } from '../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 import { cleanPricingRule } from '../lib/stayPrice';
+import { useWindow } from '../lib/useWindow';
 import { BookingBox } from './BookingBox';
 
 const photosOf = (list) => (list || []).map((i) => i.url).filter(isImageMedia);
@@ -48,29 +49,7 @@ export function BookingWindow({ property, unit = null, currentUser, covered = fa
   const localized = localizeListing(property);
   const price = unit ? unit.basePrice : property.price;
 
-  useEffect(() => {
-    const before = document.activeElement;
-    box.current?.focus();
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; before?.focus?.({ preventScroll: true }); };
-  }, []);
-
-  useEffect(() => {
-    if (covered) return undefined;
-    const key = (e) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key !== 'Tab') return;
-      // Tab stays inside the window
-      const stops = [...box.current.querySelectorAll('a[href], button:not(:disabled), input, select, textarea')].filter((el) => el.offsetParent);
-      const edge = e.shiftKey ? stops[0] : stops.at(-1);
-      if (document.activeElement === edge || !box.current.contains(document.activeElement)) {
-        e.preventDefault();
-        (e.shiftKey ? stops.at(-1) : stops[0])?.focus();
-      }
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [covered, onClose]);
+  useWindow(box, onClose, covered);
 
   return (
     <motion.div

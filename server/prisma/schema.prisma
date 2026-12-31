@@ -86,6 +86,7 @@ model Listing {
   dayPrices    DayPrice[]
   feeds        CalendarFeed[]
   shares       CalendarShare[]
+  happyNights  HappyNight[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -94,6 +95,8 @@ model Listing {
   @@index([price])
   // Prices of the same place on other sites, entered by the team: [{ site, room, price, checkedOn }]
   priceCompare  Json?
+  // Shows the "Happy Night" form: a decorated evening for an engagement, a birthday…
+  happyNight    Boolean        @default(false)
 }
 
 model ListingImage {
@@ -296,6 +299,28 @@ model Booking {
   @@index([guestId])
 }
 
+
+// A decorated evening asked for on a stay page. The team calls to agree on it.
+model HappyNight {
+  id        Int      @id @default(autoincrement())
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listingId Int
+  name      String
+  phone     String
+  event     String // see shared/happyNight.js
+  eventDate DateTime
+  guests    Int
+  budget    Int // MAD
+  message   String?
+  lang      String?
+  source    String // fingerprint of the internet address, to limit how many are sent
+  status    String   @default("NEW") // NEW, CALLED, CONFIRMED, DECLINED
+  createdAt DateTime @default(now())
+
+  @@index([source])
+  @@index([phone])
+  @@index([status])
+}
 
 enum BookingStatus {
   PENDING

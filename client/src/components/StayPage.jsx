@@ -5,6 +5,7 @@ import { useLanguage } from '../lib/i18n';
 import { resolveMediaUrl, isImageMedia } from '../lib/mediaUrl';
 import { cleanPricingRule } from '../lib/stayPrice';
 import { BookingBox } from './BookingBox';
+import { HappyNight } from './HappyNight';
 import { StayInfo, StayReviews } from './StayInfo';
 
 export const STAY_PATH = '/sejour/';
@@ -264,6 +265,8 @@ export function StayPage({ id, currentUser, onOpenAuth, onBack, onChoose }) {
       <div className="lg:grid lg:grid-cols-[1fr_22rem] lg:gap-10 flex flex-col gap-8">
         <div className="min-w-0 flex flex-col gap-10">
           {localized.description && <p className="text-[15px] leading-relaxed text-stone-700 whitespace-pre-line">{localized.description}</p>}
+
+          {listing.happyNight && <HappyNight listing={listing} title={localized.title} currentUser={currentUser} />}
 
           {units.length > 0 && (
             <section>

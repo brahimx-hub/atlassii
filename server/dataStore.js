@@ -894,6 +894,7 @@ class DataStore {
       totalUsers: this.data.users.filter(u => u.role !== 'ADMIN').length,
       totalBookings: this.data.bookings.length,
       pendingBookings: this.data.bookings.filter(b => b.status === 'PENDING').length,
+      newHappyNights: (this.data.happyNight || []).filter(r => r.status === 'NEW').length,
     };
   }
 }
