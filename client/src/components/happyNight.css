@@ -1,0 +1,73 @@
+/* Happy Night: a neon sign in a dark rose room. Its own colours, not the brand's. */
+.hn {
+  --hn-night: #2b0716;
+  --hn-wine: #4d0d2a;
+  --hn-rose: #b81650;
+  --hn-pink: #ff4f8b;
+  --hn-tube: #ffe3ec;
+}
+.hn-room {
+  position: relative;
+  isolation: isolate;
+  color: #ffeaf0;
+  background: radial-gradient(90% 75% at 50% 24%, #6d1238 0%, var(--hn-wine) 38%, var(--hn-night) 100%);
+}
+
+/* The LED strip around the card: a dim tube, and a light that runs along it */
+.hn-strip { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hn-strip rect { fill: none; x: 7px; y: 7px; width: calc(100% - 14px); height: calc(100% - 14px); rx: 21px; stroke: var(--hn-pink); stroke-linecap: round; }
+.hn-strip .dim { stroke-width: 1.5; opacity: 0.4; }
+.hn-strip .run { stroke-dasharray: 16 84; }
+.hn-strip .glow { stroke-width: 9; opacity: 0.28; }
+.hn-strip .core { stroke-width: 2.5; stroke: var(--hn-tube); }
+
+/* The heart: wide soft strokes under a thin bright one look like a glass tube */
+.hn-heart { display: block; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.hn-heart .far { stroke: var(--hn-pink); stroke-width: 20; opacity: 0.13; }
+.hn-heart .near { stroke: var(--hn-pink); stroke-width: 10; opacity: 0.5; }
+.hn-heart .tube { stroke: var(--hn-tube); stroke-width: 3.5; }
+
+.hn-sign {
+  font-family: 'Yellowtail', cursive;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff4f7;
+  text-shadow: 0 0 3px #ff9dbd, 0 0 12px var(--hn-pink), 0 0 30px var(--hn-pink), 0 0 60px #e01f66;
+}
+
+.hn-button { background: var(--hn-rose); color: #fff; }
+.hn-button:hover { background: #9d1043; }
+.hn-room .hn-button { background: #ffe3ec; color: #6b0f33; box-shadow: 0 0 26px rgb(255 79 139 / 0.55); }
+.hn-room .hn-button:hover { background: #fff; }
+
+/* The form keeps the rose, on a light page that is easy to read */
+.hn-window { background: #fff5f7; }
+.hn-window .hn-label { color: #6b0f33; }
+.hn-window .hn-field { border-color: #f1ccd7; }
+.hn-window .hn-field:focus { outline: none; box-shadow: 0 0 0 2px rgb(255 79 139 / 0.55); }
+.hn-window .hn-chip { border-color: #f1ccd7; }
+.hn-window :checked + .hn-chip { background: var(--hn-rose); border-color: var(--hn-rose); color: #fff; }
+.hn-window :focus-visible + .hn-chip { box-shadow: 0 0 0 3px rgb(255 79 139 / 0.55); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Off until the visitor reaches it, then the sign is switched on */
+  .hn-room:not(.still) .hn-heart path { stroke-dasharray: 100; stroke-dashoffset: 100; }
+  .hn-room:not(.still) .hn-sign span { opacity: 0.12; }
+  .hn-strip .run { opacity: 0; }
+
+  .on .hn-heart path { animation: hn-draw 1.5s 0.15s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  .on .hn-heart { animation: hn-beat 3.4s 2.6s ease-in-out infinite; transform-origin: 50% 55%; }
+  .on .hn-sign span { animation: hn-on 0.75s calc(0.95s + var(--i) * 0.09s) linear forwards; }
+  /* One tired letter, as on a real sign */
+  .on .hn-sign span.tired { animation: hn-on 0.75s calc(0.95s + var(--i) * 0.09s) linear forwards, hn-tired 7s 4s linear infinite; }
+  .on .hn-strip .glow { animation: hn-run 7s 0.6s linear infinite, hn-show-glow 0.8s 0.6s forwards; }
+  .on .hn-strip .core { animation: hn-run 7s 0.6s linear infinite, hn-show 0.8s 0.6s forwards; }
+}
+@keyframes hn-draw { to { stroke-dashoffset: 0; } }
+@keyframes hn-run { to { stroke-dashoffset: -100; } }
+@keyframes hn-show { to { opacity: 1; } }
+@keyframes hn-show-glow { to { opacity: 0.28; } }
+@keyframes hn-on { 0% { opacity: 0.12; } 12% { opacity: 0.9; } 22% { opacity: 0.2; } 45% { opacity: 1; } 55% { opacity: 0.45; } 70%, 100% { opacity: 1; } }
+@keyframes hn-tired { 0%, 90%, 94%, 100% { opacity: 1; } 91.5% { opacity: 0.35; } 93% { opacity: 0.85; } 93.5% { opacity: 0.4; } }
+@keyframes hn-beat { 0%, 24%, 100% { transform: scale(1); } 8% { transform: scale(1.045); } 15% { transform: scale(1.005); } 19% { transform: scale(1.03); } }
